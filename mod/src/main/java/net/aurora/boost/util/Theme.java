@@ -28,6 +28,16 @@ public final class Theme {
 	}
 
 	public static void apply(String style) {
+		applyBase(style);
+		int rgb = net.aurora.boost.config.AuroraConfig.get().accentRgb;
+		if (rgb >= 0) {
+			VIOLET = 0xFF000000 | rgb & 0xFFFFFF;
+			CYAN = lerp(VIOLET, 0xFFFFFFFF, mono ? 0.0F : frost ? 0.25F : 0.55F);
+			if (mono) CYAN = lerp(VIOLET, 0xFF000000, 0.35F);
+		}
+	}
+
+	private static void applyBase(String style) {
 		Theme.style = ALL.contains(style) ? style : CLEAN;
 		mono = MONO.equals(Theme.style);
 		frost = FROST.equals(Theme.style);
@@ -93,7 +103,9 @@ public final class Theme {
 	}
 
 	public static int onAccent() {
-		return mono ? 0xFF0A0A0A : 0xFFFFFFFF;
+		int c = VIOLET;
+		double lum = 0.299 * (c >> 16 & 255) + 0.587 * (c >> 8 & 255) + 0.114 * (c & 255);
+		return lum > 170 ? 0xFF0A0A0A : 0xFFFFFFFF;
 	}
 
 	public static int accent(float t) {

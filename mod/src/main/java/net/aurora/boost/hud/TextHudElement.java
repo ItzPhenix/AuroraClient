@@ -11,9 +11,25 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public abstract class TextHudElement extends HudElement {
-	protected static final int PAD_X = 5;
-	protected static final int PAD_Y = 3;
-	protected static final int LINE = 10;
+	public static boolean airy() {
+		return "airy".equals(AuroraConfig.get().hudDesign);
+	}
+
+	protected static int padX() {
+		return airy() ? 10 : 5;
+	}
+
+	protected static int padY() {
+		return airy() ? 6 : 3;
+	}
+
+	protected static int lineH() {
+		return airy() ? 13 : 10;
+	}
+
+	protected static int gap() {
+		return airy() ? 7 : 4;
+	}
 
 	public record Line(String label, String value, int color) {
 	}
@@ -37,10 +53,10 @@ public abstract class TextHudElement extends HudElement {
 		labelWidth = 0;
 		int valueWidth = 0;
 		for (Line l : lines) {
-			if (!l.label.isEmpty()) labelWidth = Math.max(labelWidth, font.width(l.label) + 4);
+			if (!l.label.isEmpty()) labelWidth = Math.max(labelWidth, font.width(l.label) + gap());
 			valueWidth = Math.max(valueWidth, font.width(l.value));
 		}
-		width = PAD_X * 2 + 1 + labelWidth + valueWidth;
+		width = padX() * 2 + 1 + labelWidth + valueWidth;
 		return true;
 	}
 
@@ -51,24 +67,41 @@ public abstract class TextHudElement extends HudElement {
 
 	@Override
 	public int height() {
-		return PAD_Y * 2 + lines.size() * LINE - 1;
+		return padY() * 2 + lines.size() * lineH() - (airy() ? 3 : 1);
 	}
 
 	@Override
 	public void render(GuiGraphicsExtractor g, Minecraft mc) {
 		background(g, width(), height());
 		boolean shadow = AuroraConfig.get().hudTextShadow;
-		int y = PAD_Y + 1;
+		int y = padY() + 1;
 		for (Line l : lines) {
-			int x = PAD_X + 1;
+			int x = padX() + 1;
 			if (!l.label.isEmpty()) g.text(net.aurora.boost.gui.Fonts.hud(), l.label, x, y, Theme.TEXT_DIM, shadow);
 			g.text(net.aurora.boost.gui.Fonts.hud(), l.value, x + labelWidth, y, l.color, shadow);
-			y += LINE;
+			y += lineH();
 		}
 	}
 
 	public static void background(GuiGraphicsExtractor g, int w, int h) {
 		float alpha = AuroraConfig.get().hudBackgroundOpacity / 100F;
+		if (airy()) {
+			float r = Math.min(9, h / 2F);
+			if (alpha > 0.01F) {
+				if (Theme.clean) {
+					net.aurora.boost.util.Glass.shadow(g, 0, 1, w, h + 1, r, 6, Theme.withAlpha(0xFF000814, 0.28F * alpha + 0.08F));
+					net.aurora.boost.util.Glass.fill(g, 0, 0, w, h, r, Theme.withAlpha(Theme.frost ? 0xFFF4F7FB : Theme.mono ? 0xFF070707 : 0xFF0B1424, Math.min(0.95F, alpha * 0.85F + (Theme.frost ? 0.4F : 0.2F))));
+					net.aurora.boost.util.Glass.sheen(g, 0, 0, w, h, r, Math.min(0.8F, 0.3F + alpha * 0.4F));
+				} else {
+					Draw.rounded(g, 0, 0, w, h, Theme.withAlpha(0xFF0E0E16, alpha));
+				}
+			}
+			int bh = Math.max(6, h - 14);
+			float by = (h - bh) / 2F;
+			if (Theme.clean) net.aurora.boost.util.Glass.fill(g, 4F, by, 6F, by + bh, 1F, Theme.VIOLET);
+			else g.fillGradient(4, (int) by, 6, (int) by + bh, Theme.VIOLET, Theme.CYAN);
+			return;
+		}
 		if (Theme.clean) {
 			float r = Math.min(6, h / 2.4F);
 			if (alpha > 0.01F) {

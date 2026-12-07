@@ -196,6 +196,7 @@ function cosWriteOwned(owned, plus) {
 handle('cosmetics:get', () => cosRead());
 handle('coins:state', () => Hub.coins || null);
 handle('coins:refresh', () => { Hub.getCoins(); return Hub.coins || null; });
+handle('web:code', async () => { const r = await Hub.webCode(); return { code: r.code, exp: r.exp }; });
 handle('code:redeem', (code) => { Hub.redeemCode(String(code || '').slice(0, 40)); });
 handle('calendar:open', (day) => { Hub.openDoor(Math.floor(Number(day)) || 0); });
 handle('coins:claim', (id) => { Hub.claim(String(id)); });

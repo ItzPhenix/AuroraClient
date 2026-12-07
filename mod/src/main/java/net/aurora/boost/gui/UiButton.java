@@ -11,6 +11,12 @@ public final class UiButton extends UiWidget {
 	private final Supplier<String> label;
 	private final Runnable action;
 	private final BooleanSupplier accent;
+	private BooleanSupplier enabled = () -> true;
+
+	public UiButton enabledWhen(BooleanSupplier e) {
+		this.enabled = e;
+		return this;
+	}
 
 	public UiButton(Supplier<String> label, BooleanSupplier accent, Runnable action) {
 		this.label = label;
@@ -34,9 +40,15 @@ public final class UiButton extends UiWidget {
 	@Override
 	public void render(GuiGraphicsExtractor g, Font font, int mx, int my, float time) {
 		boolean accent = this.accent.getAsBoolean();
-		boolean hover = hovered(mx, my);
+		boolean on = enabled.getAsBoolean();
+		boolean hover = on && hovered(mx, my);
 		if (Theme.clean) {
-			Ui.drawButton(g, accent ? Fonts.bold() : font, label.get(), x, y, w, h, hover, accent, true);
+			Ui.drawButton(g, accent ? Fonts.bold() : font, label.get(), x, y, w, h, hover, accent, on);
+			return;
+		}
+		if (!on) {
+			Draw.rounded(g, x, y, x + w, y + h, 0xFF1A1A26);
+			g.centeredText(font, label.get(), x + w / 2, y + (h - 8) / 2, 0xFF6A6A7C);
 			return;
 		}
 		if (accent) {
@@ -56,7 +68,7 @@ public final class UiButton extends UiWidget {
 
 	@Override
 	public boolean mouseClicked(double mx, double my, int button) {
-		if (button != LEFT || !hovered(mx, my)) return false;
+		if (button != LEFT || !hovered(mx, my) || !enabled.getAsBoolean()) return false;
 		action.run();
 		return true;
 	}

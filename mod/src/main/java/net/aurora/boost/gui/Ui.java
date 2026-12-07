@@ -102,8 +102,8 @@ public final class Ui {
 	}
 
 	public static final class GlassEditBox extends EditBox {
-		private final int x0;
-		private final int w0;
+		private int x0;
+		private int w0;
 		private Component placeholder;
 
 		public GlassEditBox(Font font, int x, int y, int w, int h, int inset) {
@@ -112,6 +112,14 @@ public final class Ui {
 			this.w0 = w;
 			setTextShadow(false);
 			setTextColor(Theme.TEXT);
+		}
+
+		public void place(int x, int y, int w) {
+			x0 = x;
+			w0 = w;
+			setX(x + 2);
+			setY(y);
+			setWidth(w - 4);
 		}
 
 		@Override

@@ -28,7 +28,17 @@ async function launch(profile, account, progress, onLog, server = '') {
   progress(Tx('Starte Minecraft'), 1, 1);
   const acc = await A.forLaunch(account);
   try {
-    const bridge = await require('./authbridge').start(async () => { const f = await A.forLaunch(account, true); return { token: f.token, name: f.name, uuid: f.uuid }; });
+    let current = account;
+    const bridge = await require('./authbridge').start(async () => { const f = await A.forLaunch(current, true); return { token: f.token, name: f.name, uuid: f.uuid }; }, {
+      list: () => ({ current: current.id, accounts: (S.get().accounts || []).map((a) => ({ id: a.id, name: a.name, uuid: a.uuid })) }),
+      switchTo: async (id) => {
+        const next = (S.get().accounts || []).find((a) => a.id === id);
+        if (!next) throw new Error('Konto nicht gefunden');
+        const f = await A.forLaunch(next);
+        current = next;
+        return { token: f.token, name: f.name, uuid: f.uuid, id: next.id };
+      },
+    });
     acc.authPort = bridge.port; acc.authKey = bridge.key;
   } catch (e) { onLog(Tx`[Aurora] Sitzungs-Brücke nicht verfügbar: ${e.message}`); }
   const { exe, args } = M.buildCommand(profile, acc, inst, server);

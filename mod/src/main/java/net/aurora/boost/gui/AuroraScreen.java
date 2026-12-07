@@ -67,7 +67,9 @@ public final class AuroraScreen extends AuroraBaseScreen {
 	private @Nullable String lastTooltip;
 	private int socialVersion = -1;
 	private @Nullable String hostMessage;
-	private static final int SIDE_W = 126;
+	private static final int SIDE_W = 132;
+	private double sideScroll;
+	private int sideTop, sideBottom;
 	private int contentX;
 	private int contentW;
 	private int tabH;
@@ -88,6 +90,12 @@ public final class AuroraScreen extends AuroraBaseScreen {
 	public void setTab(Tab t) {
 		tab = lastTab = t;
 		scroll = 0;
+		if (sideBottom > sideTop) {
+			int top = t.ordinal() * tabH;
+			if (top < sideScroll) sideScroll = top;
+			else if (top + tabH > sideScroll + sideBottom - sideTop) sideScroll = top + tabH - (sideBottom - sideTop);
+			clampSide();
+		}
 		query = "";
 		if (search != null && !search.getValue().isEmpty()) search.setValue("");
 		build();
@@ -95,14 +103,16 @@ public final class AuroraScreen extends AuroraBaseScreen {
 
 	@Override
 	protected void init() {
+		net.aurora.boost.feature.AccountSwitch.refresh();
 		if (Theme.clean) {
 			initClean();
 			return;
 		}
-		pw = Math.min(500, width - 16);
-		ph = Math.min(320, height - 16);
-		px = (width - pw) / 2;
-		py = (height - ph) / 2;
+		fitUi(500, 320);
+		pw = Math.min(500, vw - 16);
+		ph = Math.min(320, vh - 16);
+		px = (vw - pw) / 2;
+		py = (vh - ph) / 2;
 		contentTop = py + 54;
 		contentBottom = py + ph - 8;
 		contentX = px + 10;
@@ -111,15 +121,19 @@ public final class AuroraScreen extends AuroraBaseScreen {
 	}
 
 	private void initClean() {
-		pw = Math.min(570, width - 24);
-		ph = Math.min(312, height - 24);
-		px = (width - pw) / 2;
-		py = (height - ph) / 2;
+		fitUi(600, 340);
+		pw = Math.min(600, vw - 24);
+		ph = Math.min(340, vh - 24);
+		px = (vw - pw) / 2;
+		py = (vh - ph) / 2;
 		contentTop = py + 38;
 		contentBottom = py + ph - 8;
 		contentX = px + SIDE_W + 12;
 		contentW = px + pw - 16 - contentX;
-		tabH = Math.max(15, Math.min(24, (ph - 48 - 46) / Tab.values().length));
+		tabH = 25;
+		sideTop = py + 42;
+		sideBottom = py + ph - 96;
+		clampSide();
 		int sw = Math.min(130, contentW / 3);
 		search = new Ui.GlassEditBox(Fonts.ui(), px + pw - 12 - sw, py + 10, sw, 20, 12);
 		search.setMaxLength(40);
@@ -135,8 +149,92 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		build();
 	}
 
+	private void clampSide() {
+		int max = Math.max(0, Tab.values().length * tabH - (sideBottom - sideTop));
+		sideScroll = Math.max(0, Math.min(max, sideScroll));
+	}
+
+	public int[] hudRect() {
+		if (Theme.clean) return new int[] {px + 12, py + ph - 90, SIDE_W - 18, 26};
+		int w = font.width(Tr.get("hud.edit")) + 14;
+		int[] st = styleRect();
+		return new int[] {st[0] - w - 6, py + 11, w, 15};
+	}
+
+	public int[] accRect() {
+		if (Theme.clean) return new int[] {px + 12, py + ph - 30, SIDE_W - 18, 22};
+		int[] h = hudRect();
+		int w = font.width(minecraft.getUser().getName()) + 14;
+		return new int[] {h[0] - w - 6, py + 11, w, 15};
+	}
+
+	private boolean accOpen;
+
+	private static java.util.UUID parseUuid(String s) {
+		try {
+			return s.contains("-") ? java.util.UUID.fromString(s) : java.util.UUID.fromString(s.replaceFirst("(\\p{XDigit}{8})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}+)", "$1-$2-$3-$4-$5"));
+		} catch (IllegalArgumentException e) {
+			return new java.util.UUID(0, 0);
+		}
+	}
+
+	private static void head(GuiGraphicsExtractor g, java.util.UUID id, int x, int y, int size) {
+		try {
+			net.aurora.boost.compat.Compat.face(g, id, x, y, size);
+		} catch (RuntimeException | LinkageError e) {
+			g.fill(x, y, x + size, y + size, Theme.ink(0x30));
+		}
+	}
+
+	private int[] accItem(int i) {
+		int[] r = accRect();
+		int n = net.aurora.boost.feature.AccountSwitch.accounts().size();
+		int w = Math.max(r[2], 120);
+		int h = 20;
+		int y = Theme.clean ? r[1] - 6 - (n - i) * (h + 2) : r[1] + r[3] + 4 + i * (h + 2);
+		return new int[] {r[0], y, w, h};
+	}
+
+	private void drawAccounts(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		if (!net.aurora.boost.feature.AccountSwitch.available()) return;
+		int[] r = accRect();
+		boolean hover = in(r, mouseX, mouseY);
+		String name = minecraft.getUser().getName();
+		if (Theme.clean) {
+			Glass.tile(g, r[0], r[1], r[0] + r[2], r[1] + r[3], r[3] / 2F, hover || accOpen ? Theme.ink(0x30) : Theme.ink(0x16), 0.5F);
+			head(g, minecraft.getUser().getProfileId(), r[0] + 6, r[1] + (r[3] - 14) / 2, 14);
+			g.text(font, Tr.ellipsize(font, name, r[2] - 46), r[0] + 26, r[1] + (r[3] - 8) / 2, Theme.TEXT, false);
+			g.text(font, accOpen ? "▾" : "▴", r[0] + r[2] - 13, r[1] + (r[3] - 8) / 2, Theme.TEXT_DIM, false);
+		} else {
+			Draw.rounded(g, r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? 0xFF2E2E44 : 0xFF222234);
+			g.text(font, name, r[0] + 7, r[1] + 4, Theme.CYAN, false);
+		}
+		if (!accOpen) return;
+		g.nextStratum();
+		var list = net.aurora.boost.feature.AccountSwitch.accounts();
+		for (int i = 0; i < list.size(); i++) {
+			var a = list.get(i);
+			int[] it = accItem(i);
+			boolean cur = a.id().equals(net.aurora.boost.feature.AccountSwitch.current()) || a.name().equalsIgnoreCase(name);
+			boolean over = in(it, mouseX, mouseY);
+			if (Theme.clean) {
+				Glass.shadow(g, it[0], it[1], it[0] + it[2], it[1] + it[3], 8, 6, 0x60000814);
+				Glass.tile(g, it[0], it[1], it[0] + it[2], it[1] + it[3], 8, cur ? Theme.VIOLET : over ? Theme.lerp(Theme.BG | 0xFF000000, Theme.VIOLET, 0.35F) : (Theme.frost ? 0xF6FFFFFF : Theme.mono ? 0xF6141414 : 0xF0131E33), 0.9F);
+			} else {
+				Draw.rounded(g, it[0], it[1], it[0] + it[2], it[1] + it[3], cur ? Theme.VIOLET : over ? 0xFF2E2E44 : 0xFF1A1A28);
+			}
+			if (!a.uuid().isEmpty()) head(g, parseUuid(a.uuid()), it[0] + 6, it[1] + 3, 14);
+			g.text(font, Tr.ellipsize(font, a.name(), it[2] - 34), it[0] + 26, it[1] + 6, cur ? Theme.onAccent() : Theme.TEXT, false);
+		}
+		String msg = net.aurora.boost.feature.AccountSwitch.message();
+		if (!msg.isEmpty() && !"ok".equals(msg)) {
+			int[] top = accItem(0);
+			g.text(font, Tr.get("acc.msg." + msg), top[0], top[1] - 12, Theme.WARN, false);
+		}
+	}
+
 	public int[] styleRect() {
-		if (Theme.clean) return new int[] {px + 12, py + ph - 36, SIDE_W - 18, 20};
+		if (Theme.clean) return new int[] {px + 12, py + ph - 58, SIDE_W - 18, 20};
 		int w = font.width(Tr.get("style.button")) + 14;
 		return new int[] {px + pw - 18 - font.width("8888 FPS") - w, py + 11, w, 15};
 	}
@@ -182,7 +280,7 @@ public final class AuroraScreen extends AuroraBaseScreen {
 	}
 
 	public int[] tabRect(Tab target) {
-		if (Theme.clean) return new int[] {px + 12, py + 42 + target.ordinal() * tabH, SIDE_W - 18, tabH - 2};
+		if (Theme.clean) return new int[] {px + 12, (int) (sideTop + target.ordinal() * tabH - sideScroll), SIDE_W - 18, tabH - 3};
 		int tx = px + 10;
 		for (Tab t : Tab.values()) {
 			int tw = font.width(t.label()) + tabPad();
@@ -291,31 +389,12 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		slider("blockentities.distance", 8, 256, 8, () -> c.blockEntityDistance, v -> c.blockEntityDistance = v, suffix(" m"));
 
 		header("world");
-		add(new UiCycle<>(Tr.get("opt.clouds"), List.of(CloudStatus.OFF, CloudStatus.FAST, CloudStatus.FANCY),
-			() -> o.cloudStatus().get(), v -> o.cloudStatus().set(v), v -> Tr.get("clouds." + v.name().toLowerCase(java.util.Locale.ROOT))), "clouds");
 		toggle("sky", () -> c.hideSky, v -> c.hideSky = v);
 		toggle("stars", () -> c.hideStars, v -> c.hideStars = v);
 		toggle("weather", () -> c.hideWeather, v -> c.hideWeather = v);
 		slider("fire", 0, 100, 5, () -> c.fireOverlayLower, v -> c.fireOverlayLower = v, suffix(" %"));
 		toggle("water", () -> c.hideWaterOverlay, v -> c.hideWaterOverlay = v);
 		slider("hurtcam", 0, 100, 5, () -> (int) Math.round(o.damageTiltStrength().get() * 100), v -> o.damageTiltStrength().set(v / 100.0), suffix(" %"));
-
-		header("vanilla");
-		slider("renderdistance", 2, maxOf(o.renderDistance()), 1, () -> o.renderDistance().get(), v -> AutoBoost.setClamped(o.renderDistance(), v), suffix(" Chunks"));
-		slider("simdistance", 5, maxOf(o.simulationDistance()), 1, () -> o.simulationDistance().get(), v -> AutoBoost.setClamped(o.simulationDistance(), v), suffix(" Chunks"));
-		add(new UiCycle<>(Tr.get("opt.particles"), List.of(ParticleStatus.ALL, ParticleStatus.DECREASED, ParticleStatus.MINIMAL),
-			() -> o.particles().get(), v -> o.particles().set(v), v -> Tr.get("particles." + v.name().toLowerCase(java.util.Locale.ROOT))), "particles");
-		slider("fpslimit.value", 10, 260, 10, () -> o.framerateLimit().get(), v -> o.framerateLimit().set(v), v -> v >= 260 ? Tr.get("unlimited") : v + " FPS");
-		toggle("vsync", () -> o.enableVsync().get(), v -> o.enableVsync().set(v));
-		toggle("shadows", () -> o.entityShadows().get(), v -> o.entityShadows().set(v));
-		slider("fov", 30, 110, 1, () -> o.fov().get(), v -> o.fov().set(v), v -> v == 70 ? "Normal" : String.valueOf(v));
-		slider("brightness", 0, 100, 5, () -> (int) Math.round(o.gamma().get() * 100), v -> o.gamma().set(v / 100.0), suffix(" %"));
-		slider("guiscale", 0, 6, 1, () -> o.guiScale().get(), v -> o.guiScale().set(v), v -> v == 0 ? "Auto" : String.valueOf(v));
-		toggle("fullscreen", () -> o.fullscreen().get(), v -> o.fullscreen().set(v));
-		toggle("viewbobbing", () -> o.bobView().get(), v -> o.bobView().set(v));
-		slider("biomeblend", 0, 7, 1, () -> o.biomeBlendRadius().get(), v -> o.biomeBlendRadius().set(v), v -> v + "");
-		slider("mipmaps", 0, 4, 1, () -> o.mipmapLevels().get(), v -> o.mipmapLevels().set(v), v -> v + "");
-		slider("entitydistance", 50, 500, 25, () -> (int) Math.round(o.entityDistanceScaling().get() * 100), v -> o.entityDistanceScaling().set(v / 100.0), suffix(" %"));
 	}
 
 	private static int maxOf(net.minecraft.client.OptionInstance<Integer> opt) {
@@ -337,7 +416,9 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		header("hud.general");
 		toggle("hud.enabled", () -> c.hudEnabled, v -> c.hudEnabled = v);
 		toggle("hud.shadow", () -> c.hudTextShadow, v -> c.hudTextShadow = v);
-		slider("hud.scale", 50, 200, 5, () -> Math.round(c.hudScale * 100), v -> c.hudScale = v / 100F, suffix(" %"));
+		add(new UiCycle<>(Tr.get("opt.hud.design"), List.of("airy", "classic"), () -> c.hudDesign, v -> c.hudDesign = v, v -> Tr.get("hud.design." + v)), "hud.design");
+		slider("hud.scale", 40, 200, 5, () -> Math.round(c.hudScale * 100), v -> c.hudScale = v / 100F, suffix(" %"));
+		toggle("hud.autofit", () -> c.hudAutoFit, v -> c.hudAutoFit = v);
 		slider("hud.opacity", 0, 100, 5, () -> c.hudBackgroundOpacity, v -> c.hudBackgroundOpacity = v, suffix(" %"));
 		UiButton edit = new UiButton(Tr.get("hud.edit"), true, () -> net.aurora.boost.compat.Compat.setScreen(minecraft, new HudEditScreen(this)));
 		edit.tooltip(Tr.get("hud.edit.tip"));
@@ -360,6 +441,21 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		toggle("hud.biome", () -> c.hudShowBiome, v -> c.hudShowBiome = v);
 	}
 
+	private static final List<Integer> ACCENTS = List.of(-1, 0x2F7DFF, 0x8B5CF6, 0xEC4899, 0xEF4444, 0xF97316, 0xEAB308, 0x22C55E, 0x14B8A6);
+
+	private static int accentChannel(int shift) {
+		int rgb = AuroraConfig.get().accentRgb;
+		if (rgb < 0) rgb = Theme.VIOLET & 0xFFFFFF;
+		return rgb >> shift & 255;
+	}
+
+	private static void setAccent(int shift, int v) {
+		AuroraConfig c = AuroraConfig.get();
+		int rgb = c.accentRgb < 0 ? Theme.VIOLET & 0xFFFFFF : c.accentRgb;
+		c.accentRgb = rgb & ~(255 << shift) | v << shift;
+		Theme.apply(c.guiStyle);
+	}
+
 	private void buildComfort() {
 		AuroraConfig c = AuroraConfig.get();
 		Options o = minecraft.options;
@@ -367,6 +463,17 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		UiCycle<String> style = new UiCycle<>(Tr.get("opt.guistyle"), Theme.ALL, () -> c.guiStyle, this::setStyle, v -> Tr.get("style." + v));
 		style.full();
 		add(style, "guistyle");
+		List<Integer> accents = new ArrayList<>(ACCENTS);
+		if (!accents.contains(c.accentRgb)) accents.add(c.accentRgb);
+		UiCycle<Integer> accent = new UiCycle<>(Tr.get("opt.accent"), accents, () -> c.accentRgb, v -> {
+			c.accentRgb = v;
+			Theme.apply(c.guiStyle);
+		}, v -> v < 0 ? Tr.get("accent.default") : ACCENTS.contains(v) ? Tr.get("accent." + ACCENTS.indexOf(v)) : String.format("#%06X", v));
+		accent.full();
+		add(accent, "accent");
+		slider("accent.r", 0, 255, 5, () -> accentChannel(16), v -> setAccent(16, v), v -> String.valueOf(v));
+		slider("accent.g", 0, 255, 5, () -> accentChannel(8), v -> setAccent(8, v), v -> String.valueOf(v));
+		slider("accent.b", 0, 255, 5, () -> accentChannel(0), v -> setAccent(0, v), v -> String.valueOf(v));
 		header("zoom");
 		toggle("zoom", () -> c.zoomEnabled, v -> c.zoomEnabled = v);
 		slider("zoom.factor", 2, 20, 1, () -> Math.round(c.zoomFactor), v -> c.zoomFactor = v, v -> v + "x");
@@ -404,6 +511,10 @@ public final class AuroraScreen extends AuroraBaseScreen {
 
 		header("chat");
 		toggle("chatstack", () -> c.chatStack, v -> c.chatStack = v);
+		add(new UiCycle<>(Tr.get("opt.chatstyle"), net.aurora.boost.feature.ChatStyle.STYLES, () -> c.chatStyle, v -> c.chatStyle = v, v -> Tr.get("chatstyle." + v)), "chatstyle");
+		slider("chatopacity", 0, 100, 5, () -> c.chatOpacity, v -> c.chatOpacity = v, suffix(" %"));
+		toggle("chatbar", () -> c.chatAccentBar == 1, v -> c.chatAccentBar = v ? 1 : 0);
+		widgets.add(new UiLabel(() -> Tr.get("chat.layout_hint"), Theme.TEXT_DIM, false));
 		toggle("deathcoords", () -> c.deathCoordinates, v -> c.deathCoordinates = v);
 		toggle("timestamps", () -> c.chatTimestamps, v -> c.chatTimestamps = v);
 		toggle("screenshothint", () -> c.screenshotHint, v -> c.screenshotHint = v);
@@ -413,6 +524,9 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		screenButton("chatfilter", () -> new ChatFilterScreen(this));
 
 		header("tools");
+		screenButton("gallery", () -> new ShotGalleryScreen(this));
+		toggle("shottoast", () -> c.screenshotToast, v -> c.screenshotToast = v);
+		slider("shottoast.seconds", 2, 15, 1, () -> c.screenshotToastSeconds, v -> c.screenshotToastSeconds = v, suffix(" s"));
 		screenButton("notes", () -> new NotesScreen(this));
 		screenButton("timer", () -> new ToolsScreen(this));
 		screenButton("cmdkeys", () -> new CommandKeysScreen(this));
@@ -591,13 +705,18 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		widgets.add(hl);
 		widgets.add(new UiLabel(() -> net.aurora.boost.feature.HotLoad.loaded().isEmpty() ? Tr.get("hot.menu_hint") : Tr.get("hot.session", net.aurora.boost.feature.HotLoad.loaded().size()), Theme.TEXT_DIM, false));
 		header("modconfigs");
-		List<ModConfigs.Entry> list = ModConfigs.list();
-		if (list.isEmpty()) widgets.add(new UiLabel(() -> Tr.get("mods.none"), Theme.TEXT_DIM, false));
-		for (ModConfigs.Entry e : list) {
-			UiButton b = new UiButton(e.name() + "  ›", false, () -> ModConfigs.open(minecraft, e, this));
-			b.id = "mods." + e.id();
-			b.full();
-			widgets.add(b);
+		widgets.add(new UiLabel(() -> Tr.get("video.mods_hint"), Theme.TEXT_DIM, false));
+		for (ModConfigs.ModRow r : ModConfigs.rows()) {
+			UiLabel name = new UiLabel(() -> r.name(), r.editable() ? Theme.TEXT : Theme.TEXT_DIM, false);
+			UiButton edit = new UiButton(Tr.get("video.edit"), r.editable(), () -> {
+				if (r.screen() != null) ModConfigs.open(minecraft, r.screen(), this);
+				else if (r.file() != null && ConfigEdit.supported(r.file())) Compat.setScreen(minecraft, new ConfigEditScreen(this, r.name(), r.file()));
+				else if (r.file() != null) net.aurora.boost.compat.Compat.openPath(r.file());
+			}).enabledWhen(r::editable);
+			edit.id = "mods." + r.id();
+			if (!r.editable()) edit.tooltip(Tr.get("video.noconfig"));
+			else if (r.screen() == null) edit.tooltip(Tr.get("video.fileconfig"));
+			widgets.add(new UiRow(name, edit).weights(4, 2));
 		}
 		widgets.add(new UiLabel(() -> Tr.get("mods.hint"), Theme.TEXT_DIM, false));
 		header("settingsprofiles");
@@ -847,7 +966,11 @@ public final class AuroraScreen extends AuroraBaseScreen {
 
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mx0, int my0, float a) {
+		withUi(g, () -> renderUi(g, (int) (mx0 / ui), (int) (my0 / ui), a));
+	}
+
+	private void renderUi(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
 		if (tab == Tab.FRIENDS && socialVersion != Social.version()) build();
 		net.aurora.boost.SelfTest.menuFrames++;
 		if (Theme.clean) drawCleanFrame(g, mouseX, mouseY, a);
@@ -886,6 +1009,7 @@ public final class AuroraScreen extends AuroraBaseScreen {
 			g.fillGradient(px + pw - 8, barY, px + pw - 6, barY + barH, Theme.VIOLET, Theme.CYAN);
 		}
 
+		drawAccounts(g, mouseX, mouseY);
 		lastTooltip = tooltip;
 		if (tooltip != null && !tooltip.isEmpty()) {
 			List<FormattedCharSequence> lines = font.split(Component.literal(tooltip), 220);
@@ -899,8 +1023,8 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		for (FormattedCharSequence l : lines) w = Math.max(w, font.width(l));
 		w += 16;
 		int h = lines.size() * 11 + 10;
-		int x = Math.min(mx + 10, width - w - 4);
-		int y = my + 14 + h > height ? my - h - 6 : my + 14;
+		int x = Math.min(mx + 10, vw - w - 4);
+		int y = my + 14 + h > vh ? my - h - 6 : my + 14;
 		g.nextStratum();
 		Glass.shadow(g, x, y, x + w, y + h, 7, 8, 0x90000814);
 		Glass.tile(g, x, y, x + w, y + h, 7, Theme.frost ? 0xF6FFFFFF : Theme.mono ? 0xF6141414 : 0xF0131E33, 0.9F);
@@ -945,6 +1069,7 @@ public final class AuroraScreen extends AuroraBaseScreen {
 			tx += tw + 2;
 		}
 		g.fill(px + 8, py + 51, px + pw - 8, py + 52, Theme.BORDER);
+		drawHudButton(g, mouseX, mouseY);
 	}
 
 	private void drawCleanFrame(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
@@ -954,10 +1079,12 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		Glass.logo(g, px + 14, py + 13, 20);
 		g.text(Fonts.bold(), "Aurora Boost", px + 40, py + 14, Theme.TEXT, false);
 		g.text(Fonts.small(), "v" + AuroraBoost.VERSION, px + 40, py + 25, Theme.TEXT_DIM, false);
+		g.enableScissor(px + 6, sideTop, px + SIDE_W, sideBottom);
 		for (Tab t : Tab.values()) {
 			int[] r = tabRect(t);
+			if (r[1] + r[3] < sideTop || r[1] > sideBottom) continue;
 			boolean sel = t == tab && query.isBlank();
-			boolean hover = in(r, mouseX, mouseY);
+			boolean hover = in(r, mouseX, mouseY) && mouseY >= sideTop && mouseY < sideBottom;
 			float rad = Math.min(7, r[3] / 2F);
 			if (sel) Glass.tile(g, r[0], r[1], r[0] + r[2], r[1] + r[3], rad, Theme.VIOLET, 0.8F);
 			else if (hover) Glass.fill(g, r[0], r[1], r[0] + r[2], r[1] + r[3], rad, net.aurora.boost.util.Theme.ink(0x18));
@@ -966,6 +1093,15 @@ public final class AuroraScreen extends AuroraBaseScreen {
 			Fonts.icon(g, t.icon().text, r[0] + 12.5F, ty + 4, sel ? net.aurora.boost.util.Theme.onAccent() : hover ? Theme.CYAN : Theme.TEXT_DIM);
 			g.text(sel ? Fonts.bold() : font, t.label(), r[0] + 24, ty, col, false);
 		}
+		g.disableScissor();
+		int sideMax = Tab.values().length * tabH - (sideBottom - sideTop);
+		if (sideMax > 0) {
+			int barH = Math.max(14, (sideBottom - sideTop) * (sideBottom - sideTop) / (Tab.values().length * tabH));
+			float barY = sideTop + (float) ((sideBottom - sideTop - barH) * (sideScroll / sideMax));
+			Glass.fill(g, px + SIDE_W - 5, barY, px + SIDE_W - 3, barY + barH, 1F, Theme.ink(0x50));
+			if (sideScroll < sideMax - 1) Glass.fill(g, px + 12, sideBottom - 1, px + SIDE_W - 6, sideBottom, 0.5F, Theme.ink(0x30));
+		}
+		drawHudButton(g, mouseX, mouseY);
 		int[] st = styleRect();
 		Glass.tile(g, st[0], st[1], st[0] + st[2], st[1] + st[3], st[3] / 2F, Theme.ink(0x16), 0.5F);
 		boolean over = in(st, mouseX, mouseY), left = over && mouseX < st[0] + st[2] / 2;
@@ -989,6 +1125,20 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		}
 	}
 
+	private void drawHudButton(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		int[] r = hudRect();
+		boolean hover = in(r, mouseX, mouseY);
+		String label = Tr.get("hud.edit");
+		if (Theme.clean) {
+			Glass.tile(g, r[0], r[1], r[0] + r[2], r[1] + r[3], r[3] / 2F, hover ? Theme.lerp(Theme.VIOLET, 0xFFFFFFFF, 0.14F) : Theme.VIOLET, 0.9F);
+			Fonts.icon(g, Fonts.Icon.HUD.text, r[0] + 15, r[1] + r[3] / 2F, Theme.onAccent());
+			g.text(Fonts.bold(), label, r[0] + 28, r[1] + (r[3] - 8) / 2, Theme.onAccent(), false);
+		} else {
+			Draw.rounded(g, r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? Theme.CYAN : Theme.VIOLET);
+			g.text(font, label, r[0] + 7, r[1] + 4, 0xFFFFFFFF, false);
+		}
+	}
+
 	private void drawCards(GuiGraphicsExtractor g) {
 		for (int[] c : cards) {
 			if (c[1] < contentTop + scroll || c[0] > contentBottom + scroll) continue;
@@ -998,8 +1148,33 @@ public final class AuroraScreen extends AuroraBaseScreen {
 
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseClicked(MouseButtonEvent e0, boolean doubleClick) {
+		MouseButtonEvent event = unscale(e0);
 		double mx = event.x(), my = event.y();
+		if (event.button() == UiWidget.LEFT && net.aurora.boost.feature.AccountSwitch.available()) {
+			if (accOpen) {
+				var list = net.aurora.boost.feature.AccountSwitch.accounts();
+				for (int i = 0; i < list.size(); i++) {
+					if (in(accItem(i), mx, my)) {
+						net.aurora.boost.feature.AccountSwitch.switchTo(minecraft, list.get(i));
+						accOpen = false;
+						return true;
+					}
+				}
+				boolean onButton = in(accRect(), mx, my);
+				accOpen = false;
+				if (onButton) return true;
+			} else if (in(accRect(), mx, my)) {
+				net.aurora.boost.feature.AccountSwitch.refresh();
+				accOpen = true;
+				return true;
+			}
+		}
+		if (event.button() == UiWidget.LEFT && in(hudRect(), mx, my)) {
+			AuroraConfig.saveNow();
+			Compat.setScreen(minecraft, new HudEditScreen(this));
+			return true;
+		}
 		if (event.button() == UiWidget.LEFT && in(styleRect(), mx, my)) {
 			int[] st = styleRect();
 			if (!Theme.clean) setStyle(Theme.CLEAN);
@@ -1013,7 +1188,7 @@ public final class AuroraScreen extends AuroraBaseScreen {
 			if (search != null && search.isFocused() && !search.isMouseOver(mx, my)) setFocused(null);
 			if (event.button() == UiWidget.LEFT) {
 				for (Tab t : Tab.values()) {
-					if (!in(tabRect(t), mx, my)) continue;
+					if (!in(tabRect(t), mx, my) || my < sideTop || my >= sideBottom) continue;
 					if (t != tab || !query.isBlank()) setTab(t);
 					return true;
 				}
@@ -1048,7 +1223,10 @@ public final class AuroraScreen extends AuroraBaseScreen {
 	}
 
 	@Override
-	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+	public boolean mouseDragged(MouseButtonEvent e0, double dx, double dy) {
+		MouseButtonEvent event = unscale(e0);
+		dx /= ui;
+		dy /= ui;
 		if (active != null) {
 			active.mouseDragged(event.x(), event.y() + scroll);
 			return true;
@@ -1057,7 +1235,8 @@ public final class AuroraScreen extends AuroraBaseScreen {
 	}
 
 	@Override
-	public boolean mouseReleased(MouseButtonEvent event) {
+	public boolean mouseReleased(MouseButtonEvent e0) {
+		MouseButtonEvent event = unscale(e0);
 		if (active != null) {
 			active.mouseReleased();
 			active = null;
@@ -1068,6 +1247,13 @@ public final class AuroraScreen extends AuroraBaseScreen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		x /= ui;
+		y /= ui;
+		if (Theme.clean && x < px + SIDE_W && y >= sideTop && y < sideBottom) {
+			sideScroll -= scrollY * 20;
+			clampSide();
+			return true;
+		}
 		scroll -= scrollY * 18;
 		clampScroll();
 		return true;

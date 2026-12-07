@@ -51,6 +51,11 @@ public final class AuroraBoost implements ClientModInitializer {
 	public static KeyMapping stopwatchKey;
 	public static KeyMapping plusKey;
 
+	public static boolean isTestRun() {
+		for (Object k : System.getProperties().keySet()) if (String.valueOf(k).startsWith("aurora.boost.")) return true;
+		return false;
+	}
+
 	public static boolean launchedByAurora() {
 		return System.getProperty("aurora.launcher") != null;
 	}
@@ -129,6 +134,11 @@ public final class AuroraBoost implements ClientModInitializer {
 					buttons.add(net.minecraft.client.gui.components.Button.builder(net.minecraft.network.chat.Component.literal("✦ " + net.aurora.boost.util.Tr.get("pause.aurora")), btn -> net.aurora.boost.compat.Compat.setScreen(mc, new AuroraScreen(screen)))
 						.bounds(w / 2 - 102, bottom + 6, 204, 20).build());
 				}
+			}
+			if (screen instanceof TitleScreen && !AuroraConfig.get().setupDone && !isTestRun()) {
+				mc.execute(() -> {
+					if (net.aurora.boost.compat.Compat.screen(mc) == screen) net.aurora.boost.compat.Compat.setScreen(mc, new net.aurora.boost.gui.SetupGuideScreen(screen));
+				});
 			}
 			if (screen instanceof TitleScreen) {
 				net.aurora.boost.gui.FriendsPanel.install(mc, screen);

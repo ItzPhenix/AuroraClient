@@ -185,3 +185,13 @@ main{margin-top:-74px;padding-top:74px}
 @media (prefers-reduced-motion:reduce){.js .frame{transform:none!important;will-change:auto}}
 html,body{overscroll-behavior:none}
 .js .frame{backdrop-filter:none;-webkit-backdrop-filter:none;-webkit-backface-visibility:hidden}
+.st-login{max-width:560px;padding:28px}.st-steps{margin:0 0 18px;padding-left:20px;color:var(--muted)}
+#st-form{display:flex;gap:10px;flex-wrap:wrap}#st-code{flex:1;min-width:150px;font:600 1.6rem var(--mono);letter-spacing:.2em;text-align:center;padding:12px 14px;color:var(--text);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px}
+.st-err{color:var(--no);margin:12px 0 0}.st-bar{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:16px 20px;margin-bottom:18px}.st-bar>div:first-child{flex:1;min-width:180px}.st-coins{font-weight:650;font-size:1.15rem;color:var(--part)}
+.st-tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.st-tools input[type=search],.st-tools select{padding:10px 12px;color:var(--text);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;font:inherit}
+.st-chips{display:flex;gap:6px;flex-wrap:wrap;width:100%}.st-chip{font:inherit;font-size:.92rem;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--glass);color:var(--muted);cursor:pointer}.st-chip.on{background:var(--btn);border-color:transparent;color:#fff}
+.st-chk{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.94rem}.st-msg{min-height:1.6em}.st-msg.ok{color:var(--ok)}.st-msg.bad{color:var(--no)}
+.st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}.st-item{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--line);border-radius:var(--r);background:var(--glass);text-align:center;--rc:#8d92a6}
+.st-item h3{margin:0;font-size:1rem}.st-pv{height:110px;display:grid;place-items:center;border-radius:10px;background:rgba(0,0,0,.28);color:var(--muted);font-size:.85rem;border-bottom:2px solid var(--rc)}.st-pv img{height:96px;width:auto;image-rendering:auto}
+.st-rar{font-size:.8rem;color:var(--rc)}.st-item .btn{margin-top:auto;width:100%}.st-item .btn:disabled{opacity:.55;cursor:default}.st-note{margin-top:22px;font-size:.9rem}
+.r-rare{--rc:#5aa2ff}.r-epic{--rc:#b074ff}.r-legendary{--rc:#ffb347}.r-mythic{--rc:#ff5a7a}.r-divine{--rc:#6fe8e0}.r-exclusive{--rc:#e0bd77}

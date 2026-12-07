@@ -100,4 +100,11 @@ public final class Compat {
 			return net.minecraft.client.renderer.rendertype.RenderType.create("aurora_translucent_nodepth", setup);
 		});
 	}
+
+	public static void face(net.minecraft.client.gui.GuiGraphicsExtractor g, java.util.UUID id, int x, int y, int size) {
+		var mc = net.minecraft.client.Minecraft.getInstance();
+		var info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(id);
+		var skin = info != null ? info.getSkin() : net.minecraft.client.resources.DefaultPlayerSkin.get(id);
+		net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g, skin, x, y, size);
+	}
 }

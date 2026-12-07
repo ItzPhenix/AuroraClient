@@ -129,6 +129,7 @@ class Hub extends EventEmitter {
         }
         return this.publish();
       case 'pack.data': return this.resolveWaiter('pack.data:' + m.ref, m.pack);
+      case 'web.code': return this.resolveWaiter('web.code', m);
       case 'toast': return this.emit(m.popup ? 'popup' : 'toast', m.text);
       case 'cal.opened': return this.emit('calendar', m);
       case 'coins': this.coins = m; return this.emit('coins', m);
@@ -211,6 +212,11 @@ class Hub extends EventEmitter {
   setHide(hide) { this.hide = !!hide; this.safeSend({ t: 'privacy.set', hide: this.hide }); }
   getCoins() { this.safeSend({ t: 'coins.get' }); }
   redeemCode(code) { this.send({ t: 'code.redeem', code }); }
+  async webCode() {
+    const w = this.waitFor('web.code');
+    this.send({ t: 'web.code' });
+    return w;
+  }
   openDoor(day) { this.send({ t: 'cal.open', day }); }
   claim(id) { this.send({ t: 'coins.claim', id }); }
   buy(k, v) { this.send({ t: 'shop.buy', k, v }); }

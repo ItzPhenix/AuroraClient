@@ -28,6 +28,7 @@ public final class ModConfigs {
 
 	public static synchronized void invalidate() {
 		cache = null;
+		rows = null;
 	}
 
 	public static synchronized List<Entry> list() {
@@ -79,6 +80,54 @@ public final class ModConfigs {
 		} catch (ReflectiveOperationException | LinkageError e) {
 			AuroraBoost.LOGGER.debug("Sodium-Menue nicht gefunden: {}", e.toString());
 		}
+	}
+
+	public record ModRow(String id, String name, Entry screen, java.nio.file.Path file) {
+		public boolean editable() {
+			return screen != null || file != null;
+		}
+	}
+
+	private static final java.util.Set<String> SKIP_PREFIX = java.util.Set.of("fabric-", "fabricloader", "java", "minecraft", "mixinextras", "modmenu", "aurora_boost", "sodium-extra-");
+	private static final String[] EXT = {".json", ".json5", ".toml", ".properties", ".cfg", ".conf", ".yml", ".yaml", ".txt"};
+	private static List<ModRow> rows;
+
+	public static synchronized List<ModRow> rows() {
+		if (rows != null) return rows;
+		List<ModRow> out = new ArrayList<>();
+		java.nio.file.Path dir = FabricLoader.getInstance().getConfigDir();
+		for (net.fabricmc.loader.api.ModContainer m : FabricLoader.getInstance().getAllMods()) {
+			String id = m.getMetadata().getId();
+			if (m.getContainingMod().isPresent()) continue;
+			boolean skip = false;
+			for (String p : SKIP_PREFIX) if (id.equals(p) || id.startsWith(p)) skip = true;
+			if (id.equals("fabric-api")) skip = false;
+			if (skip || m.getMetadata().getType().equals("builtin")) continue;
+			Entry screen = null;
+			for (Entry e : list()) if (e.id().equals(id)) screen = e;
+			java.nio.file.Path file = screen == null ? findConfigFile(dir, id, m.getMetadata().getName()) : null;
+			out.add(new ModRow(id, m.getMetadata().getName(), screen, file));
+		}
+		out.sort(Comparator.comparing((ModRow r) -> !r.editable()).thenComparing(r -> r.name().toLowerCase(java.util.Locale.ROOT)));
+		rows = out;
+		return out;
+	}
+
+	private static java.nio.file.Path findConfigFile(java.nio.file.Path dir, String id, String name) {
+		String[] bases = {id, id.replace('_', '-'), id.replace('-', '_'), name == null ? id : name.toLowerCase(java.util.Locale.ROOT).replace(' ', '-')};
+		for (String b : bases) {
+			for (String ext : EXT) {
+				java.nio.file.Path p = dir.resolve(b + ext);
+				if (java.nio.file.Files.isRegularFile(p)) return p;
+			}
+			java.nio.file.Path d = dir.resolve(b);
+			if (java.nio.file.Files.isDirectory(d)) return d;
+		}
+		return null;
+	}
+
+	public static synchronized void invalidateRows() {
+		rows = null;
 	}
 
 	private static Method findCreate(Class<?> cls) {

@@ -451,6 +451,130 @@ final class StyleTest {
 		add("h_end", 2, () -> AuroraBoost.LOGGER.info("STYLETEST hotload drop: {}", screen[0].testState()));
 	}
 
+	private static void v134(Minecraft mc) {
+		AuroraConfig c = AuroraConfig.get();
+		var srv = mc.getSingleplayerServer();
+		java.io.File[] shots = new java.io.File[6];
+		add("g_prep", 30, () -> {
+			for (String id : new String[] {"fps", "ping", "coords", "cps", "keystrokes", "armor", "minimap", "status", "chat"}) c.hud(id, false, net.aurora.boost.config.HudAnchor.TOP_LEFT, 0, 0).enabled = true;
+			c.hudEnabled = true;
+			c.chatStyle = "glass";
+			java.io.File dir = new java.io.File(mc.gameDirectory, "screenshots");
+			dir.mkdirs();
+			for (int i = 0; i < shots.length; i++) {
+				var img = new java.awt.image.BufferedImage(640, 360, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+				for (int y = 0; y < 360; y++) for (int x = 0; x < 640; x++) img.setRGB(x, y, 0xFF000000 | ((x * 255 / 640) << 16) | ((y * 255 / 360) << 8) | (i * 40 + 30));
+				shots[i] = new java.io.File(dir, "2026-12-0" + (i + 1) + "_12.00.00.png");
+				try {
+					javax.imageio.ImageIO.write(img, "png", shots[i]);
+				} catch (java.io.IOException e) {
+					throw new RuntimeException(e);
+				}
+			}
+			srv.execute(() -> {
+				var p = srv.getPlayerList().getPlayers().get(0);
+				for (String cmd : new String[] {"time set 1000", "gamemode creative @a"}) srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withEntity(p).withPosition(p.position()).withSuppressedOutput(), cmd);
+			});
+			for (String m : new String[] {"<Steve> Hallo zusammen!", "<Alex> Wer kommt mit in den Nether?", "Aurora Boost: Chat-Test"}) Compat.chat(mc).addClientSystemMessage(net.minecraft.network.chat.Component.literal(m));
+		});
+		add("g_hud_airy", 30, () -> {
+			c.hudDesign = "airy";
+			Compat.setScreen(mc, null);
+		});
+		add("g_hud_classic", 20, () -> c.hudDesign = "classic");
+		add("g_toast", 40, () -> {
+			c.hudDesign = "airy";
+			net.aurora.boost.feature.ScreenshotToast.push(shots[2].getName());
+		});
+		add("g_edit", 20, () -> {
+			c.hud("chat", false, net.aurora.boost.config.HudAnchor.BOTTOM_LEFT, 0, 40).scale = 1.2F;
+			Compat.setScreen(mc, new net.aurora.boost.gui.HudEditScreen(null));
+		});
+		add("g_chat_moved", 20, () -> {
+			var cc = c.hud("chat", false, net.aurora.boost.config.HudAnchor.BOTTOM_LEFT, 0, 40);
+			cc.anchor = net.aurora.boost.config.HudAnchor.TOP_RIGHT;
+			cc.x = 10;
+			cc.y = 60;
+			Compat.setScreen(mc, null);
+		});
+		add("g_chat_reset", 10, () -> {
+			c.hud("chat", false, net.aurora.boost.config.HudAnchor.BOTTOM_LEFT, 0, 40).enabled = false;
+			c.chatStyle = "solid";
+		});
+		add("g_video", 12, () -> Compat.setScreen(mc, new net.aurora.boost.gui.VideoScreen(null)));
+		add("g_mods", 12, () -> menu(mc, AuroraScreen.Tab.MODS));
+		add("g_comfort", 10, () -> {
+			c.accentRgb = 0xEC4899;
+			Theme.apply(c.guiStyle);
+			menu(mc, AuroraScreen.Tab.COMFORT);
+		});
+		add("g_accent_hud", 12, () -> Compat.setScreen(mc, null));
+		add("g_gallery", 25, () -> Compat.setScreen(mc, new net.aurora.boost.gui.ShotGalleryScreen(null)));
+		add("g_galopen", 15, () -> Compat.setScreen(mc, new net.aurora.boost.gui.ShotGalleryScreen(null)));
+		add("g_galclick", 8, () -> {
+			var gal = Compat.screen(mc);
+			var info = new net.minecraft.client.input.MouseButtonInfo(net.aurora.boost.gui.UiWidget.LEFT, 0);
+			double w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+			gal.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(w / 2 - 114 + 50, h - 28 + 10, info), false);
+			AuroraBoost.LOGGER.info("STYLETEST Galerie Ordner-Klick: Screen={} {}x{} gui {}x{}", Compat.screen(mc), gal.width, gal.height, w, h);
+			gal.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(w / 2 + 4 + 40, h - 28 + 10, info), false);
+			AuroraBoost.LOGGER.info("STYLETEST Galerie Fertig-Klick: Screen={}", Compat.screen(mc));
+			gal.onClose();
+			AuroraBoost.LOGGER.info("STYLETEST Galerie onClose: Screen={}", Compat.screen(mc));
+		});
+		add("g_cfg", 12, () -> {
+			try {
+				var dir = mc.gameDirectory.toPath().resolve("config");
+				java.nio.file.Files.createDirectories(dir);
+				java.nio.file.Files.writeString(dir.resolve("testmod.json"), "{\"enabled\": true, \"range\": 12, \"scale\": 1.5, \"name\": \"Hallo\", \"visual\": {\"glow\": false, \"quality\": 3}}");
+				java.nio.file.Files.writeString(dir.resolve("testmod2.toml"), String.join("\n", "# Schaltet das Feature ein", "feature = true", "[render]", "# Reichweite in Bloecken", "distance = 64 # inline", "mode = \"fast\"", ""));
+			} catch (java.io.IOException e) {
+				throw new RuntimeException(e);
+			}
+			Compat.setScreen(mc, new net.aurora.boost.gui.ConfigEditScreen(null, "Testmod", mc.gameDirectory.toPath().resolve("config/testmod.json")));
+		});
+		add("g_cfg2", 12, () -> Compat.setScreen(mc, new net.aurora.boost.gui.ConfigEditScreen(null, "Testmod 2", mc.gameDirectory.toPath().resolve("config/testmod2.toml"))));
+		add("g_map_out", 60, () -> {
+			net.aurora.boost.map.WorldMapScreen.debugZoom(0.125);
+			Compat.setScreen(mc, new net.aurora.boost.map.WorldMapScreen(null));
+		});
+		add("g_map_reset", 10, () -> {
+			net.aurora.boost.map.WorldMapScreen.debugZoom(1.0);
+			Compat.setScreen(mc, null);
+		});
+		add("g_edit_left", 12, () -> {
+			var ed = new net.aurora.boost.gui.HudEditScreen(null);
+			Compat.setScreen(mc, ed);
+			for (var e : net.aurora.boost.hud.HudManager.ELEMENTS) if (e.id.equals("keystrokes")) ed.select(e);
+		});
+		add("g_edit_add", 12, () -> {
+			var ed = new net.aurora.boost.gui.HudEditScreen(null);
+			Compat.setScreen(mc, ed);
+			ed.showAdd();
+		});
+		add("g_setup0", 10, () -> Compat.setScreen(mc, new net.aurora.boost.gui.SetupGuideScreen(null)));
+		for (int st = 1; st < 5; st++) {
+			int step = st;
+			add("g_setup" + st, 8, () -> ((net.aurora.boost.gui.SetupGuideScreen) Compat.screen(mc)).step(step));
+		}
+		add("g_edit_sel", 10, () -> {
+			var ed = new net.aurora.boost.gui.HudEditScreen(null);
+			Compat.setScreen(mc, ed);
+			for (var e : net.aurora.boost.hud.HudManager.ELEMENTS) if (e.id.equals("coords")) ed.select(e);
+		});
+		add("g_aurora_style", 12, () -> {
+			c.accentRgb = -1;
+			Theme.apply("aurora");
+			c.guiStyle = "aurora";
+			menu(mc, AuroraScreen.Tab.HUD);
+		});
+		add("g_end", 10, () -> {
+			c.guiStyle = "clean";
+			Theme.apply("clean");
+			Compat.setScreen(mc, null);
+		});
+	}
+
 	private static void features(Minecraft mc) {
 		AuroraConfig c = AuroraConfig.get();
 		var srv = mc.getSingleplayerServer();
@@ -976,6 +1100,7 @@ final class StyleTest {
 			if (System.getProperty("aurora.boost.styletest.hotload") != null) hotload(mc);
 			else if (System.getProperty("aurora.boost.styletest.v132") != null) v132(mc);
 			else if (System.getProperty("aurora.boost.styletest.drop2") != null) drop2(mc);
+			else if (System.getProperty("aurora.boost.styletest.v134") != null) v134(mc);
 			else if (System.getProperty("aurora.boost.styletest.feat") != null) features(mc);
 			else if (System.getProperty("aurora.boost.styletest.designs") != null) designs(mc);
 			else if (System.getProperty("aurora.boost.styletest.aura") != null) auraGround(mc);

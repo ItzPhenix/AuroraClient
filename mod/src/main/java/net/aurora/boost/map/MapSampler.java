@@ -6,7 +6,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 public final class MapSampler {
-	public static final int N = 192;
+	public static int N = 192;
 	public static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AuroraBoost.MOD_ID, "minimap");
 	private static final int UNKNOWN = 0xFF0E1020;
 
@@ -26,7 +26,12 @@ public final class MapSampler {
 		return "mitte=" + Integer.toHexString(px.getPixel(N / 2, N / 2)) + " registriert=" + (Minecraft.getInstance().getTextureManager().getTexture(TEXTURE) == texture);
 	}
 
-	public static void compose(Minecraft mc, double px, double pz, double phi, int viewPx, double blocksPerPx, boolean round) {
+	public static void compose(Minecraft mc, double px, double pz, double phi, int viewPx, double blocksPerPx, boolean round, int res) {
+		res = Math.max(96, Math.min(640, res));
+		if (res != N) {
+			N = res;
+			texture = null;
+		}
 		if (texture == null || mc.getTextureManager().getTexture(TEXTURE) != texture) {
 			texture = new DynamicTexture("aurora_minimap", N, N, true);
 			mc.getTextureManager().register(TEXTURE, texture);

@@ -65,10 +65,10 @@ public final class MinimapHud extends HudElement {
 			float yaw = mc.player.yRotO + net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot() - mc.player.yRotO) * pt;
 			phi = rotate ? Math.PI - Math.toRadians(yaw) : 0;
 			bpp = 2.0 * AuroraConfig.get().minimapRange / size;
-			MapSampler.compose(mc, px, pz, phi, size, bpp, round);
+			MapSampler.compose(mc, px, pz, phi, size, bpp, round, (int) Math.round(size * net.aurora.boost.util.Glass.scale(g)));
 			g.blit(RenderPipelines.GUI_TEXTURED, MapSampler.TEXTURE, mx, my, 0, 0, size, size, MapSampler.N, MapSampler.N, MapSampler.N, MapSampler.N);
 		}
-		MapFrame.draw(g, mc, 0, 0, total, round, mc.getWindow().getGuiScale() * AuroraConfig.get().hudScale);
+		MapFrame.draw(g, mc, 0, 0, total, round, mc.getWindow().getGuiScale() * net.aurora.boost.hud.HudManager.currentScale());
 		if (!ok) return;
 
 		double limit = half - 4;
@@ -80,12 +80,15 @@ public final class MinimapHud extends HudElement {
 			double dz = rx * Math.sin(phi) + rz * Math.cos(phi);
 			double dist = round ? Math.sqrt(dx * dx + dz * dz) : Math.max(Math.abs(dx), Math.abs(dz));
 			if (dist < limit) {
-				int wx = ccx + (int) Math.round(dx), wy = ccy + (int) Math.round(dz);
-				if (wp.tracked) net.aurora.boost.util.Glass.ring(g, wx - 4, wy - 4, wx + 5, wy + 5, 4.5F, 0xFFFFFFFF);
-				dot(g, wx, wy, wp.color);
+				at(g, ccx + dx, ccy + dz);
+				if (wp.tracked) net.aurora.boost.util.Glass.ring(g, -4, -4, 5, 5, 4.5F, 0xFFFFFFFF);
+				dot(g, 0, 0, wp.color);
+				g.pose().popMatrix();
 			} else {
 				double k = (half - 3) / dist;
-				arrow(g, ccx + dx * k, ccy + dz * k, Math.atan2(dz, dx), wp.color);
+				at(g, ccx + dx * k, ccy + dz * k);
+				arrow(g, 0, 0, Math.atan2(dz, dx), wp.color);
+				g.pose().popMatrix();
 			}
 		}
 
@@ -99,11 +102,12 @@ public final class MinimapHud extends HudElement {
 				double dist = round ? Math.sqrt(dx * dx + dz * dz) : Math.max(Math.abs(dx), Math.abs(dz));
 				if (dist >= limit) continue;
 				int col = net.aurora.boost.social.Social.isAurora(pl.getName().getString()) ? Theme.CYAN : 0xFFE8EAF2;
-				int sx = ccx + (int) Math.round(dx);
-				int sy = ccy + (int) Math.round(dz);
-				if (heads && drawPlayerHead(g, mc, pl, sx, sy, col)) continue;
-				Draw.dot(g, sx - 2, sy - 2, sx + 3, sy + 3, 0xCC000000);
-				Draw.dot(g, sx - 1, sy - 1, sx + 2, sy + 2, col);
+				at(g, ccx + dx, ccy + dz);
+				if (!(heads && drawPlayerHead(g, mc, pl, 0, 0, col))) {
+					Draw.dot(g, -2, -2, 3, 3, 0xCC000000);
+					Draw.dot(g, -1, -1, 2, 2, col);
+				}
+				g.pose().popMatrix();
 			}
 		}
 
@@ -118,12 +122,12 @@ public final class MinimapHud extends HudElement {
 				if (dist >= limit) continue;
 				var stack = ie.getItem();
 				if (stack.isEmpty()) continue;
-				int ex = ccx + (int) Math.round(dx);
-				int ey = ccy + (int) Math.round(dz);
+				at(g, ccx + dx, ccy + dz);
 				g.pose().pushMatrix();
-				g.pose().translate(ex - 4, ey - 4);
+				g.pose().translate(-4, -4);
 				g.pose().scale(0.5F, 0.5F);
 				g.fakeItem(stack, 0, 0);
+				g.pose().popMatrix();
 				g.pose().popMatrix();
 			}
 		}
@@ -138,11 +142,12 @@ public final class MinimapHud extends HudElement {
 				double dist = round ? Math.sqrt(dx * dx + dz * dz) : Math.max(Math.abs(dx), Math.abs(dz));
 				if (dist >= limit) continue;
 				int col = en instanceof net.minecraft.world.entity.monster.Enemy ? 0xFFE5283A : 0xFF4ADE80;
-				int ex = ccx + (int) Math.round(dx);
-				int ey = ccy + (int) Math.round(dz);
-				if (heads && drawMobIcon(g, en.getType(), ex, ey)) continue;
-				Draw.dot(g, ex - 2, ey - 2, ex + 2, ey + 2, 0xB0000000);
-				Draw.dot(g, ex - 1, ey - 1, ex + 1, ey + 1, col);
+				at(g, ccx + dx, ccy + dz);
+				if (!(heads && drawMobIcon(g, en.getType(), 0, 0))) {
+					Draw.dot(g, -2, -2, 2, 2, 0xB0000000);
+					Draw.dot(g, -1, -1, 1, 1, col);
+				}
+				g.pose().popMatrix();
 			}
 		}
 
@@ -158,6 +163,12 @@ public final class MinimapHud extends HudElement {
 			String s = mc.player.getBlockX() + "  " + mc.player.getBlockY() + "  " + mc.player.getBlockZ();
 			g.text(net.aurora.boost.gui.Fonts.hud(), s, ccx - net.aurora.boost.gui.Fonts.hud().width(s) / 2, size + PAD * 2 + 3, 0xFFE8EAF2, true);
 		}
+	}
+
+	private static void at(GuiGraphicsExtractor g, double x, double y) {
+		double s = net.aurora.boost.util.Glass.scale(g);
+		g.pose().pushMatrix();
+		g.pose().translate((float) (Math.round(x * s) / s), (float) (Math.round(y * s) / s));
 	}
 
 	private static void dot(GuiGraphicsExtractor g, int x, int y, int color) {

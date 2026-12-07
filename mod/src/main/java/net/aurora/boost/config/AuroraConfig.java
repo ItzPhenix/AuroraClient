@@ -67,7 +67,17 @@ public final class AuroraConfig {
 	public boolean hideWaterOverlay = false;
 
 	public boolean hudEnabled = true;
-	public float hudScale = 1.0F;
+	public float hudScale = 0.8F;
+	public boolean hudScaleMigrated = false;
+	public boolean hudAutoFit = true;
+	public String hudDesign = "airy";
+	public int accentRgb = -1;
+	public boolean setupDone = false;
+	public String chatStyle = "vanilla";
+	public int chatOpacity = 55;
+	public int chatAccentBar = 1;
+	public boolean screenshotToast = true;
+	public int screenshotToastSeconds = 5;
 	public int hudBackgroundOpacity = 55;
 	public boolean hudTextShadow = true;
 	public boolean hudShowLowFps = true;
@@ -172,6 +182,7 @@ public final class AuroraConfig {
 		public HudAnchor anchor;
 		public int x;
 		public int y;
+		public float scale = 1F;
 
 		public HudElementConfig() {
 			this(false, HudAnchor.TOP_LEFT, 4, 4);
@@ -217,7 +228,16 @@ public final class AuroraConfig {
 		entityDistance = clamp(entityDistance, 8, 256);
 		decorationDistance = clamp(decorationDistance, 8, 256);
 		fireOverlayLower = clamp(fireOverlayLower, 0, 100);
-		hudScale = Math.max(0.5F, Math.min(2.0F, hudScale));
+		if (!hudScaleMigrated) {
+			if (Math.abs(hudScale - 1.0F) < 0.001F) hudScale = 0.8F;
+			hudScaleMigrated = true;
+		}
+		hudScale = Math.max(0.4F, Math.min(2.0F, hudScale));
+		if (hudDesign == null || !(hudDesign.equals("airy") || hudDesign.equals("classic"))) hudDesign = "airy";
+		chatOpacity = clamp(chatOpacity, 0, 100);
+		if (chatStyle == null || !java.util.List.of("vanilla", "glass", "solid", "minimal").contains(chatStyle)) chatStyle = "vanilla";
+		chatAccentBar = clamp(chatAccentBar, 0, 1);
+		screenshotToastSeconds = clamp(screenshotToastSeconds, 2, 15);
 		hudBackgroundOpacity = clamp(hudBackgroundOpacity, 0, 100);
 		zoomFactor = Math.max(1.5F, Math.min(50F, zoomFactor));
 		fullbrightLevel = clamp(fullbrightLevel, 100, 1500);
@@ -236,6 +256,7 @@ public final class AuroraConfig {
 		if (chatBlockWords == null) chatBlockWords = "";
 		if (hudElements == null) hudElements = new LinkedHashMap<>();
 		hudElements.values().removeIf(v -> v == null);
+		for (HudElementConfig v : hudElements.values()) v.scale = Math.max(0.4F, Math.min(3F, v.scale <= 0 ? 1F : v.scale));
 	}
 
 	private static int clamp(int v, int min, int max) {

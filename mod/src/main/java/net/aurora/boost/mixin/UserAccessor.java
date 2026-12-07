@@ -10,4 +10,12 @@ public interface UserAccessor {
 	@Mutable
 	@Accessor("accessToken")
 	void aurora$setAccessToken(String token);
+
+	@Mutable
+	@Accessor("name")
+	void aurora$setName(String name);
+
+	@Mutable
+	@Accessor("uuid")
+	void aurora$setUuid(java.util.UUID uuid);
 }

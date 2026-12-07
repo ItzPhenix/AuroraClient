@@ -55,6 +55,10 @@ public final class Comfort {
 	public static Component decorate(Component message) {
 		AuroraConfig cfg = AuroraConfig.get();
 		Component result = ChatAlerts.decorate(message);
+		if (message.getContents() instanceof TranslatableContents shot && "screenshot.success".equals(shot.getKey()) && shot.getArgs().length > 0) {
+			Object a0 = shot.getArgs()[0];
+			ScreenshotToast.push(a0 instanceof Component c ? c.getString() : String.valueOf(a0));
+		}
 		if (cfg.screenshotHint && message.getContents() instanceof TranslatableContents tc && "screenshot.success".equals(tc.getKey())) {
 			File dir = new File(Minecraft.getInstance().gameDirectory, "screenshots");
 			result = result.copy().append(Component.literal("  [" + Tr.get("chat.open_folder") + "]")

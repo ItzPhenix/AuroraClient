@@ -23,9 +23,7 @@ public final class VideoReplace {
 		if (screen != null && AuroraConfig.get().replaceVideoSettings
 			&& (screen instanceof VideoSettingsScreen || isForeignVideo(screen.getClass().getName()))) {
 			Screen parent = current;
-			AuroraScreen s = new AuroraScreen(parent);
-			s.setTab(AuroraScreen.Tab.PERFORMANCE);
-			return s;
+			return new VideoScreen(parent);
 		}
 		return screen;
 	}

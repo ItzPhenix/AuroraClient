@@ -35,6 +35,10 @@ public abstract class HudElement {
 		return "hud." + id;
 	}
 
+	public boolean globalScale() {
+		return true;
+	}
+
 	public abstract boolean prepare(Minecraft mc, boolean preview);
 
 	public abstract int width();

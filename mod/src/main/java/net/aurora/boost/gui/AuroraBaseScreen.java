@@ -12,6 +12,40 @@ public abstract class AuroraBaseScreen extends Screen {
 		super(Minecraft.getInstance(), Fonts.ui(), title);
 	}
 
+	protected float ui = 1F;
+	protected int vw;
+	protected int vh;
+
+	protected void fitUi(int panelW, int panelH) {
+		float want = Math.min(1F, Math.min(width * 0.72F / panelW, height * 0.72F / panelH));
+		double gs = Minecraft.getInstance().getWindow().getGuiScale();
+		double k = Math.max(1, Math.floor(gs * want + 1e-6));
+		ui = (float) Math.min(1.0, k / gs);
+		vw = Math.round(width / ui);
+		vh = Math.round(height / ui);
+	}
+
+	protected net.minecraft.client.input.MouseButtonEvent unscale(net.minecraft.client.input.MouseButtonEvent e) {
+		if (ui == 1F) return e;
+		return new net.minecraft.client.input.MouseButtonEvent(e.x() / ui, e.y() / ui, e.buttonInfo());
+	}
+
+	protected void withUi(GuiGraphicsExtractor g, Runnable draw) {
+		if (ui == 1F) {
+			draw.run();
+			return;
+		}
+		g.pose().pushMatrix();
+		g.pose().scale(ui, ui);
+		Fonts.menuScale = ui;
+		try {
+			draw.run();
+		} finally {
+			Fonts.menuScale = 1F;
+			g.pose().popMatrix();
+		}
+	}
+
 	protected boolean glassBackground() {
 		return true;
 	}

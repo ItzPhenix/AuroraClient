@@ -335,6 +335,12 @@ public final class Social {
 		});
 	}
 
+	public static void restart() {
+		if (socket != null) disconnect();
+		nextConnectAt = 0;
+		lastCosm = "";
+	}
+
 	private static void disconnect() {
 		HubSocket s = socket;
 		socket = null;

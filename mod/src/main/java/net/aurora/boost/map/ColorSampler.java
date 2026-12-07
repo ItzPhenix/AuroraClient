@@ -54,39 +54,59 @@ public final class ColorSampler {
 		float shade = 1.0F;
 		boolean water = !state.getFluidState().isEmpty() && state.getFluidState().is(net.minecraft.tags.FluidTags.WATER);
 		if (water) {
-			rgb = tint(BiomeColors.WATER_COLOR_RESOLVER, level, pos.set(wx, y, wz), 0xFF3F76E4);
+			int tint = tint(BiomeColors.WATER_COLOR_RESOLVER, level, pos.set(wx, y, wz), 0xFF3F76E4);
 			int depth = 0;
-			for (int yy = y - 1; yy >= minY && depth < 24; yy--) {
+			int floorRgb = 0x3A3A44;
+			for (int yy = y - 1; yy >= minY && depth < 48; yy--) {
 				pos.set(wx, yy, wz);
-				if (chunk.getBlockState(pos).getFluidState().isEmpty()) break;
+				BlockState below = chunk.getBlockState(pos);
+				if (below.getFluidState().isEmpty()) {
+					MapColor mc = below.isAir() ? MapColor.NONE : below.getMapColor(level, pos);
+					if (mc != MapColor.NONE) floorRgb = mc.col;
+					break;
+				}
 				depth++;
 			}
-			shade = Math.max(0.42F, 1.0F - depth * 0.032F);
-			rgb = mix(rgb, 0x1B2A5C, Math.min(0.55F, depth * 0.03F));
+			float cover = Math.min(0.92F, 0.38F + depth * 0.075F);
+			rgb = mix(mix(floorRgb, 0x000000, Math.min(0.5F, depth * 0.02F)), tint, cover);
+			shade = 1.04F;
 		} else {
-			if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.LARGE_FERN)) {
+			if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.LARGE_FERN) || state.is(Blocks.SUGAR_CANE)) {
 				rgb = tint(BiomeColors.GRASS_COLOR_RESOLVER, level, pos.set(wx, y, wz), 0xFF79C05A);
-			} else if (state.is(BlockTags.LEAVES)) {
+			} else if (state.is(BlockTags.LEAVES) || state.is(Blocks.VINE)) {
 				rgb = mix(tint(BiomeColors.FOLIAGE_COLOR_RESOLVER, level, pos.set(wx, y, wz), 0xFF59AE30), 0x000000, 0.12F);
 			}
 			if (!ceiling) {
-				int nx = wx - 1;
-				int nz = wz - 1;
-				ChunkAccess nc = chunk;
-				if (((nx >> 4) != (wx >> 4)) || ((nz >> 4) != (wz >> 4))) nc = level.getChunk(nx >> 4, nz >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false);
-				if (nc != null) {
-					int ny = nc.getHeight(Heightmap.Types.WORLD_SURFACE, nx, nz);
-					int diff = Math.max(-4, Math.min(4, y - ny + 1));
-					shade = 1.0F + diff * 0.07F;
-				}
+				int north = heightAt(level, chunk, wx, wz - 1, y);
+				int west = heightAt(level, chunk, wx - 1, wz, y);
+				int south = heightAt(level, chunk, wx, wz + 1, y);
+				float slope = (y - north) * 0.55F + (y - west) * 0.45F - Math.max(0, south - y) * 0.15F;
+				shade = 1.0F + Math.max(-5F, Math.min(5F, slope)) * 0.085F;
 			} else {
 				shade = 0.78F + 0.22F * Math.max(0, 1 - Math.abs(y - py) / 16.0F);
 			}
 		}
+		rgb = saturate(rgb, 1.14F);
 		int r = clamp(Math.round(((rgb >> 16) & 255) * shade));
 		int g = clamp(Math.round(((rgb >> 8) & 255) * shade));
 		int b = clamp(Math.round((rgb & 255) * shade));
 		return 0xFF000000 | (r << 16) | (g << 8) | b;
+	}
+
+	private static int heightAt(ClientLevel level, ChunkAccess chunk, int wx, int wz, int fallback) {
+		ChunkAccess c = chunk;
+		if ((wx >> 4) != chunk.getPos().x() || (wz >> 4) != chunk.getPos().z()) c = level.getChunk(wx >> 4, wz >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false);
+		if (c == null) return fallback;
+		return c.getHeight(Heightmap.Types.WORLD_SURFACE, wx, wz) - 1;
+	}
+
+	private static int saturate(int rgb, float f) {
+		float r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
+		float l = r * 0.299F + g * 0.587F + b * 0.114F;
+		int rr = clamp(Math.round(l + (r - l) * f));
+		int gg = clamp(Math.round(l + (g - l) * f));
+		int bb = clamp(Math.round(l + (b - l) * f));
+		return (rr << 16) | (gg << 8) | bb;
 	}
 
 	private static int tint(net.minecraft.world.level.ColorResolver resolver, ClientLevel level, BlockPos pos, int fallback) {

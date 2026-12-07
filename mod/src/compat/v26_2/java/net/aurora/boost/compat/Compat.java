@@ -90,4 +90,8 @@ public final class Compat {
 			return net.minecraft.client.renderer.rendertype.RenderType.create("aurora_translucent_nodepth", setup);
 		});
 	}
+
+	public static void face(net.minecraft.client.gui.GuiGraphicsExtractor g, java.util.UUID id, int x, int y, int size) {
+		net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g, net.minecraft.world.item.component.ResolvableProfile.createUnresolved(id), x, y, size);
+	}
 }

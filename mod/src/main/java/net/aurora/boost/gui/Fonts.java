@@ -33,6 +33,7 @@ public final class Fonts {
 	private static final Smooth MARK = new Smooth("mark", MENU_MODE);
 	private static final Smooth WORLD_MARK = new Smooth("mark", WORLD_MODE);
 	private static double worldScale = 2;
+	static float menuScale = 1F;
 
 	static {
 		try (InputStream in = Fonts.class.getResourceAsStream("/assets/aurora_boost/font/clean/coverage.txt")) {
@@ -104,7 +105,7 @@ public final class Fonts {
 	}
 
 	private static double hudScale() {
-		return AuroraConfig.get().hudScale;
+		return net.aurora.boost.hud.HudManager.currentScale();
 	}
 
 	private static final class Smooth extends Font {
@@ -144,8 +145,9 @@ public final class Fonts {
 		}
 
 		private FontDescription current() {
-			double s = mode == WORLD_MODE ? worldScale : Minecraft.getInstance().getWindow().getGuiScale() * (mode == HUD_MODE ? hudScale() : 1);
-			for (int i = 0; i < SCALES.length; i++) if (SCALES[i] >= s - 0.4) return byScale[i];
+			double s = mode == WORLD_MODE ? worldScale : Minecraft.getInstance().getWindow().getGuiScale() * (mode == HUD_MODE ? hudScale() : mode == MENU_MODE ? menuScale : 1);
+			double slack = mode == MENU_MODE && menuScale < 1F ? 0.01 : 0.4;
+			for (int i = 0; i < SCALES.length; i++) if (SCALES[i] >= s - slack) return byScale[i];
 			return byScale[SCALES.length - 1];
 		}
 

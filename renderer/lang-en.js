@@ -1597,7 +1597,16 @@
     "[Aurora] Reparatur: {0}": "[Aurora] Repair: {0}",
     "[Aurora] Reparatur fertig: {0} geprüft, {1} fehlten, {2} waren kaputt": "[Aurora] Repair finished: {0} checked, {1} missing, {2} broken",
     "[Aurora] Nicht reparierbar: {0}": "[Aurora] Could not be repaired: {0}",
-    "[Aurora] Beschädigte Mod-Datei: {0}": "[Aurora] Damaged mod file: {0}"
+    "[Aurora] Beschädigte Mod-Datei: {0}": "[Aurora] Damaged mod file: {0}",
+    "Mods aktiv": "Active mods",
+    "Mods": "Mods",
+    "Vanilla": "Vanilla",
+    "Zuletzt gespielt": "Last played",
+    "Website-Code": "Website code",
+    "Gib diesen Code auf {0} ein. Dort kannst du Cosmetics mit deinen AuroraCoins kaufen. Der Code gilt 10 Minuten und nur einmal.": "Enter this code at {0}. There you can buy cosmetics with your AuroraCoins. The code is valid for 10 minutes and works once.",
+    "Läuft ab in {0}:{1}": "Expires in {0}:{1}",
+    "Abgelaufen. Hol dir einen neuen Code.": "Expired. Get a new code.",
+    "Store öffnen": "Open store"
 };
   if (typeof module !== 'undefined' && module.exports) module.exports = D; else window.AURORA_LANG_EN = D;
 })();

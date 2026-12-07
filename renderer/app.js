@@ -723,6 +723,24 @@ function cosBuyDialog(el) {
   if ($('#cb-q')) $('#cb-q').onclick = () => { closeModal(); cosTab('quests'); };
   if ($('#cb-y')) $('#cb-y').onclick = async () => { closeModal(); await guard(() => api('coins:buy', el.dataset.k, el.dataset.v)); };
 }
+async function cosWebCodeDialog() {
+  let r;
+  try { r = await api('web:code'); } catch (e) { return toast(e.message, 'err'); }
+  const url = 'irgendwas.net/auroraclient/store/';
+  openModal(Tx`<h1>Website-Code</h1><p class="sub">Gib diesen Code auf ${url} ein. Dort kannst du Cosmetics mit deinen AuroraCoins kaufen. Der Code gilt 10 Minuten und nur einmal.</p>
+    <p id="wc-code" style="font-size:44px;font-weight:700;letter-spacing:.18em;text-align:center;margin:22px 0 4px;font-variant-numeric:tabular-nums">${esc(r.code.slice(0, 3))} ${esc(r.code.slice(3))}</p>
+    <p class="sub" id="wc-left" style="text-align:center"></p>
+    <div class="foot"><button class="btn" id="wc-copy">Kopieren</button><button class="btn pri" id="wc-open">Store öffnen</button></div>`);
+  const left = $('#wc-left');
+  const tick = () => {
+    if (!left || !left.isConnected) return clearInterval(iv);
+    const s = Math.max(0, Math.round((r.exp - Date.now()) / 1000));
+    left.textContent = s ? Tx`Läuft ab in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : Tx('Abgelaufen. Hol dir einen neuen Code.');
+  };
+  const iv = setInterval(tick, 1000); tick();
+  $('#wc-copy').onclick = () => { navigator.clipboard?.writeText(r.code); toast(Tx('Kopiert'), 'ok'); };
+  $('#wc-open').onclick = () => { closeModal(); aurora.openExternal ? aurora.openExternal('https://' + url) : window.open('https://' + url); };
+}
 function cosRedeemDialog() {
   openModal(Tx`<h1>Code einlösen</h1><p class="sub">Codes für Capes, Aurora+ oder AuroraCoins. Jeder Code gilt pro Konto nur einmal.</p>
     <input type="text" id="cr-in" placeholder="XXXXX-XXXX-XXXX" maxlength="40" autocomplete="off" spellcheck="false" style="width:100%;margin-top:14px;text-transform:uppercase;font-size:15px;letter-spacing:.04em">
@@ -806,7 +824,7 @@ async function vCosmetics() {
   const trailsHtml = COSM.trails.map(([id, label, em]) => card('trail', id, label, `<div class="cos-em">${em || '—'}</div>`)).join('');
   const colors = [...COSM.colors, ...Object.entries(COSM.gradients).map(([id, [label]]) => [id, label, null])].map(([id, label, hex]) => `<div class="cos-sw ${COSM.cur.color === id ? 'on' : ''}" data-act="cos-pick" data-k="color" data-v="${id}" title="${esc(label)}"><i style="background:${hex || `linear-gradient(135deg,${COSM.gradients[id][1].join(',')})`}"></i><span>${esc(label)}</span></div>`).join('');
   return Tx`<div class="head"><div><h1>Cosmetics</h1><p class="sub">Verdiene AuroraCoins mit Quests und Events und kaufe dir damit Cosmetics. Die Auswahl gilt sofort auch im laufenden Spiel.</p></div>
-      <div class="row"><button class="btn cos-redeem" data-act="cos-redeem">${icon('aplus', 15)} ${Tx('Code einlösen')}</button><div class="cos-bal" id="cos-bal">${COSM.eco ? `${coinIcon(18)} <b>${fmtCoins(COSM.eco.coins)}</b>` : ''}</div></div></div>
+      <div class="row"><button class="btn cos-redeem" data-act="cos-redeem">${icon('aplus', 15)} ${Tx('Code einlösen')}</button><button class="btn cos-redeem" data-act="cos-webcode">${icon('globe', 15)} ${Tx('Website-Code')}</button><div class="cos-bal" id="cos-bal">${COSM.eco ? `${coinIcon(18)} <b>${fmtCoins(COSM.eco.coins)}</b>` : ''}</div></div></div>
     <div class="cos-tabs"><button class="on" data-tab="shop" data-act="cos-tab">Sammlung &amp; Shop</button><button data-tab="quests" data-act="cos-tab">Quests &amp; Events</button></div>
     <div id="cos-quests" style="display:none"></div>
     <div class="cos-layout">
@@ -1030,7 +1048,7 @@ async function vInstance() {
   try { INST.nWorlds = (await api('worlds:names', p.id)).length; } catch { INST.nWorlds = 0; }
   const modded = p.loader !== 'vanilla';
   return Tx`
-  <div class="ip-hero">
+  <div class="ip-hero" style="--pc:${p.color}">
     <button class="ip-back" data-act="nav" data-id="profiles" title="Zurück zu den Profilen">${icon('chevron', 18)}</button>
     <div class="itile ip-ico" style="--c:${p.color}">${profGlyph(p, 32)}</div>
     <div class="ip-title"><h1>${esc(p.name)}</h1>
@@ -1042,14 +1060,27 @@ async function vInstance() {
       <button class="btn pri ip-play" data-act="inst-play" data-id="${p.id}">${icon('play', 16)} Spielen</button>
     </div>
   </div>
+  <div class="ip-stats" id="ip-stats">${instStatsHtml(p, modded)}</div>
   <div class="ip-tabs" id="ip-tabs">${instTabsHtml()}</div>
   <div id="ibody" class="ip-body" data-drop="${Tx('Dateien hier ablegen (.jar, .zip)')}"></div>`;
+}
+function instStatsHtml(p, modded) {
+  const stat = (ic, label, value, sub = '') => `<div class="ip-stat"><div class="ip-si">${icon(ic, 18)}</div><div><b>${value}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div></div>`;
+  return [
+    modded ? stat('puzzle', Tx('Mods aktiv'), `${instActive()}<i>/${instCount('mod')}</i>`) : stat('puzzle', Tx('Mods'), '–', Tx('Vanilla')),
+    stat('image', Tx('Resourcepacks'), instCount('resourcepack')),
+    stat('star', Tx('Shader'), instCount('shader')),
+    stat('globe', Tx('Welten'), INST.nWorlds),
+    stat('play', Tx('Zuletzt gespielt'), p.lastPlayed ? ago(p.lastPlayed) : '–'),
+    stat('layers', Tx('Arbeitsspeicher'), gb(p.ram)),
+  ].join('');
 }
 function instTabsHtml() {
   return Object.entries(ITABS).map(([k, [ic, l]]) => `<button class="${INST.tab === k ? 'on' : ''}" data-act="inst-tab" data-id="${k}">${icon(ic, 15)}${l}<span>${instCount(k)}</span></button>`).join('');
 }
 function instRefreshHead() {
   const t = $('#ip-tabs'); if (t) t.innerHTML = instTabsHtml();
+  const st = $('#ip-stats'); const pr = instProfile(); if (st && pr) st.innerHTML = instStatsHtml(pr, pr.loader !== 'vanilla');
   const on = $('#ip-on'); if (on) on.textContent = Tx`${instActive()} von ${instCount('mod')} Mods aktiv`;
 }
 async function afterInstance() {
@@ -2222,6 +2253,7 @@ const actions = {
   'cos-ely': (el) => { COSM.ely = el.dataset.v; document.querySelectorAll('.cos-ely button').forEach((b) => b.classList.toggle('on', b === el)); if (COSM.pv) { COSM.pv.set({ elytra: COSM.ely || false }); if (COSM.ely && Math.cos((COSM.pv.st.yaw * Math.PI) / 180) > 0) COSM.pv.st.yaw = 205; } },
   'cos-tab': (el) => cosTab(el.dataset.tab),
   'cos-redeem': () => cosRedeemDialog(),
+  'cos-webcode': () => cosWebCodeDialog(),
   'cos-style': (el) => cosStyleSet(el.dataset.k, el.dataset.k === 'star' ? el.dataset.v === 'true' : el.dataset.v),
   'code-redeem': async () => { const v = $('#code-in')?.value.trim(); if (!v) return toast(Tx('Bitte einen Code eingeben.')); await guard(() => api('code:redeem', v)); const i = $('#code-in'); if (i) i.value = ''; },
   'custom-theme': () => { lsSet('aurora-custom-a1', $('#cc1').value); lsSet('aurora-custom-a2', $('#cc2').value); applyTheme('custom'); toast(Tx('Farben übernommen.'), 'ok'); },

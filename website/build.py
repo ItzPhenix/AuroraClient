@@ -1,10 +1,10 @@
 """Baut die zweisprachige Website: website/de (deutsche Quelle) + en.json -> website/out (DE unter /, EN unter /en/).
 Danach scripts/release/up_site.py zum Hochladen. Fehlende Uebersetzungen werden aufgelistet."""
 import json, os, re, shutil
-R = os.path.dirname(os.path.abspath(__file__)); V = '14'
+R = os.path.dirname(os.path.abspath(__file__)); V = '15'
 D = json.load(open(R + '/en.json', encoding='utf8'))
 BASE = 'https://irgendwas.net/auroraclient/'
-PAGES = ['', 'features/', 'mod/', 'download/', 'docs/', 'faq/', 'changelog/', 'kontakt/']
+PAGES = ['', 'features/', 'mod/', 'download/', 'store/', 'docs/', 'faq/', 'changelog/', 'kontakt/']
 miss = set()
 KEEP = re.compile(r'^[\W\d]*$')
 def seg(t, pre=False):
@@ -43,7 +43,7 @@ def finish(h, page, en):
         i = h.index('</ul>', h.index('id="nav-menu"')) + 5
         h = h[:i] + sw + h[i:]
     else: h = h.replace('<html lang="de">', '<html lang="de" data-nolang>')
-    for f in ('boot', 'main', 'platforms'): h = re.sub(rf'/assets/js/{f}\.js(\?v=\d+)?"', f'/assets/js/{f}.js?v={V}"', h)
+    for f in ('boot', 'main', 'platforms', 'store'): h = re.sub(rf'/assets/js/{f}\.js(\?v=\d+)?"', f'/assets/js/{f}.js?v={V}"', h)
     h = re.sub(r'(/assets/img/(?:launcher|game)-[a-z-]+[.]webp)([?]v=[0-9]+)?', lambda m: m[1] + '?v=' + V, h)
     return re.sub(r'style\.css(\?v=\d+)?"', f'style.css?v={V}"', h)
 O = R + '/out'; shutil.rmtree(O, ignore_errors=True)
@@ -53,7 +53,8 @@ for pg in PAGES:
     h = open(f'{R}/de/{pg}index.html', encoding='utf8').read()
     put(pg + 'index.html', finish(h, pg, False)); put('en/' + pg + 'index.html', finish(english(h), pg, True))
 put('404.html', finish(open(R + '/de/404.html', encoding='utf8').read(), None, False))
-for f in ('boot.js', 'main.js', 'platforms.js'): put('assets/js/' + f, open(f'{R}/assets/{f}', encoding='utf8').read())
+for f in ('boot.js', 'main.js', 'platforms.js', 'store.js'): put('assets/js/' + f, open(f'{R}/assets/{f}', encoding='utf8').read())
+put('assets/store-items.json', open(R + '/assets/store-items.json', encoding='utf8').read())
 put('assets/css/style.css', open(R + '/assets/style.css', encoding='utf8').read())
 for d in ('fonts', 'img'): shutil.copytree(f'{R}/assets/{d}', f'{O}/assets/{d}')
 put('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{BASE}{l}{p}</loc></url>\n' for p in PAGES for l in ('', 'en/')) + '</urlset>\n')
