@@ -11,7 +11,7 @@
     "dist:linux": "electron-builder --linux tar.gz --x64 --arm64",
     "dist:mac": "electron-builder --mac zip --x64 --arm64"
   },
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "dependencies": {
     "adm-zip": "^0.6.1"
   },

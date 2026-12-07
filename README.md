@@ -1,6 +1,6 @@
 # Aurora Client
 
-A Minecraft launcher (Java Edition) with a built-in mod installer, profiles, FPS boost, friends and its own in-game mod. Built with Electron, free and open source (MIT).
+A Minecraft launcher (Java Edition) with a built-in mod installer, profiles, FPS boost, friends and its own in-game mod. Built with Electron, free and open source (GPL-3.0).
 
 [Website](https://irgendwas.net/auroraclient/en/) · [Download](https://irgendwas.net/auroraclient/en/download/) · [Guide](https://irgendwas.net/auroraclient/en/docs/) · [FAQ](https://irgendwas.net/auroraclient/en/faq/) · [Changelog](https://irgendwas.net/auroraclient/en/changelog/) · [Discord](https://discord.gg/MWWBrPbUb3) · [Deutsch](https://irgendwas.net/auroraclient/)
 
@@ -96,4 +96,4 @@ You can also open an [issue](https://github.com/ItzPhenix/AuroraClient/issues) f
 
 ## License
 
-[MIT](LICENSE), Copyright (c) 2026 ItzPhenix. Minecraft is a trademark of Mojang Studios.
+[GPL-3.0](LICENSE), Copyright (c) 2026 ItzPhenix. Forks must stay open source under the same license. The name "Aurora Client", the logo and the cosmetics artwork are not covered and may not be used for forks without permission. Minecraft is a trademark of Mojang Studios.

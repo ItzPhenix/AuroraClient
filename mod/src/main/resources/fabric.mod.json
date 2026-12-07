@@ -6,7 +6,7 @@
 	"description": "FPS-Boost, HUD und Komfortfunktionen für den Aurora Client – serverfreundlich, ohne Cheats.",
 	"authors": ["ItzPhenix"],
 	"contact": {},
-	"license": "MIT",
+	"license": "GPL-3.0-only",
 	"icon": "assets/aurora_boost/icon.png",
 	"environment": "client",
 	"entrypoints": {
