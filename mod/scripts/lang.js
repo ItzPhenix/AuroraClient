@@ -147,7 +147,7 @@ const T = {
   'about.for': ['Für Minecraft %s · Fabric', 'For Minecraft %s · Fabric'],
   'about.launcher': ['Gestartet über Aurora Client', 'Launched via Aurora Client'],
   'about.credits': ['Von ItzPhenix · Aurora Client · Danke an FabricMC', 'By ItzPhenix · Aurora Client · thanks to FabricMC'],
-  'about.license': ['MIT-Lizenz', 'MIT license'],
+  'about.license': ['GPL-3.0-Lizenz', 'GPL-3.0 license'],
   'about.disclaimer': ['Inoffiziell – nicht von Mojang oder Microsoft.', 'Unofficial – not affiliated with Mojang or Microsoft.'],
   'about.config': ['Config-Ordner öffnen', 'Open config folder'],
 

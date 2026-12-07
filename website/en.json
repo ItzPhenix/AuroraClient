@@ -758,9 +758,9 @@
  "Cosmetics für Aurora Client kaufen: Anmeldung mit einem Code aus dem Launcher, bezahlt mit AuroraCoins.": "Buy Aurora Client cosmetics: sign in with a code from the launcher, paid with AuroraCoins.",
  "Quellcode (GitHub)": "Source code (GitHub)",
  "Ist Aurora Client Open Source?": "Is Aurora Client open source?",
- "Ja. Launcher und Aurora-Boost-Mod sind Open Source unter der MIT-Lizenz. Den Quellcode findest du auf": "Yes. The launcher and the Aurora Boost mod are open source under the MIT license. You can find the source code on",
+ "Ja. Launcher und Aurora-Boost-Mod sind Open Source unter der GPL-3.0-Lizenz. Den Quellcode findest du auf": "Yes. The launcher and the Aurora Boost mod are open source under the GPL-3.0 license. You can find the source code on",
  ". Die Server-Teile (Aurora Hub und AuroraCloud) gehören nicht zum Repository.": ". The server parts (Aurora Hub and AuroraCloud) are not part of the repository.",
  "GitHub": "GitHub",
  ", mit der du deinen Download prüfen kannst. Lade den Launcher nur von dieser Seite herunter. Der Quellcode ist öffentlich:": ", which you can use to verify your download. Only download the launcher from this site. The source code is public:",
- "Ein Open-Source-Minecraft-Launcher von ItzPhenix (MIT).": "An open-source Minecraft launcher by ItzPhenix (MIT)."
+ "Ein Open-Source-Minecraft-Launcher von ItzPhenix (GPL-3.0).": "An open-source Minecraft launcher by ItzPhenix (GPL-3.0)."
 }

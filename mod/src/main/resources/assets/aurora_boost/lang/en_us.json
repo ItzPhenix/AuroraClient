@@ -136,7 +136,7 @@
   "aurora_boost.about.for": "For Minecraft %s · Fabric",
   "aurora_boost.about.launcher": "Launched via Aurora Client",
   "aurora_boost.about.credits": "By ItzPhenix · Aurora Client · thanks to FabricMC",
-  "aurora_boost.about.license": "MIT license",
+  "aurora_boost.about.license": "GPL-3.0 license",
   "aurora_boost.about.disclaimer": "Unofficial and not affiliated with Mojang or Microsoft.",
   "aurora_boost.about.config": "Open config folder",
   "aurora_boost.chat.death": "Death point:",
