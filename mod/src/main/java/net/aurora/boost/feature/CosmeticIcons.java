@@ -17,6 +17,7 @@ public final class CosmeticIcons {
 	private static int skinVersion;
 	private static long budget;
 	private static final Map<String, Identifier> CACHE = new HashMap<>();
+	private static final Map<String, Long> FAILED = new HashMap<>();
 
 	public static Identifier get(String kind, String id) {
 		if (!kind.equals("cape")) {
@@ -32,8 +33,10 @@ public final class CosmeticIcons {
 		Identifier have = CACHE.get(key);
 		if (have != null || CACHE.containsKey(key)) return have;
 		long now = System.nanoTime();
+		Long failed = FAILED.get(key);
+		if (failed != null && now - failed < 2_000_000_000L) return null;
 		if (!kind.equals("cape")) {
-			if (now - budget < 6_000_000L) return null;
+			if (now - budget < 2_000_000L) return null;
 			budget = now;
 		}
 		Identifier made = null;
@@ -48,6 +51,10 @@ public final class CosmeticIcons {
 		} catch (Exception | LinkageError e) {
 			made = null;
 		}
+		if (made == null && !kind.equals("cape") && CosmeticModels.get(kind.equals("wing3") ? "wing" : kind, id) != null) {
+			FAILED.put(key, now);
+			return null;
+		}
 		CACHE.put(key, made);
 		return made;
 	}
@@ -61,6 +68,16 @@ public final class CosmeticIcons {
 		Identifier tid = Identifier.fromNamespaceAndPath(AuroraBoost.MOD_ID, "icon/" + name);
 		mc.getTextureManager().register(tid, t);
 		return tid;
+	}
+
+	public static BufferedImage export(String kind, String id, int size) {
+		SIZE = size;
+		skinVersion = SkinPixels.version();
+		return switch (kind) {
+			case "wing3" -> model(CosmeticModels.get("wing", id), "wing");
+			case "hat", "pet", "aura", "back", "face" -> model(CosmeticModels.get(kind, id), kind);
+			default -> null;
+		};
 	}
 
 	private static BufferedImage cape(String id) throws Exception {

@@ -22,6 +22,7 @@ const P = require('../../src/core/paths');
   }
   fs.writeFileSync(path.join(gameDir, 'options.txt'), 'pauseOnLostFocus:false\nlang:' + (process.env.AURORA_LANG || 'de_de') + '\nguiScale:3\ntutorialStep:none\nonboardAccessibility:false\nsoundCategory_master:0.0\n');
   if (process.env.AURORA_SITE) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.site=' + process.env.AURORA_SITE);
+  if (process.env.AURORA_STOREICONS) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.storeicons=1');
   if (process.env.AURORA_V134) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.v134=1');
   if (process.env.AURORA_FEAT) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.feat=1');
   if (process.env.AURORA_DESIGNS) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.designs=1');

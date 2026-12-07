@@ -451,6 +451,37 @@ final class StyleTest {
 		add("h_end", 2, () -> AuroraBoost.LOGGER.info("STYLETEST hotload drop: {}", screen[0].testState()));
 	}
 
+	private static void storeIcons(Minecraft mc) {
+		add("icons", 40, () -> {
+			java.nio.file.Path dir = mc.gameDirectory.toPath().resolve("storeicons");
+			try {
+				java.nio.file.Files.createDirectories(dir);
+			} catch (java.io.IOException e) {
+				throw new RuntimeException(e);
+			}
+			java.util.Map<String, java.util.List<String>> all = new java.util.LinkedHashMap<>();
+			all.put("wing3", net.aurora.boost.feature.Cosmetics.WING3);
+			all.put("hat", net.aurora.boost.feature.Cosmetics.HATS);
+			for (String k : new String[] {"pet", "aura", "back", "face"}) all.put(k, net.aurora.boost.feature.CosmeticModels.ids(k));
+			int n = 0;
+			for (var e : all.entrySet()) {
+				for (String id : e.getValue()) {
+					if (id.isEmpty()) continue;
+					try {
+						var img = net.aurora.boost.feature.CosmeticIcons.export(e.getKey(), id, 220);
+						if (img != null) {
+							javax.imageio.ImageIO.write(img, "png", dir.resolve(e.getKey() + "-" + id + ".png").toFile());
+							n++;
+						}
+					} catch (java.io.IOException | RuntimeException ex) {
+						AuroraBoost.LOGGER.warn("STYLETEST Icon {}:{} fehlgeschlagen: {}", e.getKey(), id, ex.toString());
+					}
+				}
+			}
+			AuroraBoost.LOGGER.info("STYLETEST Store-Icons: {}", n);
+		});
+	}
+
 	private static void v134(Minecraft mc) {
 		AuroraConfig c = AuroraConfig.get();
 		var srv = mc.getSingleplayerServer();
@@ -552,6 +583,8 @@ final class StyleTest {
 			Compat.setScreen(mc, ed);
 			ed.showAdd();
 		});
+		add("g_cos", 90, () -> menu(mc, AuroraScreen.Tab.COSMETICS));
+		add("g_cos2", 90, () -> menu(mc, AuroraScreen.Tab.COSMETICS).setScroll(260));
 		add("g_setup0", 10, () -> Compat.setScreen(mc, new net.aurora.boost.gui.SetupGuideScreen(null)));
 		for (int st = 1; st < 5; st++) {
 			int step = st;
@@ -1100,6 +1133,7 @@ final class StyleTest {
 			if (System.getProperty("aurora.boost.styletest.hotload") != null) hotload(mc);
 			else if (System.getProperty("aurora.boost.styletest.v132") != null) v132(mc);
 			else if (System.getProperty("aurora.boost.styletest.drop2") != null) drop2(mc);
+			else if (System.getProperty("aurora.boost.styletest.storeicons") != null) storeIcons(mc);
 			else if (System.getProperty("aurora.boost.styletest.v134") != null) v134(mc);
 			else if (System.getProperty("aurora.boost.styletest.feat") != null) features(mc);
 			else if (System.getProperty("aurora.boost.styletest.designs") != null) designs(mc);

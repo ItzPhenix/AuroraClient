@@ -47,8 +47,7 @@
     var owned = state.owned.indexOf(k) >= 0, plusOnly = !!c.plus && !(state.premium && state.premium.active);
     var el = document.createElement('div'); el.className = 'st-item r-' + c.r;
     var pv = document.createElement('div'); pv.className = 'st-pv';
-    if (kind === 'cape') { var im = new Image(); im.alt = ''; im.loading = 'lazy'; im.src = '/auroraclient/assets/img/store/cape-' + id + '.webp'; im.onerror = function () { im.remove(); pv.textContent = T.cats.cape; }; pv.appendChild(im); }
-    else pv.textContent = (T.cats[kind] || kind);
+    var im = new Image(); im.alt = ''; im.loading = 'lazy'; im.src = '/auroraclient/assets/img/store/' + kind + '-' + id + '.webp'; im.onerror = function () { im.remove(); pv.textContent = T.cats[kind] || kind; }; pv.appendChild(im);
     var nm = document.createElement('h3'); nm.textContent = (names[k] && names[k][EN ? 'en' : 'de']) || id;
     var rb = document.createElement('span'); rb.className = 'st-rar'; rb.textContent = (state.rarities[c.r] && (EN ? T.rar[c.r] : state.rarities[c.r].name)) || c.r;
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn';
