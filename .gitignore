@@ -2,14 +2,12 @@ node_modules/
 dist/
 *.log
 
-# Aurora Boost (Mod) – lokale Toolchain und Build-Artefakte
 mod/.tools/
 mod/.gradle/
 mod/build/
 mod/test-logs/
 hub/data/
 
-# Build-Ausgaben, Caches, große Dateien
 **/.gradle/
 **/build/
 !/build/
@@ -21,7 +19,6 @@ __pycache__/
 promo/
 website/out/
 
-# Server-Teile (nicht öffentlich): Hub, Cloud, Deploy-/Upload-Skripte, Agent-Notizen
 hub/
 cloud/
 AGENTS.md
