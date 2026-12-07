@@ -1,103 +1,99 @@
 # Aurora Client
 
-Ein Minecraft-Launcher (Java Edition) mit Mod-Installer, Profilen, FPS-Boost, Freunden und eigenem In-Game-Mod. Gebaut mit Electron, kostenlos und quelloffen (MIT).
+A Minecraft launcher (Java Edition) with a built-in mod installer, profiles, FPS boost, friends and its own in-game mod. Built with Electron, free and open source (MIT).
 
-[Website](https://irgendwas.net/auroraclient/) · [Download](https://irgendwas.net/auroraclient/download/) · [Anleitung](https://irgendwas.net/auroraclient/docs/) · [FAQ](https://irgendwas.net/auroraclient/faq/) · [Changelog](https://irgendwas.net/auroraclient/changelog/) · [Discord](https://discord.gg/MWWBrPbUb3) · [English](https://irgendwas.net/auroraclient/en/)
+[Website](https://irgendwas.net/auroraclient/en/) · [Download](https://irgendwas.net/auroraclient/en/download/) · [Guide](https://irgendwas.net/auroraclient/en/docs/) · [FAQ](https://irgendwas.net/auroraclient/en/faq/) · [Changelog](https://irgendwas.net/auroraclient/en/changelog/) · [Discord](https://discord.gg/MWWBrPbUb3) · [Deutsch](https://irgendwas.net/auroraclient/)
 
-> Aurora Client ist ein privates Fan-Projekt von ItzPhenix und nicht mit Mojang oder Microsoft verbunden. Du brauchst eine Minecraft: Java Edition.
+> Aurora Client is an unofficial fan project by ItzPhenix and is not affiliated with Mojang or Microsoft. You need a copy of Minecraft: Java Edition.
 
 ## Download
 
-Aktuelle Versionen mit SHA-256-Prüfsumme gibt es auf der [Download-Seite](https://irgendwas.net/auroraclient/download/).
+Current releases, with SHA-256 checksums, are on the [download page](https://irgendwas.net/auroraclient/en/download/).
 
-| System | Paket |
+| System | Package |
 |---|---|
 | Windows 10/11 | Installer |
-| Linux (x64), Raspberry Pi (64 Bit) | `tar.gz` zum Entpacken, mit Installations-Skript |
-| macOS (Intel, Apple Silicon) | Paket zum Entpacken, ungetestet und nicht von Apple signiert |
+| Linux (x64), Raspberry Pi (64-bit) | `tar.gz` to extract, with an install script |
+| macOS (Intel, Apple Silicon) | Package to extract, untested and not signed by Apple |
 
-Nach der Installation aktualisiert sich der Launcher selbst.
+After installation the launcher updates itself.
 
-## Was drin ist
+## Features
 
-- **Profile:** Vanilla, Fabric, Quilt, Forge und NeoForge mit einem Klick, RAM-Regler, JVM-Presets, eigener Java-Pfad. Java und Bibliotheken lädt der Launcher selbst.
-- **Mods von Modrinth:** Mods, Modpacks (`.mrpack`), Resourcepacks und Shader mit Suche, Abhängigkeiten und Updates. Inhalte pro Instanz an- und ausschalten, Versionen wechseln, Mods per Drag & Drop.
-- **Import und Export:** Instanzen aus Modrinth App, Prism, MultiMC, CurseForge, ATLauncher und `.minecraft`; Einstellungsprofile zum Mitnehmen auf andere PCs.
-- **FPS-Boost:** Presets mit Sodium, Lithium, FerriteCore und weiteren, optimierte Einstellungen und JVM-Flags.
-- **Freunde und Sprachchat:** Freundesliste, Direktnachrichten, Welt für Freunde öffnen ohne Portfreigabe, Party mit Sprachchat, Modpacks, Screenshots und Clips teilen.
-- **Cosmetics und AuroraCoins:** Umhänge, 3D-Flügel, Hüte, Auren, Begleiter, Emotes. Shop, Quests und Events.
-- **Aurora+ und AuroraCloud (optional):** Profile auf allen PCs, Screenshots per Link teilen, Welten teilen, 10 GB Cloud-Speicher.
-- **Galerie, Clips, Welten-Backups, Server-Browser, Statistik, Crash-Doktor, Instanz reparieren.**
-- **Mehrsprachig:** Deutsch und Englisch.
+- **Profiles:** Vanilla, Fabric, Quilt, Forge and NeoForge in one click, RAM slider, JVM presets, custom Java path. The launcher downloads Java and all game libraries itself.
+- **Mods from Modrinth:** mods, modpacks (`.mrpack`), resource packs and shaders with search, dependencies and updates. Enable or disable content per instance, switch versions, add mods by drag and drop.
+- **Import and export:** instances from Modrinth App, Prism, MultiMC, CurseForge, ATLauncher and `.minecraft`; settings profiles to take your setup to other PCs.
+- **FPS boost:** presets with Sodium, Lithium, FerriteCore and more, plus tuned settings and JVM flags.
+- **Friends and voice chat:** friend list, direct messages, open your world for friends without port forwarding, party voice chat, share modpacks, screenshots and clips.
+- **Cosmetics and AuroraCoins:** capes, 3D wings, hats, auras, companions and emotes. Shop, quests and events.
+- **Aurora+ and AuroraCloud (optional):** profiles on all your PCs, share screenshots by link, share worlds, 10 GB of cloud storage.
+- **Gallery, clips, world backups, server browser, statistics, crash doctor, instance repair.**
+- **Languages:** German and English.
 
-Eine vollständige Liste, auch mit dem, was noch fehlt, steht auf der [Features-Seite](https://irgendwas.net/auroraclient/features/).
+The full list, including what is still missing, is on the [features page](https://irgendwas.net/auroraclient/en/features/).
 
-## Aurora Boost (Mod)
+## Aurora Boost (mod)
 
-Der Fabric-Mod läuft nur bei dir und wird vom Launcher installiert. Er enthält keine Cheat-Funktionen und ist mit Sodium und Iris kompatibel.
+The mod runs on your side only and is installed by the launcher. It contains no cheat features and is compatible with Sodium and Iris.
 
-| Minecraft | Loader | Ordner |
+| Minecraft | Loader | Folder |
 |---|---|---|
 | 26.3, 26.2, 26.1.2 | Fabric, Quilt | `mod/` |
 | 1.20.1 | Fabric, Quilt | `mod-1.20.1/` |
 | 1.20.1 | Forge | `mod-forge-1.20.1/` |
 
-Auswahl: Minimap und Weltkarte mit Wegpunkten, Fadenkreuz-Editor, HUD mit Editor, Zoom, Fullbright, AFK-Modus, Auto-Relog, Shulker-Vorschau, Tooltips, Notizen und Timer, Emotes, Cosmetics, zwei Menü-Stile mit mehreren Farbdesigns und Mods im Spiel nachladen. Auf 1.20.1 fehlen noch Weltkarte, Wegpunkte, Freecam und Cosmetics.
+Highlights: minimap and world map with waypoints, crosshair editor, HUD with editor, zoom, fullbright, AFK mode, auto relog, shulker preview, tooltips, notes and timers, emotes, cosmetics, two menu styles with several color themes, and loading mods in-game without a restart. On 1.20.1 the world map, waypoints, freecam and cosmetics are still missing.
 
-## Selbst bauen
+## Building
 
-Voraussetzungen: [Node.js](https://nodejs.org/) und für den Mod ein JDK.
+Requirements: [Node.js](https://nodejs.org/), and a JDK for the mod.
 
 ```bash
 npm install
 npm start
 ```
 
-Launcher-Pakete:
+Launcher packages:
 
 ```bash
 npm run dist          # Windows (NSIS)
-npm run dist:linux    # Linux x64 und arm64
+npm run dist:linux    # Linux x64 and arm64
 ```
 
-Mod für 26.x (JDK 25):
+Mod for 26.x (JDK 25):
 
 ```bash
 cd mod
 ./gradlew build -Pminecraft_version=26.3 -Pfabric_api_version=0.166.2+26.3 -Parchives_base_name=aurora-boost-26.3
 ```
 
-Passende Fabric-API-Versionen: `26.2` mit `0.161.0+26.2`, `26.1.2` mit `0.155.3+26.1.2`. Der Mod für 1.20.1 braucht JDK 17 oder neuer, die Forge-Variante JDK 17.
+Matching Fabric API versions: `26.2` with `0.161.0+26.2`, `26.1.2` with `0.155.3+26.1.2`. The 1.20.1 mod needs JDK 17 or newer, the Forge variant JDK 17.
 
-Schneller Test ohne Oberfläche: `npm run test:core` installiert Fabric und Sodium und startet Minecraft kurz.
+Quick headless test: `npm run test:core` installs Fabric and Sodium and starts Minecraft briefly.
 
-## Aufbau
+## Project layout
 
-| Ordner | Inhalt |
+| Folder | Contents |
 |---|---|
-| `main.js`, `preload.js` | Electron-Hauptprozess |
-| `renderer/` | Oberfläche des Launchers (Ansichten, Event-Designs, 3D-Vorschau, Übersetzungen) |
-| `src/core/` | Launcher-Logik: Konten, Installation, Loader, Modrinth, Import, Cloud, Updates |
-| `mod/` | Aurora Boost für 26.x mit Compat-Schicht je Minecraft-Version |
-| `mod-1.20.1/`, `mod-forge-1.20.1/` | Aurora Boost für 1.20.1 |
-| `bundled-mods/` | Mod-Jars, die der Launcher mitliefert |
-| `scripts/` | Hilfsskripte und Generatoren für Cosmetics-Modelle, Capes und Schriften |
-| `website/` | Quelle der Website (Deutsch und Englisch) |
+| `main.js`, `preload.js` | Electron main process |
+| `renderer/` | Launcher UI (views, event themes, 3D preview, translations) |
+| `src/core/` | Launcher logic: accounts, installation, loaders, Modrinth, import, cloud, updates |
+| `mod/` | Aurora Boost for 26.x with a compat layer per Minecraft version |
+| `mod-1.20.1/`, `mod-forge-1.20.1/` | Aurora Boost for 1.20.1 |
+| `bundled-mods/` | Mod jars shipped with the launcher |
+| `scripts/` | Helper scripts and generators for cosmetic models, capes and fonts |
+| `website/` | Website source (German and English) |
 
-Der Server-Teil (Aurora Hub, Cloud und Deploy-Skripte) liegt nicht in diesem Repository.
+The server side (Aurora Hub, cloud and deploy scripts) is not part of this repository.
 
-## Hilfe und Kontakt
+## Help and contact
 
-Fragen, Fehler oder Ideen? Am schnellsten im [Discord](https://discord.gg/MWWBrPbUb3). Weitere Wege stehen auf der [Kontaktseite](https://irgendwas.net/auroraclient/kontakt/).
+Questions, bugs or ideas? The fastest way is [Discord](https://discord.gg/MWWBrPbUb3). More ways to reach us are on the [contact page](https://irgendwas.net/auroraclient/en/kontakt/).
 
-Bei einem Fehler helfen diese Angaben: Launcher-Version, Minecraft-Version, Loader, Mod-Liste des Profils und das Konsolen-Log (im Launcher unter Konsole). Bitte poste keine Passwörter oder Zugangsdaten.
+When reporting a bug, please include your launcher version, Minecraft version, loader, the profile's mod list and the console log (in the launcher under Console). Never post passwords or credentials.
 
-Fehler im Code oder Vorschläge kannst du auch als [Issue](https://github.com/ItzPhenix/AuroraClient/issues) melden.
+You can also open an [issue](https://github.com/ItzPhenix/AuroraClient/issues) for bugs in the code or suggestions.
 
-## English
+## License
 
-Aurora Client is a Minecraft Java Edition launcher with a built-in mod installer (Modrinth), profiles for Vanilla, Fabric, Quilt, Forge and NeoForge, FPS presets, friends with voice chat, cosmetics and its own in-game mod, Aurora Boost. It is free, open source (MIT) and available in German and English. Downloads, docs and FAQ are on the [website](https://irgendwas.net/auroraclient/en/). Questions and bug reports: [Discord](https://discord.gg/MWWBrPbUb3) or [Issues](https://github.com/ItzPhenix/AuroraClient/issues). This is an unofficial fan project and is not affiliated with Mojang or Microsoft.
-
-## Lizenz
-
-[MIT](LICENSE), Copyright (c) 2026 ItzPhenix. Minecraft ist eine Marke von Mojang Studios.
+[MIT](LICENSE), Copyright (c) 2026 ItzPhenix. Minecraft is a trademark of Mojang Studios.
