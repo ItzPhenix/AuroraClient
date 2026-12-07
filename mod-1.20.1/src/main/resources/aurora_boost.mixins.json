@@ -1,0 +1,8 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "net.aurora.boost.mixin",
+	"compatibilityLevel": "JAVA_17",
+	"client": ["GameRendererMixin", "GuiMixin", "MouseHandlerMixin", "OptionInstanceAccessor", "CosmeticsSkinMixin", "NameBadgeMixin", "TabListBadgeMixin"],
+	"injectors": { "defaultRequire": 1 }
+}

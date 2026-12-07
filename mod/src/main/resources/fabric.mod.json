@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "aurora_boost",
+	"version": "${version}",
+	"name": "Aurora Boost",
+	"description": "FPS-Boost, HUD und Komfortfunktionen für den Aurora Client – serverfreundlich, ohne Cheats.",
+	"authors": ["ItzPhenix"],
+	"contact": {},
+	"license": "MIT",
+	"icon": "assets/aurora_boost/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["net.aurora.boost.AuroraBoost"]
+	},
+	"mixins": [
+		{ "config": "aurora_boost.mixins.json", "environment": "client" },
+		{ "config": "aurora_boost.compat.mixins.json", "environment": "client" },
+		{ "config": "aurora_boost.hotload.mixins.json", "environment": "client" }
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

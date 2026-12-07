@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anleitung | Aurora Client</title>
+<meta name="description" content="Anleitung für den Aurora Client by ItzPhenix: Installation, erstes Profil, Mods installieren, FPS-Boost, Backups, Server beitreten, Login und Fehlerbehebung.">
+<meta name="robots" content="index,follow">
+<meta name="author" content="ItzPhenix">
+<meta name="theme-color" content="#080a12">
+<link rel="canonical" href="https://irgendwas.net/auroraclient/docs/">
+<link rel="icon" href="/auroraclient/favicon.ico" sizes="any">
+<link rel="icon" href="/auroraclient/assets/img/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/auroraclient/assets/img/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/auroraclient/assets/img/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Aurora Client by ItzPhenix">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Anleitung | Aurora Client">
+<meta property="og:description" content="Anleitung für den Aurora Client by ItzPhenix: Installation, erstes Profil, Mods installieren, FPS-Boost, Backups, Server beitreten, Login und Fehlerbehebung.">
+<meta property="og:url" content="https://irgendwas.net/auroraclient/docs/">
+<meta property="og:image" content="https://irgendwas.net/auroraclient/assets/img/og-image.png">
+<meta property="og:image:alt" content="Aurora Client: Minecraft-Launcher mit neuem Logo">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Anleitung | Aurora Client">
+<meta name="twitter:description" content="Anleitung für den Aurora Client by ItzPhenix: Installation, erstes Profil, Mods installieren, FPS-Boost, Backups, Server beitreten, Login und Fehlerbehebung.">
+<meta name="twitter:image" content="https://irgendwas.net/auroraclient/assets/img/og-image.png">
+<script src="/auroraclient/assets/js/boot.js"></script>
+<link rel="stylesheet" href="/auroraclient/assets/css/style.css?v=2">
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="site-header">
+<div class="wrap nav">
+<a class="brand" href="/auroraclient/" aria-label="Aurora Client, Startseite"><img src="/auroraclient/assets/img/logo-128.png" width="36" height="36" alt="" decoding="async"><span>Aurora Client</span></a>
+<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Menü öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<ul id="nav-menu"><li><a href="/auroraclient/">Start</a></li><li><a href="/auroraclient/features/">Features</a></li><li><a href="/auroraclient/mod/">Aurora Boost</a></li><li><a href="/auroraclient/download/">Download</a></li><li><a href="/auroraclient/docs/" aria-current="page">Anleitung</a></li><li><a href="/auroraclient/faq/">FAQ</a></li><li><a href="/auroraclient/changelog/">Changelog</a></li><li><a href="/auroraclient/kontakt/">Kontakt</a></li></ul>
+</div>
+</header>
+<main id="main">
+
+<div class="wrap page-head"><h1>Anleitung</h1></div>
+<section><div class="wrap docs"><nav class="toc" aria-label="Inhaltsverzeichnis"><a href="#installation">Installation</a><a href="#erstes-profil">Erstes Profil</a><a href="#mods">Mods installieren</a><a href="#fps-boost">FPS-Boost</a><a href="#backups">Welten &amp; Backups</a><a href="#server">Server beitreten</a><a href="#updates">Updates</a><a href="#skin">Skin auf der Startseite</a><a href="#aurora-boost">Aurora Boost Mod</a><a href="#ueber">Über das Projekt</a><a href="#login">Microsoft-Login</a><a href="#freunde">Freunde &amp; Party</a><a href="#einstellungsprofile">Einstellungsprofile</a><a href="#fehler">Fehlerbehebung</a></nav>
+<div class="doc prose">
+<section id="installation"><h2>Installation</h2>
+<ol class="steps"><li><strong>Herunterladen</strong>Hol dir die aktuelle Datei von der <a href="/auroraclient/download/">Download-Seite</a> (Windows-Installer, Linux x64 und Raspberry Pi).</li>
+<li><strong>Prüfsumme vergleichen</strong>Optional, aber empfohlen: SHA-256 der Datei mit der Angabe auf der Seite abgleichen.</li>
+<li><strong>Starten</strong>Windows: Installer ausführen. Warnt Windows SmartScreen, prüfe die Prüfsumme, bevor du fortfährst. Linux und Raspberry Pi: <code>tar xzf AuroraClient-*-linux-*.tar.gz</code>, in den Ordner wechseln und <code>./install.sh</code> ausführen (Startmenü-Eintrag), oder direkt <code>./aurora-client</code> starten.</li>
+<li><strong>Erster Start</strong>Mit Internetverbindung: Der Launcher lädt benötigte Dateien nach. Java musst du nicht installieren.</li></ol></section>
+<section id="erstes-profil"><h2>Erstes Profil anlegen</h2>
+<ol class="steps"><li><strong>Profil → Neu</strong>Name und Farbe wählen.</li><li><strong>Version &amp; Loader</strong>Minecraft-Version (auch Snapshots) und Loader: Vanilla, Fabric, Quilt, Forge oder NeoForge.</li><li><strong>RAM &amp; JVM-Preset</strong>Per Regler festlegen. Preset: Performance, Standard oder Sparsam. Fortgeschritten: Fenstergröße, eigene JVM-Argumente, eigener Java-Pfad.</li><li><strong>Spielen</strong>Beim ersten Start werden Spieldateien und Java geladen.</li></ol>
+<p>Profile lassen sich duplizieren; „Ordner öffnen“ führt zur Instanz im Explorer. Die Launcher-Daten liegen unter <code>%APPDATA%\AuroraClient</code>.</p></section>
+<section id="mods"><h2>Mods installieren</h2>
+<ol class="steps"><li><strong>Mod-Installer öffnen</strong>Profil wählen, dann Mods, Modpacks, Resourcepacks oder Shader.</li><li><strong>Suchen &amp; sortieren</strong>Die Inhalte kommen von Modrinth.</li><li><strong>Installieren</strong>Abhängigkeiten werden automatisch ergänzt.</li><li><strong>Verwalten</strong>Mods an/aus schalten, entfernen oder „Alle aktualisieren“.</li></ol>
+<div class="callout"><strong>Tipp:</strong> Modpacks (<code>.mrpack</code>) werden für Fabric/Quilt unterstützt. Forge- und NeoForge-Profile bekommen ihren Loader über den offiziellen Installer; Mods suchst du dann passend zum Loader.</div></section>
+<section id="fps-boost"><h2>FPS-Boost</h2>
+<p>Im Profil „FPS-Boost“ öffnen und ein Preset wählen:</p>
+<ul><li><strong>Ausgewogen:</strong> Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, ModernFix, Dynamic FPS.</li><li><strong>Maximale FPS:</strong> zusätzlich Krypton, Sodium Extra, Reese’s Sodium Options, Noisium, BadOptimizations.</li><li><strong>Nur Einstellungen:</strong> ohne Mods.</li></ul>
+<p>Außerdem werden <code>options.txt</code> (Renderdistanz, Simulationsdistanz, FPS-Limit, VSync, Grafik, Partikel …), G1-JVM-Flags und eine RAM-Empfehlung gesetzt. Der Performance-Score (0 bis 100) mit Checkliste ist ein Richtwert, keine Messung.</p>
+<div class="callout warn"><strong>Hinweis:</strong> Nicht jede Mod ist für jede Minecraft-Version verfügbar. Prüfe nach dem Boost die Checkliste. Vergleiche FPS selbst (F3), wenn es dir auf Zahlen ankommt.</div></section>
+<section id="backups"><h2>Welten &amp; Backups</h2>
+<ol class="steps"><li><strong>Welten öffnen</strong>Alle Welten des Profils werden aufgelistet.</li><li><strong>Backup erstellen</strong>Erzeugt ein ZIP der Welt.</li><li><strong>Wiederherstellen</strong>Ein Backup auswählen und zurückspielen.</li></ol>
+<p>Mache vor Versionswechseln immer ein Backup, denn neuere Minecraft-Versionen können Welten so verändern, dass ältere sie nicht mehr laden.</p></section>
+<section id="server"><h2>Server beitreten</h2>
+<p>Server hinzufügen (Adresse eintragen). Die Liste zeigt Status und Spielerzahl live; „Beitreten“ startet das Spiel direkt auf dem Server (Quick-Play). Wähle ein Profil, dessen Version und Loader zum Server passen. Server mit Online-Mode erfordern den Microsoft-Login.</p>
+<p>Ab Version 0.2.0 ist der Server <strong>AuroraSMP</strong> (<code>mc.irgendwas.net</code>) fest in der Liste eingetragen, mit Live-Status und Ein-Klick-Beitritt.</p></section>
+<section id="updates"><h2>Updates</h2>
+<p>Der Launcher prüft beim Start, ob eine neue Version vorliegt. Das Update läuft ohne Setup: Download mit Fortschritt, Prüfsumme, Dateien ersetzen, Neustart. Nur wenn sich die Programmbasis ändert, wird der Installer still im Hintergrund genutzt (Linux: neues Paket von der Download-Seite).</p>
+<div class="callout warn"><strong>Von 0.1.0 aus:</strong> Der Updater ist erst ab 0.2.0 dabei. Wer 0.1.0 installiert hat, muss einmal manuell von der <a href="/auroraclient/download/">Download-Seite</a> aktualisieren. Ab dann gehen Updates im Launcher.</div></section>
+<section id="skin"><h2>Dein Skin auf der Startseite</h2>
+<p>Dein eigener Minecraft-Skin begrüßt dich oben auf der Startseite des Launchers. Das gibt es ab Version 0.2.0. In den Einstellungen wählst du den Skin per Name oder eigener PNG-Datei.</p></section>
+<section id="aurora-boost"><h2>Aurora Boost Mod</h2>
+<p>Der Launcher installiert die Mod <a href="/auroraclient/mod/">Aurora Boost</a> automatisch in Fabric- und Quilt-Profile, inklusive Fabric API. In den Launcher-Einstellungen lässt sich das abschalten. Die Mod gibt es für Minecraft 26.3, 26.2, 26.1.2 und 1.20.1.</p>
+<ol class="steps"><li><strong>Profil starten</strong>Fabric- oder Quilt-Profil mit Minecraft 26.3, 26.2 oder 26.1.2 verwenden.</li><li><strong>Aurora-Menü öffnen</strong>Im Spiel Rechts-Shift drücken (Taste änderbar). Das Menü hat die Tabs Performance, HUD, Komfort und Über, dazu Minimap, Fadenkreuz-Editor und AFK-Modus.</li><li><strong>Einstellungen</strong>Werden in <code>config/aurora_boost.json</code> gespeichert.</li></ol>
+<p>Wichtige Tasten (änderbar): Zoom <code>C</code> halten (Mausrad ändert den Faktor), Weltkarte <code>M</code>, Wegpunkt setzen <code>B</code>, Block markieren <code>V</code>, Freunde <code>O</code>, AFK-Modus <code>Ende</code>, Sprachchat Mikro <code>,</code> und Ton <code>.</code>.</p></section> <section id="freunde"><h2>Freunde &amp; Party</h2> <ol class="steps"><li><strong>Freund hinzufügen</strong>Im Bereich Freunde den Spielernamen eintragen. Sobald er annimmt, siehst du Online-Status und Welten.</li><li><strong>Welt öffnen</strong>Im Spiel in einer Einzelspielerwelt „Für Freunde öffnen“ wählen, Freunde treten mit einem Klick bei, ohne Portfreigabe.</li><li><strong>Nachrichten und Teilen</strong>Direktnachrichten, Modpacks, Screenshots und Clips lassen sich direkt verschicken.</li><li><strong>Party &amp; Sprachchat</strong>Party erstellen, Freunde einladen, „Sprachchat beitreten“. Der Launcher muss dafür offen bleiben, das Spiel zeigt, wer spricht.</li></ol></section> <section id="einstellungsprofile"><h2>Einstellungsprofile</h2> <ol class="steps"><li><strong>Exportieren</strong>In der Instanz „Einstellungen exportieren“ klicken und Kategorien wählen: Minecraft-Einstellungen, Mod-Einstellungen (Ordner config), Shader-Optionen, Serverliste, weitere Mod-Dateien.</li><li><strong>Importieren</strong>In einer anderen Instanz „Importieren“ und die Datei wählen. Vorhandene Dateien werden als <code>.vor-import</code> gesichert.</li><li><strong>Mods</strong>Wurde die Mod-Liste mitgegeben, kann der Import fehlende Mods automatisch nachinstallieren.</li></ol></section>
+<section id="ueber"><h2>Über das Projekt</h2>
+<p><strong>Wer steckt dahinter?</strong> Aurora Client wird von ItzPhenix entwickelt. Es ist ein inoffizielles Fan-Projekt und nicht von Mojang oder Microsoft.</p></section>
+<section id="login"><h2>Microsoft-Login</h2> <p>Aurora Client nutzt ausschließlich Microsoft-Konten mit Minecraft: Java Edition. Offline-Accounts gibt es nicht.</p> <ol class="steps"><li><strong>Anmelden</strong>In den Einstellungen oder beim ersten Start auf „Mit Microsoft anmelden“ klicken.</li><li><strong>Fenster</strong>Ein kleines Anmeldefenster öffnet sich. Melde dich dort bei Microsoft an, einen Code brauchst du nicht.</li><li><strong>Ausweichweg</strong>Funktioniert das Fenster nicht, zeigt der Launcher einen Gerätecode und öffnet die Anmeldeseite mit vorausgefülltem Code.</li></ol> <p>Dein Passwort gibst du nie im Launcher ein, sondern nur bei Microsoft. Die Sitzung wird automatisch erneuert. Meldet der Launcher, dass zum Konto kein Minecraft-Java-Profil gehört, besitzt das Konto Minecraft nicht oder es wurde noch kein Profilname angelegt (auf minecraft.net einmalig einrichten).</p></section>
+<section id="fehler"><h2>Fehlerbehebung</h2>
+<h3>Spiel startet nicht oder stürzt ab</h3><p>Öffne die <strong>Live-Konsole</strong>. Das Log-Parsing hebt Fehler und Warnungen hervor. Häufige Ursachen: inkompatible Mod-Versionen (Mod testweise abschalten) oder fehlende Abhängigkeiten.</p>
+<h3>Java-Probleme</h3><p>Normalerweise lädt der Launcher Java selbst. Bei Problemen prüfe, ob im Profil ein eigener Java-Pfad eingetragen ist. Leere das Feld, um wieder die automatische Java-Version zu nutzen.</p>
+<h3>Zu wenig oder zu viel RAM</h3><p>OutOfMemory-Fehler: RAM im Profil erhöhen. Zu viel RAM kann Ruckler durch Garbage-Collection verursachen; für Vanilla/leichte Mod-Setups reichen oft 2 bis 4 GB. Lass genug RAM für Windows frei.</p>
+<h3>Nichts hilft?</h3><p>Prüfe zuerst die <a href="/auroraclient/faq/">FAQ</a>. Hilfreich zur Eingrenzung sind das Konsolen-Log, deine Minecraft-Version, der Loader (Vanilla/Fabric/Quilt) und die Mod-Liste des Profils. Teste außerdem, ob das Problem ohne Mods auftritt.</p></section>
+</div></div></section>
+</main>
+<footer class="site-footer">
+<div class="wrap">
+<div class="foot-grid">
+<div><a class="brand" href="/auroraclient/"><img src="/auroraclient/assets/img/logo-128.png" width="36" height="36" alt="" decoding="async"><span>Aurora Client</span></a>
+<p class="muted">Ein Minecraft-Launcher von ItzPhenix.</p>
+</div>
+<div><h4>Produkt</h4><ul><li><a href="/auroraclient/features/">Features</a></li><li><a href="/auroraclient/mod/">Aurora Boost Mod</a></li><li><a href="/auroraclient/download/">Download</a></li><li><a href="/auroraclient/changelog/">Changelog &amp; Roadmap</a></li></ul></div>
+<div><h4>Hilfe</h4><ul><li><a href="/auroraclient/docs/">Anleitung</a></li><li><a href="/auroraclient/faq/">FAQ</a></li><li><a href="/auroraclient/kontakt/">Kontakt</a></li><li><a href="https://discord.gg/MWWBrPbUb3" rel="noopener">Discord</a></li></ul></div>
+
+</div>
+<p class="legal">© 2026 ItzPhenix</p>
+<p class="legal"><strong>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</strong><br>Aurora Client ist ein inoffizielles Fan-Projekt und nicht mit Mojang Studios oder Microsoft verbunden. Minecraft® ist eine Marke von Mojang Synergies AB / Microsoft. Alle weiteren Namen (Modrinth, Fabric, Quilt, Sodium …) gehören ihren jeweiligen Inhabern.</p>
+</div>
+</footer>
+<script src="/auroraclient/assets/js/main.js" defer></script>
+</body>
+</html>

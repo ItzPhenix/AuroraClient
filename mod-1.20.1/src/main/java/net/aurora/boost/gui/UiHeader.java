@@ -1,0 +1,23 @@
+package net.aurora.boost.gui;
+
+import net.aurora.boost.util.Draw;
+import net.aurora.boost.util.Theme;
+import net.minecraft.client.gui.Font;
+import net.aurora.boost.gfx.GuiGraphicsExtractor;
+
+public final class UiHeader extends UiWidget {
+	private final String text;
+
+	public UiHeader(String text) {
+		this.text = text;
+		this.h = 16;
+		this.fullWidth = true;
+	}
+
+	@Override
+	public void render(GuiGraphicsExtractor g, Font font, int mx, int my, float time) {
+		g.text(font, text.toUpperCase(java.util.Locale.ROOT), x, y + 5, Theme.TEXT_DIM, false);
+		int tx = x + font.width(text.toUpperCase(java.util.Locale.ROOT)) + 6;
+		if (tx < x + w) Draw.accentBar(g, tx, y + 9, x + w, y + 10, 0.35F);
+	}
+}

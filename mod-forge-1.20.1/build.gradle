@@ -1,0 +1,58 @@
+plugins {
+	id 'java'
+	id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
+}
+
+version = project.mod_version
+group = 'net.aurora.boost'
+base { archivesName = 'aurora-boost-forge-1.20.1' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+
+minecraft {
+	mappings channel: 'official', version: project.minecraft_version
+	copyIdeResources = true
+}
+
+repositories {
+}
+
+dependencies {
+	minecraft "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
+}
+
+def shared = layout.projectDirectory.dir('../mod-1.20.1/src/main')
+tasks.register('syncShared', Sync) {
+	from(shared.dir('java')) {
+		exclude 'net/aurora/boost/AuroraBoost.java', 'net/aurora/boost/Platform.java', 'net/aurora/boost/mixin/**'
+	}
+	into layout.buildDirectory.dir('shared-src')
+}
+tasks.register('syncSharedRes', Sync) {
+	from(shared.dir('resources')) {
+		exclude 'fabric.mod.json', 'aurora_boost.mixins.json'
+	}
+	into layout.buildDirectory.dir('shared-res')
+}
+sourceSets.main {
+	java.srcDir layout.buildDirectory.dir('shared-src')
+	resources.srcDir layout.buildDirectory.dir('shared-res')
+}
+tasks.named('compileJava') { dependsOn 'syncShared' }
+tasks.named('processResources') { dependsOn 'syncSharedRes' }
+
+processResources {
+	def v = project.version
+	inputs.property 'version', v
+	filesMatching('META-INF/mods.toml') { expand 'version': v }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 17
+}
+
+jar {
+	finalizedBy 'reobfJar'
+}

@@ -1,0 +1,41 @@
+{
+	"required": true,
+	"package": "net.aurora.boost.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"CameraMixin",
+		"KeyboardInputMixin",
+		"ClientInputAccessor",
+		"ContainerScreenAccessor",
+		"UserAccessor",
+		"ConnectScreenMixin",
+		"DisconnectedScreenAccessor",
+		"ChatComponentMixin",
+		"CreateWorldScreenInvoker",
+		"FramerateLimitTrackerMixin",
+		"LightmapMixin",
+		"MinecraftMixin",
+		"NameBadgeMixin",
+		"MouseHandlerMixin",
+		"PlayerInfoSkinMixin",
+		"ParticleEngineMixin",
+		"TabListBadgeMixin",
+		"CosmeticsSkinMixin",
+		"AvatarRendererMixin",
+		"LivingEntityRendererInvoker",
+		"FontAccessor",
+		"GlassBlurMixin",
+		"WingsLayerMixin",
+		"PlayerModelEmoteMixin",
+		"BlockOutlineMixin",
+		"HealthTagMixin",
+		"TabPingMixin",
+		"StatusTextMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

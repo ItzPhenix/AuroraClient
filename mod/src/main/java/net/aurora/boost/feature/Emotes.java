@@ -1,0 +1,193 @@
+package net.aurora.boost.feature;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import net.aurora.boost.AuroraBoost;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+
+public final class Emotes {
+	private Emotes() {
+	}
+
+	private record Key(float t, float x, float y, float z) {
+	}
+
+	private record Def(float len, boolean loop, Map<String, Key[]> parts) {
+	}
+
+	private static final class Play {
+		final String id;
+		final long start = System.currentTimeMillis();
+		long stop = -1;
+
+		Play(String id) {
+			this.id = id;
+		}
+	}
+
+	private static Map<String, Def> defs;
+	private static final Map<String, Play> playing = new ConcurrentHashMap<>();
+	private static CameraType before;
+	private static double lx, lz;
+	private static int grace;
+
+	private static synchronized Map<String, Def> defs() {
+		if (defs != null) return defs;
+		Map<String, Def> m = new LinkedHashMap<>();
+		try (var in = Emotes.class.getResourceAsStream("/assets/aurora_boost/emotes.json")) {
+			if (in != null) {
+				JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+				for (String id : root.keySet()) {
+					JsonObject o = root.getAsJsonObject(id);
+					Map<String, Key[]> parts = new LinkedHashMap<>();
+					JsonObject p = o.getAsJsonObject("parts");
+					for (String part : p.keySet()) {
+						JsonArray a = p.getAsJsonArray(part);
+						Key[] k = new Key[a.size()];
+						for (int i = 0; i < k.length; i++) {
+							JsonArray e = a.get(i).getAsJsonArray();
+							k[i] = new Key(e.get(0).getAsFloat(), e.get(1).getAsFloat(), e.get(2).getAsFloat(), e.get(3).getAsFloat());
+						}
+						parts.put(part, k);
+					}
+					m.put(id, new Def(o.get("len").getAsFloat(), o.has("loop") && o.get("loop").getAsBoolean(), parts));
+				}
+			}
+		} catch (Exception e) {
+			AuroraBoost.LOGGER.warn("emotes.json nicht lesbar: {}", e.toString());
+		}
+		return defs = m;
+	}
+
+	public static List<String> ids() {
+		return new ArrayList<>(defs().keySet());
+	}
+
+	public static boolean exists(String id) {
+		return id != null && defs().containsKey(id);
+	}
+
+	public static void start(String name, String id) {
+		if (name == null || !exists(id)) return;
+		playing.put(name.toLowerCase(Locale.ROOT), new Play(id));
+	}
+
+	public static void stop(String name) {
+		Play p = name == null ? null : playing.get(name.toLowerCase(Locale.ROOT));
+		if (p != null && p.stop < 0) p.stop = System.currentTimeMillis();
+	}
+
+	private static String self(Minecraft mc) {
+		return mc.getUser() == null ? "" : mc.getUser().getName();
+	}
+
+	public static boolean playingSelf(Minecraft mc) {
+		Play p = playing.get(self(mc).toLowerCase(Locale.ROOT));
+		return p != null && p.stop < 0;
+	}
+
+	public static void play(Minecraft mc, String id) {
+		if (mc.player == null || !exists(id) || !Cosmetics.allowed("emote", id)) return;
+		start(self(mc), id);
+		net.aurora.boost.social.Social.sendEmote(id);
+		if (mc.options.getCameraType() == CameraType.FIRST_PERSON) {
+			before = CameraType.FIRST_PERSON;
+			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		}
+		lx = mc.player.getX();
+		lz = mc.player.getZ();
+		grace = 6;
+	}
+
+	public static void tick(Minecraft mc) {
+		long now = System.currentTimeMillis();
+		String me = self(mc).toLowerCase(Locale.ROOT);
+		Play mine = playing.get(me);
+		if (mine != null && mc.player != null && mine.stop < 0) {
+			double d = Math.hypot(mc.player.getX() - lx, mc.player.getZ() - lz);
+			if (grace > 0) grace--;
+			else if (d > 0.05 || mc.player.getDeltaMovement().y > 0.2 || mc.options.keyAttack.isDown()) {
+				mine.stop = now;
+				net.aurora.boost.social.Social.sendEmote("");
+			}
+			lx = mc.player.getX();
+			lz = mc.player.getZ();
+		}
+		playing.entrySet().removeIf(e -> done(e.getValue(), now));
+		if (before != null && !playing.containsKey(me)) {
+			if (mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT) mc.options.setCameraType(before);
+			before = null;
+		}
+	}
+
+	private static boolean done(Play p, long now) {
+		Def d = defs().get(p.id);
+		if (d == null) return true;
+		if (p.stop >= 0) return now - p.stop > 300;
+		return !d.loop && (now - p.start) / 1000F >= d.len;
+	}
+
+	private static float value(Key[] k, float t, int axis) {
+		if (t <= k[0].t) return pick(k[0], axis);
+		for (int i = 0; i + 1 < k.length; i++) {
+			if (t < k[i + 1].t) {
+				float u = (t - k[i].t) / Math.max(1e-4F, k[i + 1].t - k[i].t);
+				u = u * u * (3 - 2 * u);
+				return pick(k[i], axis) + (pick(k[i + 1], axis) - pick(k[i], axis)) * u;
+			}
+		}
+		return pick(k[k.length - 1], axis);
+	}
+
+	private static float pick(Key k, int axis) {
+		return axis == 0 ? k.x : axis == 1 ? k.y : k.z;
+	}
+
+	public static void apply(PlayerModel m, AvatarRenderState st) {
+		if (playing.isEmpty()) return;
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null || !(mc.level.getEntity(st.id) instanceof AbstractClientPlayer pl)) return;
+		Play p = playing.get(pl.getGameProfile().name().toLowerCase(Locale.ROOT));
+		if (p == null) return;
+		Def d = defs().get(p.id);
+		if (d == null) return;
+		long now = System.currentTimeMillis();
+		float t = (now - p.start) / 1000F;
+		float w = Math.min(1F, t / 0.15F);
+		if (!d.loop) w = Math.min(w, (d.len - t) / 0.25F);
+		if (p.stop >= 0) w = Math.min(w, 1F - (now - p.stop) / 300F);
+		w = Math.max(0F, Math.min(1F, w));
+		if (w <= 0F) return;
+		float tt = d.loop ? t % d.len : Math.min(t, d.len);
+		for (Map.Entry<String, Key[]> e : d.parts.entrySet()) {
+			ModelPart part = switch (e.getKey()) {
+				case "head" -> m.head;
+				case "body" -> m.body;
+				case "rightArm" -> m.rightArm;
+				case "leftArm" -> m.leftArm;
+				case "rightLeg" -> m.rightLeg;
+				case "leftLeg" -> m.leftLeg;
+				default -> null;
+			};
+			if (part == null) continue;
+			Key[] k = e.getValue();
+			part.xRot += ((float) Math.toRadians(value(k, tt, 0)) - part.xRot) * w;
+			part.yRot += ((float) Math.toRadians(value(k, tt, 1)) - part.yRot) * w;
+			part.zRot += ((float) Math.toRadians(value(k, tt, 2)) - part.zRot) * w;
+		}
+	}
+}

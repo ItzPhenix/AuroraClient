@@ -1,0 +1,65 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = project.archives_base_name }
+
+def compatDir = project.minecraft_version.startsWith('26.1') ? 'v26_1' : project.minecraft_version.startsWith('26.2') ? 'v26_2' : 'v26_3'
+sourceSets.main {
+	java.srcDir "src/compat/${compatDir}/java"
+	resources.srcDir "src/compat/${compatDir}/resources"
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+	def version = project.version
+	def mcVersion = project.minecraft_version
+	inputs.property "version", version
+	inputs.property "minecraft_version", mcVersion
+	filesMatching("fabric.mod.json") { expand "version": version, "minecraft_version": mcVersion }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	from("LICENSE") { rename { "${it}_aurora_boost" } }
+}
+
+tasks.register('bundle') {
+	dependsOn jar
+	def jarFile = jar.archiveFile
+	def ver = project.version
+	def mcVer = project.minecraft_version
+	def outDir = rootProject.layout.projectDirectory.dir('../bundled-mods').asFile
+	doLast {
+		outDir.mkdirs()
+		def target = new File(outDir, "aurora-boost-mc${mcVer}.jar")
+		target.bytes = jarFile.get().asFile.bytes
+		def manifestFile = new File(outDir, 'manifest.json')
+		def entry = [id: 'aurora_boost', name: 'Aurora Boost', version: ver.toString(), file: target.name,
+		             minecraft: [mcVer], loaders: ['fabric', 'quilt']]
+		def mods = []
+		if (manifestFile.exists()) {
+			def old = new groovy.json.JsonSlurper().parse(manifestFile)
+			mods = (old.mods ?: []).findAll { it.id != 'aurora_boost' || it.file != target.name }
+		}
+		mods.add(0, entry)
+		manifestFile.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([mods: mods])) + '\n'
+		println "Bundled -> ${target}"
+	}
+}

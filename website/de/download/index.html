@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Download | Aurora Client</title>
+<meta name="description" content="Aurora Client herunterladen: versionierte Releases für Windows 10/11 mit SHA-256-Prüfsumme, Changelog und Systemvoraussetzungen.">
+<meta name="robots" content="index,follow">
+<meta name="author" content="ItzPhenix">
+<meta name="theme-color" content="#080a12">
+<link rel="canonical" href="https://irgendwas.net/auroraclient/download/">
+<link rel="icon" href="/auroraclient/favicon.ico" sizes="any">
+<link rel="icon" href="/auroraclient/assets/img/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/auroraclient/assets/img/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/auroraclient/assets/img/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Aurora Client by ItzPhenix">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Download | Aurora Client">
+<meta property="og:description" content="Aurora Client herunterladen: versionierte Releases für Windows 10/11 mit SHA-256-Prüfsumme, Changelog und Systemvoraussetzungen.">
+<meta property="og:url" content="https://irgendwas.net/auroraclient/download/">
+<meta property="og:image" content="https://irgendwas.net/auroraclient/assets/img/og-image.png">
+<meta property="og:image:alt" content="Aurora Client: Minecraft-Launcher mit neuem Logo">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Download | Aurora Client">
+<meta name="twitter:description" content="Aurora Client herunterladen: versionierte Releases für Windows 10/11 mit SHA-256-Prüfsumme, Changelog und Systemvoraussetzungen.">
+<meta name="twitter:image" content="https://irgendwas.net/auroraclient/assets/img/og-image.png">
+<script src="/auroraclient/assets/js/boot.js"></script>
+<link rel="stylesheet" href="/auroraclient/assets/css/style.css?v=2">
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="site-header">
+<div class="wrap nav">
+<a class="brand" href="/auroraclient/" aria-label="Aurora Client, Startseite"><img src="/auroraclient/assets/img/logo-128.png" width="36" height="36" alt="" decoding="async"><span>Aurora Client</span></a>
+<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Menü öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<ul id="nav-menu"><li><a href="/auroraclient/">Start</a></li><li><a href="/auroraclient/features/">Features</a></li><li><a href="/auroraclient/mod/">Aurora Boost</a></li><li><a href="/auroraclient/download/" aria-current="page">Download</a></li><li><a href="/auroraclient/docs/">Anleitung</a></li><li><a href="/auroraclient/faq/">FAQ</a></li><li><a href="/auroraclient/changelog/">Changelog</a></li><li><a href="/auroraclient/kontakt/">Kontakt</a></li></ul>
+</div>
+</header>
+<main id="main">
+
+<div class="wrap page-head"><h1>Download</h1><p class="lead">Kostenlos für Windows 10/11, macOS, Linux (x64) und Raspberry Pi (64 Bit).</p></div>
+<section><div class="wrap">
+<div id="releases-latest"><div class="card dl-card"><div><span class="tag soon">Bald verfügbar</span><h2>Das erste Release ist in Arbeit</h2><p class="muted">Sobald eine Version veröffentlicht ist, erscheint sie hier automatisch, mit Version, Datum, Größe, Prüfsumme und Changelog.</p></div><div><a class="btn btn-primary" href="/auroraclient/docs/" aria-disabled="true">Anleitung lesen</a></div></div>
+<noscript><p class="muted">Für die Anzeige der Releases wird JavaScript benötigt. Alternativ: <a href="/auroraclient/downloads/releases.json">releases.json</a>.</p></noscript></div>
+<h2>Weitere Plattformen</h2><div class="grid g3" id="dl-platforms"><div class="card" id="dl-pi"><h3>Raspberry Pi</h3><p>Für 64-Bit-Raspberry-Pi-OS (arm64), empfohlen Pi 5 oder Pi 4 mit mindestens 4 GB RAM. Java und die ARM-Bibliotheken lädt der Launcher beim ersten Start selbst.</p><ul class="ticks" id="dl-pi-list"><li class="muted">Lade …</li></ul><pre>tar xzf AuroraClient-*-linux-arm64.tar.gz
+cd AuroraClient-*-linux-arm64
+./install.sh</pre><p class="muted">Minecraft läuft auf dem Pi mit niedrigen Grafikeinstellungen; der Launcher setzt dafür die nötigen Mesa-Einstellungen.</p></div>
+<div class="card" id="dl-linux"><h3>Linux (x64)</h3><p>Paket zum Entpacken für 64-Bit-Linux, kein Installer nötig. Java und die Spielbibliotheken lädt der Launcher selbst.</p><ul class="ticks" id="dl-linux-list"><li class="muted">Lade …</li></ul><pre>tar xzf AuroraClient-*-linux-x64.tar.gz
+cd AuroraClient-*-linux-x64
+./install.sh</pre><p class="muted">Prüfsumme: <code>sha256sum &lt;Datei&gt;</code></p></div>
+<div class="card" id="dl-mac"><h3>macOS</h3><p>Für Apple Silicon (M1 bis M4) und Intel-Macs. Die App ist nicht von Apple signiert, deshalb gehört ein kleines Skript dazu.</p><ul class="ticks" id="dl-mac-list"><li class="muted">Lade …</li></ul><pre>ZIP entpacken
+install-mac.command öffnen
+(Rechtsklick → Öffnen)</pre><p class="muted">Das Skript kopiert die App nach <code>~/Applications</code>, entfernt die Quarantäne und signiert sie lokal. Auf einem echten Mac habe ich das noch nicht getestet; melde dich, wenn etwas hakt.</p></div>
+</div><script src="/auroraclient/assets/js/platforms.js" defer></script><div id="releases-all"></div>
+</div></section>
+<section><div class="wrap"><div class="grid g2">
+<div class="card"><h3>Systemvoraussetzungen</h3><ul class="ticks"><li>Windows 10 oder 11 (64 Bit), macOS (Intel und Apple Silicon), Linux (x64) oder Raspberry Pi mit 64-Bit-System</li><li>4 GB RAM empfohlen (mehr für Modpacks)</li><li>Internetverbindung beim ersten Start (Spieldateien, Java)</li><li>Java muss <strong>nicht</strong> installiert sein</li></ul></div>
+<div class="card"><h3>Download prüfen</h3><p>Vergleiche die angezeigte SHA-256-Prüfsumme mit deiner Datei. In der PowerShell:</p><pre>Get-FileHash .\&lt;Dateiname&gt; -Algorithm SHA256</pre><p>Stimmen die Werte nicht überein, führe die Datei nicht aus und lade sie neu herunter.</p></div>
+
+<div class="card"><h3>Update von 0.1.0</h3><p>Der Updater ist erst ab Version 0.2.0 dabei. Wer 0.1.0 installiert hat, muss einmal manuell von dieser Seite aktualisieren. Ab dann gehen Updates direkt im Launcher.</p></div>
+<div class="card"><h3>Hinweis zum Login</h3><p>Die Anmeldung läuft über ein kleines Microsoft-Fenster und ist von Mojang freigegeben. Du brauchst ein Microsoft-Konto mit Minecraft: Java Edition, Offline-Accounts gibt es nicht.</p></div>
+</div></div></section>
+</main>
+<footer class="site-footer">
+<div class="wrap">
+<div class="foot-grid">
+<div><a class="brand" href="/auroraclient/"><img src="/auroraclient/assets/img/logo-128.png" width="36" height="36" alt="" decoding="async"><span>Aurora Client</span></a>
+<p class="muted">Ein Minecraft-Launcher von ItzPhenix.</p>
+</div>
+<div><h4>Produkt</h4><ul><li><a href="/auroraclient/features/">Features</a></li><li><a href="/auroraclient/mod/">Aurora Boost Mod</a></li><li><a href="/auroraclient/download/">Download</a></li><li><a href="/auroraclient/changelog/">Changelog &amp; Roadmap</a></li></ul></div>
+<div><h4>Hilfe</h4><ul><li><a href="/auroraclient/docs/">Anleitung</a></li><li><a href="/auroraclient/faq/">FAQ</a></li><li><a href="/auroraclient/kontakt/">Kontakt</a></li><li><a href="https://discord.gg/MWWBrPbUb3" rel="noopener">Discord</a></li></ul></div>
+
+</div>
+<p class="legal">© 2026 ItzPhenix</p>
+<p class="legal"><strong>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</strong><br>Aurora Client ist ein inoffizielles Fan-Projekt und nicht mit Mojang Studios oder Microsoft verbunden. Minecraft® ist eine Marke von Mojang Synergies AB / Microsoft. Alle weiteren Namen (Modrinth, Fabric, Quilt, Sodium …) gehören ihren jeweiligen Inhabern.</p>
+</div>
+</footer>
+<script src="/auroraclient/assets/js/main.js" defer></script>
+</body>
+</html>

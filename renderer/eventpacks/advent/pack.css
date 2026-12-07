@@ -1,0 +1,144 @@
+.ev-advent { --bg: #060a10; --ev-red: #c8242f; --ev-gold: #f4c24d; --ev-pine: #15803d; }
+
+.ev-advent .bg i:nth-child(3) { background: var(--ev-pine); opacity: .2; }
+.ev-advent .bg i { opacity: .3; }
+
+#ev-layer { position: fixed; inset: 0; z-index: 46; pointer-events: none; overflow: hidden; }
+#ev-snow { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ev-lights { position: absolute; left: 0; top: 0; overflow: visible; }
+.ev-lights .evb { animation: ev-twinkle 2.6s ease-in-out infinite; animation-delay: var(--d); }
+.ev-lights .evb.b1 { animation-duration: 3.1s; }
+.ev-lights .evb.b2 { animation-duration: 2.2s; }
+@keyframes ev-twinkle { 0%, 100% { opacity: 1; } 45% { opacity: .5; } 60% { opacity: .95; } }
+.ev-lights .evg { animation: ev-glow 2.6s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes ev-glow { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+.ev-spark { position: fixed; border-radius: 50%; margin: -3px 0 0 -3px; pointer-events: none; box-shadow: 0 0 10px currentColor; }
+
+.ev-advent .rail::before, .ev-advent .rail::after { content: ""; position: fixed; left: 73px; top: 70px; bottom: 14px; width: 26px; pointer-events: none; z-index: 5; background: var(--ev-railA) repeat-y 0 0 / 26px 140px; }
+.ev-advent .rail::before { animation: ev-dim 2.4s ease-in-out infinite; }
+.ev-advent .rail::after { background-image: var(--ev-railB); animation: ev-dim 2.4s ease-in-out -1.2s infinite; }
+@keyframes ev-dim { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@keyframes ev-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+.ev-cap .ev-cl { position: absolute; left: 0; top: 0; overflow: visible; opacity: 1; margin: 0; color: inherit; filter: none; }
+.ev-cap .ev-cg.a { animation: ev-blink 2.6s ease-in-out infinite; }
+.ev-cap .ev-cg.b { animation: ev-blink 2.6s ease-in-out -1.3s infinite; }
+.ev-cap .ev-sprig { position: absolute; right: -8px; top: 0; overflow: visible; opacity: 1; margin: 0; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45)); }
+.ev-pend { animation: ev-sway 4.5s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes ev-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+
+#ev-land { position: fixed; left: 0; right: 0; bottom: 0; height: 230px; z-index: 0; pointer-events: none; overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 45%); mask: linear-gradient(transparent, #000 45%); }
+#ev-land svg { position: absolute; left: 0; bottom: 0; opacity: .8; }
+.ev-advent .hero > .ev-scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.ev-scene > svg { position: absolute; left: 0; bottom: 0; }
+.ev-sleigh { position: absolute; left: 0; top: 74px; width: 100%; animation: ev-fly 46s linear 4s infinite backwards; }
+.ev-sleigh svg { display: block; width: 130px; height: 30px; animation: ev-bob 2.6s ease-in-out infinite; }
+@keyframes ev-fly { 0% { transform: translate(-140px, 46px) rotate(-2deg); } 42%, 100% { transform: translate(102%, -14px) rotate(-2deg); } }
+@keyframes ev-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.ev-blink { animation: ev-blink 2.4s ease-in-out infinite; }
+.ev-blink.b { animation-delay: -1.2s; }
+
+.ev-logo { position: relative; flex: none; margin: -20px 0 calc(2px + 8px * var(--rs, 1)); transition: transform .4s var(--ease); }
+.rail .ev-logo .logo-mark { margin: 0; display: block; width: calc(38px + 10px * var(--rs, 1)); height: calc(38px + 10px * var(--rs, 1)); }
+.ev-logo .logo-mark { margin: 0; display: block; width: 48px; height: 48px; }
+.ev-logo:hover { transform: rotate(-5deg) scale(1.06); }
+.ev-logo .logo-mark:hover { transform: none; }
+.ev-hat { position: absolute; left: 50%; top: -14px; width: 32px; height: 28px; margin-left: -16px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); pointer-events: none; }
+.rail.scroll .ev-logo { margin-top: 8px; }
+
+.ev-advent .nav.on { background: linear-gradient(160deg, rgba(200, 36, 47, .28), rgba(244, 194, 77, .1)); box-shadow: inset 0 0 0 1px rgba(244, 194, 77, .35); }
+.ev-advent .nav.on svg { color: var(--ev-gold); filter: drop-shadow(0 0 8px rgba(244, 194, 77, .8)); }
+
+.ev-advent:not(.evoff-candy) .btn.pri.play:not(.run) { background: repeating-linear-gradient(-45deg, #c8242f 0 14px, #a81c26 14px 28px); box-shadow: 0 8px 26px rgba(200, 36, 47, .35), inset 0 0 0 1px rgba(255, 255, 255, .18); text-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+.ev-advent .btn.pri.play.run { background: #166534; }
+
+.ev-advent .head h1::after { content: "✦"; color: var(--ev-gold); font-size: .5em; margin-left: 12px; vertical-align: .55em; text-shadow: 0 0 14px var(--ev-gold); animation: ev-star 3s ease-in-out infinite; display: inline-block; }
+@keyframes ev-star { 0%, 100% { transform: scale(1) rotate(0); opacity: 1; } 50% { transform: scale(.7) rotate(25deg); opacity: .6; } }
+
+.ev-advent .ev-cap { position: absolute; left: -13px; right: -13px; top: -31px; height: 70px; margin: 0; padding: 0; pointer-events: none; z-index: 3; }
+.ev-cap canvas { display: block; width: 100%; height: 100%; }
+.ev-cap i { position: absolute; width: 9px; height: 9px; margin: -4px; opacity: 0; background: radial-gradient(closest-side, #fff 18%, rgba(220, 235, 255, .5) 34%, transparent 70%), linear-gradient(#fff, #fff) 50% 50% / 9px 1px no-repeat, linear-gradient(#fff, #fff) 50% 50% / 1px 9px no-repeat; animation: ev-glint 6s ease-in-out infinite; }
+@keyframes ev-glint { 0%, 84%, 100% { opacity: 0; transform: scale(.2); } 92% { opacity: .95; transform: scale(1); } }
+.ev-advent #modal > .ev-cap { right: auto; animation: pop .4s var(--ease); }
+.ev-advent :is(.card, .scard, .hstat, .set-nav):has(> .ev-cap) { overflow: visible; }
+.ev-advent :is(.card, .scard, .hstat):not(.cos-prev):has(> .ev-cap) { position: relative; }
+.ev-advent .set-nav:has(> .ev-cap) { padding-top: 20px; }
+.ev-advent .pcard::before { border-radius: 19px 19px 0 0; }
+.ev-advent .news .imgw { border-radius: 19px 19px 0 0; }
+.ev-advent .news:has(> .ev-cap) > :last-child { border-radius: 0 0 19px 19px; }
+.ev-advent .toast.ok, .ev-advent .toast.info { border-left-color: var(--ev-gold); }
+.ev-advent .update { border-color: rgba(244, 194, 77, .5); }
+
+.ev-garland { position: absolute; left: 0; right: 0; top: 0; height: 56px; background: var(--ev-garland) repeat-x 0 0 / 170px 56px; pointer-events: none; z-index: 2; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); }
+.ev-garland::before, .ev-garland::after, .ev-advent .ev-banner::after, .ev-advent .evb-swag { content: ""; position: absolute; inset: 0; background: var(--ev-garA) repeat-x 0 0 / 170px 56px; animation: ev-dim 2.6s ease-in-out infinite; pointer-events: none; }
+.ev-garland::after { background-image: var(--ev-garB); animation-delay: -1.3s; }
+.ev-advent .hero > .ev-garland { position: absolute; }
+.ev-drift { position: absolute !important; left: 0; right: 0; bottom: 0; height: 52px; pointer-events: none; z-index: 1; }
+.ev-drift canvas { display: block; width: 100%; height: 100%; }
+.ev-advent .hero { border-color: rgba(244, 194, 77, .35); }
+.ev-advent .hero .eyebrow { margin-top: 14px; }
+
+.ev-banner { position: relative; display: flex; align-items: center; gap: 24px; padding: 18px 26px 18px 18px; margin: 4px 0 18px; border-radius: 22px; overflow: hidden; border: 1px solid rgba(244, 194, 77, .4);
+  background: radial-gradient(120% 160% at 0% 0%, rgba(200, 36, 47, .32), transparent 60%), radial-gradient(90% 140% at 100% 100%, rgba(244, 194, 77, .16), transparent 60%), rgba(255, 255, 255, .03); backdrop-filter: blur(16px); animation: enter .5s var(--ease); }
+.ev-banner::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: repeating-linear-gradient(-45deg, #c8242f 0 10px, #fff 10px 20px); opacity: .9; }
+.evb-wr { flex: none; width: 150px; height: 118px; margin-top: 4px; }
+.ev-wreath { display: block; overflow: visible; }
+.evf { animation: ev-flicker 1.5s ease-in-out infinite; animation-delay: var(--d); transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes ev-flicker { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(.92, 1.08); } 60% { transform: scale(1.04, .95); } }
+.evb-txt { flex: 1; min-width: 0; }
+.evb-kicker { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ev-gold); margin-bottom: 4px; }
+.ev-banner h3 { font-size: 22px; letter-spacing: -.01em; margin-bottom: 4px; }
+.evb-txt p { color: #c9cde8; font-size: 13.5px; max-width: 560px; }
+.evb-act { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; max-width: 230px; text-align: right; }
+.evb-btn { min-width: 210px; padding: 13px 20px; font-size: 15px; }
+.evb-claim { background: linear-gradient(135deg, #c8242f, #e0453f) !important; border: 1px solid rgba(255, 220, 160, .6) !important; box-shadow: 0 10px 30px rgba(200, 36, 47, .45), 0 0 0 0 rgba(244, 194, 77, .5); animation: ev-pulse 2.2s ease-out infinite; }
+.evb-claim:hover { filter: brightness(1.12); }
+@keyframes ev-pulse { 0% { box-shadow: 0 10px 30px rgba(200, 36, 47, .45), 0 0 0 0 rgba(244, 194, 77, .5); } 70%, 100% { box-shadow: 0 10px 30px rgba(200, 36, 47, .45), 0 0 0 14px rgba(244, 194, 77, 0); } }
+.evb-done { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: #86efac; }
+@media (max-width: 900px) { .ev-banner { flex-wrap: wrap; } .evb-act { align-items: flex-start; text-align: left; max-width: none; } }
+@media (prefers-reduced-motion: reduce) { .ev-lights *, .ev-banner *, .ev-cap i, .ev-advent #modal > .ev-cap, .ev-advent .rail::before, .ev-advent .rail::after, .ev-advent .head h1::after { animation: none !important; } }
+
+.ev-advent .ev-banner { padding-top: 30px; }
+.ev-advent .ev-banner::after, .ev-advent .evb-swag { inset: 4px 0 auto 0; height: 24px; background: var(--ev-swagA) repeat-x 0 0 / 240px 24px; }
+.ev-advent .evb-swag { background-image: var(--ev-swagB); animation-delay: -1.3s; }
+@media (prefers-reduced-motion: reduce) { .ev-cg, .ev-pend, .ev-blink, .ev-sleigh, .ev-sleigh svg, .ev-garland::before, .ev-garland::after { animation: none !important; } .ev-sleigh { display: none; } }
+
+
+.evoff-caps .ev-cap canvas, .evoff-caps .ev-cap > i, .evoff-caps .ev-drift,
+.evoff-lights .ev-cl, .evoff-lights .ev-lights > path, .evoff-lights .ev-lights .evb, .evoff-lights .evb-swag, .evoff-lights .ev-pv-top, .evoff-lights .ev-pv-wire,
+.evoff-sprigs .ev-sprig, .evoff-pendants .ev-pend, .evoff-hat .ev-hat, .evoff-garland .ev-garland, .evoff-sleigh .ev-sleigh,
+.evoff-snowfall #ev-snow, .evoff-snowfall .ev-pv-fl, .evoff-land .evp-land, .evoff-tree .evp-tree { display: none !important; }
+.evoff-lights .rail::before, .evoff-lights .rail::after, .evoff-lights .ev-garland::before, .evoff-lights .ev-garland::after, .evoff-lights .ev-banner::after, .evoff-candy .ev-banner::before { display: none !important; }
+
+.ev-dk { margin-top: 14px; }
+.ev-dk-h { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 6px; } .ev-dk-val { color: var(--ev-gold); font-weight: 650; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ev-dk-r { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); } .ev-dk-r input { flex: 1; min-width: 0; }
+.ev-dk-parts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ev-dk-parts button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; transition: color .2s, background .2s, border-color .2s; }
+.ev-dk-parts button svg { opacity: .18; } .ev-dk-parts button.rs svg { opacity: .7; }
+.ev-dk-parts button:hover { color: var(--text); border-color: rgba(255, 255, 255, .25); }
+.ev-dk-parts button.on { color: var(--text); background: rgba(244, 194, 77, .14); border-color: rgba(244, 194, 77, .45); } .ev-dk-parts button.on svg { opacity: 1; color: var(--ev-gold); }
+.ev-dk-parts button.rs { border-style: dashed; }
+.ev-pv { position: relative; height: 210px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: radial-gradient(60% 90% at 0 0, rgba(200, 36, 47, .28), transparent), radial-gradient(60% 80% at 100% 100%, rgba(244, 194, 77, .16), transparent), #070b14; pointer-events: none; }
+.ev-pv-bg { position: absolute; inset: 0; } .ev-pv-bg svg { position: absolute; left: 0; bottom: 0; opacity: .9; }
+.ev-pv .ev-sleigh { top: 12px; animation-duration: 20s; animation-delay: -2s; } .ev-pv .ev-sleigh svg { width: 84px; height: 20px; }
+.ev-pv-top { position: absolute; inset: 0 0 auto 0; height: 24px; background: var(--ev-swagA) repeat-x 0 0 / 240px 24px; animation: ev-dim 2.6s ease-in-out infinite; } .ev-pv-top.b { background-image: var(--ev-swagB); animation-delay: -1.3s; }
+.ev-pv-pend { position: absolute; left: 0; top: 0; overflow: visible; }
+.ev-pv-rail { position: absolute; left: 0; top: 0; bottom: 0; width: 46px; display: flex; flex-direction: column; align-items: center; gap: 9px; padding-top: 20px; }
+.ev-pv-rail .ev-logo { margin: 0 0 4px; } .ev-pv-rail .ev-logo .logo-mark { width: 30px; height: 30px; animation: none !important; } .ev-pv-rail .ev-hat { width: 20px; height: 17px; margin-left: -10px; top: -9px; }
+.ev-pv-rail b { width: 20px; height: 20px; border-radius: 7px; background: rgba(255, 255, 255, .07); } .ev-pv-rail b.on { background: rgba(200, 36, 47, .5); box-shadow: inset 0 0 0 1px rgba(244, 194, 77, .5); }
+.ev-pv-wire { position: absolute; left: 38px; top: 20px; bottom: 0; width: 26px; background: var(--ev-railA) repeat-y 0 0 / 26px 140px; animation: ev-dim 2.4s ease-in-out infinite; } .ev-pv-wire.b { background-image: var(--ev-railB); animation-delay: -1.2s; }
+.ev-pv-main { position: absolute; left: 70px; right: 112px; top: 40px; display: flex; flex-direction: column; gap: 26px; }
+.ev-pv-hero { position: relative; height: 76px; border-radius: 14px; border: 1px solid rgba(244, 194, 77, .3); background: rgba(12, 14, 27, .72); overflow: hidden; display: flex; align-items: flex-end; gap: 12px; padding: 0 14px 9px; }
+.ev-pv-hero strong { font-size: 14px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 3px; } .ev-pv-hero .btn.play { min-width: 0; padding: 5px 13px; font-size: 11px; border-radius: 8px; letter-spacing: .04em; text-transform: none; }
+.ev-pv .ev-garland { background-size: 85px 28px; height: 28px; } .ev-pv .ev-garland::before, .ev-pv .ev-garland::after { background-size: 85px 28px; }
+.ev-pv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ev-pv-card { position: relative; height: 56px; border-radius: 14px; border: 1px solid var(--line); background: rgba(20, 24, 42, .78); padding: 24px 12px 0; } .ev-pv-card u { display: block; height: 5px; width: 60%; border-radius: 4px; background: rgba(255, 255, 255, .16); margin-bottom: 6px; } .ev-pv-card u + u { width: 38%; opacity: .6; }
+.ev-pv-fl { position: absolute; inset: 0; } .ev-pv-fl i { position: absolute; top: -6px; border-radius: 50%; background: #fff; animation: ev-fall linear infinite; }
+@keyframes ev-fall { to { transform: translate(14px, 222px); } }
+@media (prefers-reduced-motion: reduce) { .ev-pv *, .ev-pv *::before, .ev-pv *::after { animation: none !important; } .ev-pv-fl i { top: 45%; } }
+
+.ev-advent .dialog:has([data-evdeko]) .foot { position: sticky; bottom: -30px; margin-bottom: -30px; padding: 12px 0 24px; background: #10132a; z-index: 2; }
+
+.ev-advent #splash .sp-sub { color: var(--ev-gold); }
+.evb-cal.has { border-color: rgba(244, 194, 77, .75); color: #ffe6b0; }

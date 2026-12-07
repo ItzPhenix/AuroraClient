@@ -1,0 +1,12 @@
+{
+	"required": false,
+	"package": "net.aurora.boost.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"OptionsKeysAccessor",
+		"KeyMappingHelperMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

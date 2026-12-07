@@ -1,0 +1,103 @@
+{
+  "name": "aurora-client",
+  "productName": "Aurora Client",
+  "version": "0.6.70",
+  "description": "Aurora Client by ItzPhenix: Minecraft Launcher mit Mod-Installer, Profilen und FPS-Optimierung",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test:core": "node scripts/smoke.js",
+    "dist": "electron-builder --win nsis",
+    "dist:linux": "electron-builder --linux tar.gz --x64 --arm64",
+    "dist:mac": "electron-builder --mac zip --x64 --arm64"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "adm-zip": "^0.6.1"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "net.aurora.client",
+    "productName": "Aurora Client",
+    "copyright": "Copyright (c) ItzPhenix",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "cli.js",
+      "preload.js",
+      "renderer/**",
+      "src/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.games",
+      "identity": null,
+      "artifactName": "AuroraClient-${version}-mac-${arch}.${ext}",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Aurora Client braucht das Mikrofon für den Sprachchat.",
+        "NSCameraUsageDescription": "Wird nicht verwendet."
+      }
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "tar.gz",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon256.png",
+      "category": "Game",
+      "artifactName": "AuroraClient-${version}-linux-${arch}.${ext}",
+      "extraFiles": [
+        {
+          "from": "build/linux",
+          "to": "."
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "AuroraClient-Setup-${version}.${ext}"
+    },
+    "extraResources": [
+      {
+        "from": "bundled-mods",
+        "to": "bundled-mods"
+      }
+    ]
+  },
+  "author": "ItzPhenix"
+}

@@ -1,0 +1,68 @@
+{
+    "mods": [
+        {
+            "id": "aurora_boost",
+            "name": "Aurora Boost",
+            "version": "1.33.0",
+            "file": "aurora-boost-mc26.3.jar",
+            "minecraft": [
+                "26.3"
+            ],
+            "loaders": [
+                "fabric",
+                "quilt"
+            ]
+        },
+        {
+            "id": "aurora_boost",
+            "name": "Aurora Boost",
+            "version": "1.33.0",
+            "file": "aurora-boost-mc26.2.jar",
+            "minecraft": [
+                "26.2"
+            ],
+            "loaders": [
+                "fabric",
+                "quilt"
+            ]
+        },
+        {
+            "id": "aurora_boost",
+            "name": "Aurora Boost",
+            "version": "1.33.0",
+            "file": "aurora-boost-mc26.1.2.jar",
+            "minecraft": [
+                "26.1.2"
+            ],
+            "loaders": [
+                "fabric",
+                "quilt"
+            ]
+        },
+        {
+            "id": "aurora_boost",
+            "name": "Aurora Boost",
+            "version": "1.2.2",
+            "file": "aurora-boost-mc1.20.1.jar",
+            "minecraft": [
+                "1.20.1"
+            ],
+            "loaders": [
+                "fabric",
+                "quilt"
+            ]
+        },
+        {
+            "id": "aurora_boost",
+            "name": "Aurora Boost",
+            "version": "1.2.2",
+            "file": "aurora-boost-forge-mc1.20.1.jar",
+            "minecraft": [
+                "1.20.1"
+            ],
+            "loaders": [
+                "forge"
+            ]
+        }
+    ]
+}
