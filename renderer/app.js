@@ -67,8 +67,17 @@ const OPT_PRESETS = {
 const S = {
   profiles: [], servers: [], selectedProfile: null, accounts: [], selectedAccount: null, settings: {}, sys: {},
   hub: { status: 'offline', friends: [], incoming: [], outgoing: [], joined: [] },
-  view: 'home', game: { state: 'idle', stage: '', pct: 0 }, logs: [], versions: null,
+  view: 'home', games: {}, logs: [], versions: null,
 };
+const gameOf = (id) => { if (!id) return { state: 'idle', stage: '', pct: 0 }; return S.games[id] || (S.games[id] = { state: 'idle', stage: '', pct: 0 }); };
+const anyGame = (state = 'running') => Object.values(S.games).some((g) => g.state === state);
+const syncGames = (map) => {
+  for (const id of new Set([...Object.keys(S.games), ...Object.keys(map || {})])) {
+    const want = (map || {})[id] || 'idle';
+    if (gameOf(id).state !== want) S.games[id] = { state: want, stage: '', pct: 0 };
+  }
+};
+Object.defineProperty(S, 'game', { get: () => gameOf(cur()?.id), set: (v) => { const p = cur(); if (p) S.games[p.id] = v; } });
 const M = { type: 'mod', tab: 'discover', q: '', sort: 'relevance', cat: '', results: [], total: 0, loading: false, installed: [], busy: new Set(), error: '' };
 const OP = { preset: 'balanced', running: false, steps: [], opts: {} };
 
@@ -99,8 +108,10 @@ async function guard(fn, okMsg) {
   catch (e) { toast(e.message, 'err', 7000); return undefined; }
 }
 async function reload() {
-  Object.assign(S, await api('state'));
-  if (S.running && S.game.state === 'idle') { S.game = { state: 'running', stage: '', pct: 0 }; try { updatePlay(); } catch {  } }
+  const st = await api('state');
+  const games = st.games; delete st.games;
+  Object.assign(S, st);
+  if (games) { syncGames(games); try { updatePlay(); } catch {  } }
   renderSide();
 }
 function confirmDialog(title, text, { danger = false, extra = '' } = {}) {
@@ -1612,7 +1623,7 @@ function dcNudge() {
   const st = dcState();
   if (st.joined || st.off || document.hidden || $('#dc-nudge')) return;
   if ((st.starts || 0) < 2 || Date.now() < (st.next || 0)) return;
-  if ($('#modal').classList.contains('open') || S.game.state !== 'idle' || S.updating) return;
+  if ($('#modal').classList.contains('open') || anyGame() || anyGame('installing') || S.updating) return;
   dcSave({ next: Date.now() + 4 * DC_DAY });
   const n = document.createElement('div'); n.id = 'dc-nudge'; n.setAttribute('role', 'status');
   n.innerHTML = Tx`<button class="dc-x" data-dc="later" title="Schließen">${icon('x', 14)}</button><div class="dc-ic">${DC_SVG(26)}</div>
@@ -1631,6 +1642,8 @@ function dcNudge() {
 const SET = { tab: 'account' };
 const THEME_NAMES = { aurora: 'Aurora', sunset: Tx('Sonnenuntergang'), forest: Tx('Wald'), ocean: Tx('Ozean'), rose: 'Rose', gold: 'Gold', nebula: 'Nebula', inferno: 'Inferno', glacier: Tx('Gletscher'), toxic: 'Toxic', midnight: Tx('Mitternacht') };
 const SET_TABS = [['account', Tx('Konto'), 'user'], ['look', Tx('Darstellung'), 'star'], ['lang', Tx('Sprache'), 'globe'], ['launcher', 'Launcher', 'settings'], ['online', Tx('Aufnahme & Online'), 'globe'], ['creator', Tx('Creator-Modus'), 'play'], ['codes', 'Codes', 'aplus'], ['help', Tx('Hilfe & Kontakt'), 'chat'], ['about', Tx('Über Aurora'), 'shield']];
+const SYNC_CATS = [['minecraft', Tx('Minecraft-Optionen & Tasten')], ['boost', 'Aurora Boost'], ['servers', Tx('Serverliste')], ['shaders', Tx('Shader-Optionen')], ['mods', Tx('Mod-Konfigs')]];
+const syncCatsOf = (st) => (Array.isArray(st.syncCats) ? st.syncCats : ['minecraft', 'boost', 'servers']);
 const srow = (title, desc, ctrl, extra = '') => `<div class="srow ${extra}"><div class="si"><b>${title}</b>${desc ? `<span>${desc}</span>` : ''}</div><div class="sc">${ctrl}</div></div>`;
 const sswitch = (act, on) => `<div class="sw ${on ? 'on' : ''}" data-act="${act}"></div>`;
 function setSection(tab) {
@@ -1679,6 +1692,8 @@ function setSection(tab) {
       ${srow(Tx('Beim Spielstart minimieren'), Tx('Der Launcher geht in die Taskleiste, sobald Minecraft startet.'), sswitch('set-min', st.minimizeOnLaunch))}
       ${srow(Tx('Konsole beim Start'), Tx('Öffnet beim Spielstart die Konsole als große Glas-Karte im Launcher.'), sswitch('set-conwin', st.consoleWindow !== false))}
       ${srow(Tx('Aurora Boost automatisch installieren'), Tx('Neue Profile bekommen den Mod mit HUD, Minimap und Cosmetics.'), sswitch('set-automod', st.autoInstallMod !== false))}
+      ${srow(Tx('Einstellungen für alle Profile'), Tx('Was du in einem Profil einstellst, übernehmen beim nächsten Start alle anderen Profile auch.'), sswitch('set-sync', st.syncSettings === true))}
+      ${st.syncSettings === true ? srow(Tx('Was wird geteilt?'), `${Tx('Mod-Konfigs passen nicht immer zwischen verschiedenen Minecraft-Versionen.')}<span class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px">${SYNC_CATS.map(([id, label]) => `<button class="chip ${syncCatsOf(st).includes(id) ? 'on' : ''}" data-act="set-synccat" data-id="${id}">${label}</button>`).join('')}</span>`, '') : ''}
       ${srow(Tx('Performance-Mods für neue Profile'), Tx('Neue Fabric- und Quilt-Profile bekommen beim ersten Start automatisch Sodium, Lithium und weitere FPS-Mods.'), sswitch('set-autoperf', st.autoPerf !== false))}
       ${srow(Tx('Discord-Status'), Tx('Zeigt „Aurora Client“ als gespieltes Spiel an.'), sswitch('set-discord', st.discord !== false))}
       ${srow(Tx('Aktivität verbergen'), Tx('Freunde und Discord sehen nicht, was du spielst oder auf welchem Server du bist. Geöffnete Welten sind dann ebenfalls für Freunde unsichtbar.'), sswitch('set-hide', !!st.hideActivity))}</div>
@@ -2176,7 +2191,7 @@ async function coopJoin(host) {
   actions.play({ dataset: { addr: r.address } });
 }
 async function repairInstance(id) {
-  if (S.game.state !== 'idle') return toast(Tx('Beende zuerst das Spiel.'), 'err');
+  if (anyGame() || anyGame('installing')) return toast(Tx('Beende zuerst das Spiel.'), 'err');
   if (repairInstance.busy) return toast(Tx('Gerade wird eine Instanz repariert.'), 'err');
   repairInstance.busy = true;
   openModal(Tx`<h1>Instanz reparieren</h1><p class="sub" id="pk-text">Prüfe Dateien …</p><div class="pbar on" style="margin-top:14px"><i id="pk-bar" style="width:4%"></i></div><p class="sub" id="pk-pct" style="margin-top:8px">&nbsp;</p><p class="sub" style="margin-top:10px">Welten und Einstellungen bleiben unverändert.</p>`);
@@ -2281,6 +2296,22 @@ const actions = {
   },
   'set-splash': () => { lsSet('aurora-splash', lsGet('aurora-splash') === 'off' ? 'on' : 'off'); go('settings'); },
   'set-splash-sound': () => { lsSet('aurora-splash-sound', lsGet('aurora-splash-sound') === 'off' ? 'on' : 'off'); go('settings'); },
+  'set-sync': async () => {
+    const on = S.settings.syncSettings !== true;
+    await api('settings:save', { syncSettings: on });
+    if (on) {
+      const r = await guard(() => api('sync:now'));
+      if (r) toast(r.skipped.length ? Tx`Einstellungen auf ${r.profiles} Profile übertragen, laufende folgen nach dem Beenden: ${r.skipped.join(', ')}` : Tx`Einstellungen auf ${r.profiles} Profile übertragen`, 'ok', 6000);
+    }
+    await reload(); go('settings');
+  },
+  'set-synccat': async (el) => {
+    const list = syncCatsOf(S.settings);
+    const next = list.includes(el.dataset.id) ? list.filter((c) => c !== el.dataset.id) : [...list, el.dataset.id];
+    await api('settings:save', { syncCats: next });
+    if (next.length > list.length) await guard(() => api('sync:now', el.dataset.id));
+    await reload(); go('settings');
+  },
   'set-hide': async () => { await api('settings:save', { hideActivity: !S.settings.hideActivity }); await reload(); go('settings'); },
   'set-discord': async () => { await api('settings:save', { discord: S.settings.discord === false }); await reload(); go('settings'); },
   'set-clips': async () => { await api('settings:save', { clips: !S.settings.clips }); await reload(); go('settings'); toast(S.settings.clips ? Tx('Clips an: gilt ab dem nächsten Spielstart') : Tx('Clips aus'), 'ok'); },
@@ -2371,10 +2402,10 @@ const actions = {
     if (r) guard(() => api('hub:friend', 'remove', el.dataset.name));
   },
   'fr-join': async (el) => {
-    if (S.game.state !== 'running') return coopJoin(el.dataset.name);
+    if (!anyGame()) return coopJoin(el.dataset.name);
     const r = await guard(() => api('hub:join', el.dataset.name));
     if (!r) return;
-    if (S.game.state === 'running') {
+    if (anyGame()) {
       try { await navigator.clipboard.writeText(r.address); } catch {  }
       return toast(Tx`Spiel läuft schon: füge den Server ${r.address} hinzu (in die Zwischenablage kopiert)`, 'ok', 9000);
     }
@@ -2473,7 +2504,7 @@ const actions = {
     { act: 'inst-repair', data: { id: el.dataset.id }, icon: 'wrench', label: Tx('Instanz reparieren'), sub: Tx('Spieldateien prüfen und kaputte neu laden') },
   ]),
   'inst-modrinth': (el) => window.open('https://modrinth.com/project/' + encodeURIComponent(el.dataset.id), '_blank'),
-  'inst-play': async (el) => { await api('profile:select', el.dataset.id); await reload(); actions.play(); },
+  'inst-play': async (el) => { if (gameOf(el.dataset.id).state !== 'idle') return toast(Tx('Dieses Profil läuft bereits.'), 'ok'); await api('profile:select', el.dataset.id); await reload(); actions.play(); },
   'inst-repair': (el) => repairInstance(el.dataset.id),
   'inst-add': () => { M.type = INST.tab === 'worlds' ? 'mod' : INST.tab; M.tab = 'discover'; go('mods'); },
   'inst-versions': async (el) => {
@@ -2540,19 +2571,20 @@ const actions = {
   'copy-text': (el) => { navigator.clipboard.writeText(el.dataset.text || '').then(() => toast(Tx('Kopiert'), 'ok')).catch(() => toast(Tx('Kopieren nicht möglich'), 'err')); },
   play: async (el) => {
     const server = el?.dataset?.addr || '';
-    if (S.game.state === 'running') return api('game:stop');
-    if (S.game.state === 'installing') return;
     const p = cur();
+    const g = gameOf(p?.id);
+    if (g.state === 'running') return api('game:stop', p.id);
+    if (g.state === 'installing') return;
     if (!account()) {
       openModal(Tx`<h1>Anmelden</h1><p class="sub">Aurora Client benötigt ein Microsoft-Konto mit gekauftem Minecraft Java Edition.</p><div class="foot"><button class="btn" id="fn-c">Abbrechen</button><button class="btn pri" id="fn-ms">Mit Microsoft anmelden</button></div>`);
       $('#fn-c').onclick = closeModal;
       $('#fn-ms').onclick = async () => { closeModal(); actions['acc-ms'](); };
       return;
     }
-    S.game = { state: 'installing', stage: Tx('Bereite vor'), pct: 0 };
+    S.games[p.id] = { state: 'installing', stage: Tx('Bereite vor'), pct: 0 };
     updatePlay();
     const ok = await guard(() => api('game:launch', p.id, server));
-    if (ok === undefined && S.game.state !== 'running') { S.game = { state: 'idle', stage: '', pct: 0 }; updatePlay(); }
+    if (ok === undefined && gameOf(p.id).state !== 'running') { S.games[p.id] = { state: 'idle', stage: '', pct: 0 }; updatePlay(); }
   },
   mtype: (el) => { M.type = el.dataset.id; M.cat = ''; go('mods'); },
   mcat: (el) => { M.cat = M.cat === el.dataset.id ? '' : el.dataset.id; document.querySelectorAll('.mcats .chip').forEach((b) => b.classList.toggle('on', b.dataset.id === M.cat)); searchMods(); },
@@ -2835,18 +2867,21 @@ aurora.on('hub-dm', ({ with: w, message }) => {
     toast(`${message.from}: ${what}`, 'ok', 6000);
   }
 });
-aurora.on('progress', ({ stage, done, total }) => {
-  S.game.stage = stage;
-  S.game.done = done; S.game.total = total;
-  S.game.pct = total ? Math.round((done / total) * 100) : 0;
+aurora.on('progress', ({ profileId, stage, done, total }) => {
+  if (!profileId) return;
+  const g = gameOf(profileId);
+  g.stage = stage;
+  g.done = done; g.total = total;
+  g.pct = total ? Math.round((done / total) * 100) : 0;
   updatePlay();
 });
-aurora.on('game-state', ({ state, code }) => {
-  const was = S.game.state;
-  S.game = { state, stage: '', pct: 0 };
-  S.running = state === 'running';
+aurora.on('game-state', ({ profileId, pstate, games, code }) => {
+  if (!profileId || !games) return;
+  const was = gameOf(profileId).state;
+  syncGames(games);
+  S.running = anyGame();
   updatePlay();
-  if (state === 'idle' && was === 'running') {
+  if (pstate === 'idle' && was === 'running') {
     if (code && code !== 0) toast(Tx`Das Spiel wurde mit Code ${code} beendet. Details findest du in der Konsole.`, 'err', 8000);
     reload().then(() => { if (S.view === 'home') go('home'); });
   }

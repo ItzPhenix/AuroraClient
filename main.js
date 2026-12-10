@@ -34,14 +34,16 @@ if (process.platform === 'linux') {
 }
 
 let win = null;
-let game = null;
+const games = new Map();
+const starting = new Set();
 
-let curRun = null;
 let launching = null;
 let launchStage = ''; let launchError = '';
 const RUNFILE = path.join(P.root, 'running.json');
-const saveRun = (info) => { curRun = info; try { fs.writeFileSync(RUNFILE, JSON.stringify(info)); } catch {  } };
-const clearRun = () => { curRun = null; try { fs.unlinkSync(RUNFILE); } catch {  } };
+const saveRuns = () => { try { if (games.size) fs.writeFileSync(RUNFILE, JSON.stringify([...games.values()].map((c) => c.run))); else fs.unlinkSync(RUNFILE); } catch {  } };
+const lastGame = () => [...games.values()].pop() || null;
+const aggState = () => (games.size ? 'running' : starting.size ? 'installing' : 'idle');
+const gameStates = () => { const o = {}; for (const id of starting) o[id] = 'installing'; for (const id of games.keys()) o[id] = 'running'; return o; };
 const pidAlive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 function pidIsJava(pid) {
   if (!pidAlive(pid)) return false;
@@ -56,6 +58,7 @@ function pidIsJava(pid) {
 
 const CON_CH = new Set(['log', 'game-state', 'progress']);
 const CON = { logs: [], profile: null, state: 'idle', since: 0 };
+const gameState = (profileId, pstate, extra = {}) => emit('game-state', { state: aggState(), profileId, pstate, games: gameStates(), ...extra });
 const emit = (c, d) => {
   if (win && !win.isDestroyed()) win.webContents.send(c, d);
   if (!CON_CH.has(c)) return;
@@ -69,7 +72,7 @@ function openConsoleWindow(profile, reset = true) {
     CON.since = 0;
     CON.state = 'installing';
   }
-  if (profile) CON.profile = { name: profile.name, mc: profile.mc, loader: profile.loader, color: profile.color };
+  if (profile) CON.profile = { id: profile.id, name: profile.name, mc: profile.mc, loader: profile.loader, color: profile.color };
   if (win && !win.isDestroyed()) win.webContents.send('console-reset', { profile: CON.profile, show: true });
 }
 
@@ -105,7 +108,8 @@ handle('state', async () => {
   }
   return {
     ...cfg,
-    running: !!game,
+    running: games.size > 0,
+    games: gameStates(),
     sys: { ram: os.totalmem(), cpus: os.cpus().length, platform: process.platform, data: P.root, recommendedRam: O.recommendedRam() },
   };
 });
@@ -516,82 +520,124 @@ handle('coop:join', async (name) => {
   return { address: conn.address, profileId: target.id, profileName: target.name, synced: true, ...result };
 });
 
-let starting = false;
 let repairing = false;
+const Sync = require('./src/core/syncsettings');
+const syncOn = () => S.get().settings.syncSettings === true;
+const syncCats = () => Sync.cleanCats(S.get().settings.syncCats);
+function syncCapture(profile, log) {
+  if (!syncOn()) return;
+  try { Sync.capture(profile, syncCats()); } catch (e) { log(Tx`[Aurora] Gemeinsame Einstellungen konnten nicht gespeichert werden: ${e.message}`); }
+}
+function syncAll(cat) {
+  const cfg = S.get();
+  const cats = cat ? Sync.cleanCats([String(cat)]) : syncCats();
+  const source = [...cfg.profiles].filter((p) => fs.existsSync(path.join(P.instance(p.id), 'options.txt'))).sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0))[0] || null;
+  if (source) Sync.capture(source, cats);
+  let done = 0; const skipped = [];
+  for (const p of cfg.profiles) {
+    if (source && p.id === source.id) continue;
+    if (games.has(p.id) || starting.has(p.id)) { skipped.push(p.name); continue; }
+    try { Sync.apply(p, cats); done++; } catch {  }
+  }
+  return { profiles: done, skipped, source: source ? source.name : '' };
+}
+handle('sync:now', (cat) => syncAll(cat));
+let prepQueue = Promise.resolve();
+const serial = (fn) => { const r = prepQueue.then(fn, fn); prepQueue = r.catch(() => {  }); return r; };
+function afterGame() {
+  const g = lastGame();
+  if (!g) {
+    try { Hub.offerPack(null); } catch {  }
+    stopClips();
+    Discord.setActivity(discordActivity(null));
+    return;
+  }
+  const p = g.profile;
+  exportWithFiles(p).then((pk) => Hub.offerPack(pk)).catch(() => {  });
+  Discord.setActivity(discordActivity({ mc: p.mc, name: p.name, server: g.run.server || '', since: g.run.startedAt }));
+}
 const launchGame = async (id, server = '', world = '') => {
-  if (game || starting) throw new Error(Tx('Es läuft bereits ein Spiel.'));
+  if (games.has(id) || starting.has(id)) throw new Error(Tx('Dieses Profil läuft bereits.'));
   if (repairing) throw new Error(Tx('Gerade wird eine Instanz repariert.'));
   const cfg = S.get();
   const profile = profileById(id);
   const acc = cfg.accounts.find((a) => a.id === cfg.selectedAccount);
   if (!acc) throw new Error(Tx('Du hast noch keinen Account gewählt. Leg zuerst unter „Einstellungen“ einen an.'));
-  if (cfg.settings.consoleWindow !== false && !process.env.AURORA_SHOT) { try { openConsoleWindow(profile); } catch {  } }
-  emit('log', `──────── Start: ${profile.name} (${profile.mc}, ${profile.loader}) ────────`);
-  emit('game-state', { state: 'installing' });
-  starting = true;
+  if (cfg.settings.consoleWindow !== false && !process.env.AURORA_SHOT) { try { openConsoleWindow(profile, !games.size && !starting.size); } catch {  } }
+  starting.add(id);
+  const log = (l) => emit('log', games.size + starting.size > 1 ? `[${profile.name}] ${l}` : l);
+  log(`──────── Start: ${profile.name} (${profile.mc}, ${profile.loader}) ────────`);
+  gameState(id, 'installing');
   try {
-    emit('progress', { stage: Tx('Mods prüfen'), done: 0, total: 1 });
-    try {
-      const r = await Mod.fixCompat(profile, (l) => emit('log', l));
-      for (const t of r.remaining) emit('log', Tx`[Aurora] Mod-Konflikt (nicht automatisch lösbar): ${t.text}`);
-      if (r.fixed.length) emit('hub-toast', Tx('Mods angepasst: ') + r.fixed.join(', '));
-      for (const d of r.disabled || []) emit('toast-main', Tx`${d.name} wurde abgeschaltet, sonst startet das Spiel nicht: ${d.reason}`);
-    } catch (e) { emit('log', Tx`[Aurora] Mod-Prüfung übersprungen: ${e.message}`); }
-    const child = await L.launch(profile, acc, (stage, done, total) => { launchStage = stage; emit('progress', { stage, done, total }); }, (l) => emit('log', l), server, world);
-    game = child;
-    exportWithFiles(profile).then((pk) => Hub.offerPack(pk)).catch(() => { try { Hub.offerPack(Share.exportPack(profile)); } catch {  } });
+    const child = await serial(async () => {
+      emit('progress', { profileId: id, stage: Tx('Mods prüfen'), done: 0, total: 1 });
+      try {
+        const r = await Mod.fixCompat(profile, log);
+        for (const t of r.remaining) log(Tx`[Aurora] Mod-Konflikt (nicht automatisch lösbar): ${t.text}`);
+        if (r.fixed.length) emit('hub-toast', Tx('Mods angepasst: ') + r.fixed.join(', '));
+        for (const d of r.disabled || []) emit('toast-main', Tx`${d.name} wurde abgeschaltet, sonst startet das Spiel nicht: ${d.reason}`);
+      } catch (e) { log(Tx`[Aurora] Mod-Prüfung übersprungen: ${e.message}`); }
+      if (syncOn()) {
+        try { const n = Sync.apply(profile, syncCats()); if (n) log(Tx`[Aurora] Gemeinsame Einstellungen übernommen (${n} Dateien)`); } catch (e) { log(Tx`[Aurora] Gemeinsame Einstellungen konnten nicht übernommen werden: ${e.message}`); }
+      }
+      return L.launch(profile, acc, (stage, done, total) => { launchStage = stage; emit('progress', { profileId: id, stage, done, total }); }, log, server, world);
+    });
     const startedAt = Date.now();
+    child.profile = profile;
+    child.run = { pid: child.pid, profileId: id, startedAt, server: server || '' };
+    starting.delete(id);
+    games.set(id, child);
+    saveRuns();
+    exportWithFiles(profile).then((pk) => Hub.offerPack(pk)).catch(() => { try { Hub.offerPack(Share.exportPack(profile)); } catch {  } });
     profile.lastPlayed = Date.now();
     S.save();
-    emit('game-state', { state: 'running' });
+    gameState(id, 'running');
     Discord.setActivity(discordActivity({ mc: profile.mc, name: profile.name, server: server || '', since: startedAt }));
     startClips();
     if (cfg.settings.minimizeOnLaunch && win) win.minimize();
-    saveRun({ pid: child.pid, profileId: profile.id, startedAt, server: server || '' });
     child.on('exit', (code) => {
-      game = null;
-      clearRun();
-      try { Hub.offerPack(null); } catch {  }
-      stopClips();
-      Discord.setActivity(discordActivity(null));
+      games.delete(id);
+      saveRuns();
+      syncCapture(profile, log);
+      afterGame();
       profile.playtime = (profile.playtime || 0) + (Date.now() - startedAt);
       S.save();
       recordSession(profile, startedAt, server);
       cloudAuto(profile, startedAt);
-      emit('log', Tx`[Aurora] Spiel beendet (Code ${code})`);
-      emit('game-state', { state: 'idle', code });
-      if (code && code !== 0 && !stoppedByUser && child.javaAuto && Date.now() - startedAt < 45000 && !profile.javaMode) {
+      log(Tx`[Aurora] Spiel beendet (Code ${code})`);
+      gameState(id, 'idle', { code });
+      if (code && code !== 0 && !child.stoppedByUser && child.javaAuto && Date.now() - startedAt < 45000 && !profile.javaMode) {
         profile.javaMode = 'mojang';
         S.save();
-        emit('log', Tx('[Aurora] Das Spiel ist direkt beim Start abgestürzt. Beim nächsten Start nimmt Aurora wieder die Standard-Java-Version von Mojang.'));
+        log(Tx('[Aurora] Das Spiel ist direkt beim Start abgestürzt. Beim nächsten Start nimmt Aurora wieder die Standard-Java-Version von Mojang.'));
       }
-      if (code && code !== 0 && !stoppedByUser) {
+      if (code && code !== 0 && !child.stoppedByUser) {
         try {
           const r = Doctor.analyze(profile, P.instance(profile.id), startedAt);
           if (r.diagnosis || r.report) emit('crash-diagnosis', { profileId: profile.id, profileName: profile.name, code, ...r });
-        } catch (e) { emit('log', Tx`[Aurora] Crash-Doktor: ${e.message}`); }
+        } catch (e) { log(Tx`[Aurora] Crash-Doktor: ${e.message}`); }
       }
-      stoppedByUser = false;
       if (child.restartReq?.want) {
         const rq = child.restartReq;
-        setTimeout(() => launchGame(profile.id, rq.server || '', rq.world || '').catch((e) => emit('log', Tx`[Aurora] Neustart fehlgeschlagen: ${e.message}`)), 1200);
+        setTimeout(() => launchGame(profile.id, rq.server || '', rq.world || '').catch((e) => log(Tx`[Aurora] Neustart fehlgeschlagen: ${e.message}`)), 1200);
         return;
       }
-      if (win && win.isMinimized()) win.restore();
+      if (!games.size && win && win.isMinimized()) win.restore();
     });
   } catch (e) {
-    game = null;
-    emit('log', Tx`[Aurora] Fehler: ${e.message}`);
-    emit('game-state', { state: 'idle' });
+    starting.delete(id);
+    log(Tx`[Aurora] Fehler: ${e.message}`);
+    gameState(id, 'idle');
     throw e;
   } finally {
-    starting = false;
+    starting.delete(id);
   }
 };
+const stopGame = (child) => { if (!child) return; child.stoppedByUser = true; child.kill(); };
 handle('game:launch', launchGame);
 
 handle('instance:repair', async (id) => {
-  if (game || starting) throw new Error(Tx('Beende zuerst das Spiel.'));
+  if (games.size || starting.size) throw new Error(Tx('Beende zuerst das Spiel.'));
   if (repairing) throw new Error(Tx('Gerade wird eine Instanz repariert.'));
   const profile = profileById(id);
   repairing = true;
@@ -609,40 +655,38 @@ handle('instance:repair', async (id) => {
   }
 });
 
-let stoppedByUser = false;
-
 function adoptRunningGame() {
-  let info;
-  try { info = JSON.parse(fs.readFileSync(RUNFILE, 'utf8')); } catch { return; }
-  curRun = info;
-  const profile = (S.get().profiles || []).find((p) => p.id === info.profileId);
-  if (!info.pid || !profile || !pidIsJava(info.pid)) { clearRun(); return; }
-  const ghost = new (require('events'))();
-  ghost.pid = info.pid;
-  ghost.kill = () => { try { process.kill(info.pid); } catch {  } };
-  game = ghost;
-  const timer = setInterval(() => {
-    if (pidAlive(info.pid)) return;
-    clearInterval(timer);
-    game = null;
-    clearRun();
-    try { Hub.offerPack(null); } catch {  }
-    stopClips();
-    Discord.setActivity(discordActivity(null));
-    profile.playtime = (profile.playtime || 0) + (Date.now() - info.startedAt);
-    S.save();
-    recordSession(profile, info.startedAt, info.server);
-    cloudAuto(profile, info.startedAt);
-    emit('log', Tx('[Aurora] Spiel beendet'));
-    emit('game-state', { state: 'idle' });
-    stoppedByUser = false;
-  }, 2000);
+  let list;
+  try { list = JSON.parse(fs.readFileSync(RUNFILE, 'utf8')); } catch { return; }
+  if (!Array.isArray(list)) list = [list];
+  for (const info of list) {
+    const profile = (S.get().profiles || []).find((p) => p.id === info?.profileId);
+    if (!info?.pid || !profile || games.has(profile.id) || !pidIsJava(info.pid)) continue;
+    const ghost = new (require('events'))();
+    ghost.pid = info.pid;
+    ghost.run = info;
+    ghost.profile = profile;
+    ghost.kill = () => { try { process.kill(info.pid); } catch {  } };
+    games.set(profile.id, ghost);
+    const timer = setInterval(() => {
+      if (pidAlive(info.pid)) return;
+      clearInterval(timer);
+      games.delete(profile.id);
+      saveRuns();
+      syncCapture(profile, (l) => emit('log', l));
+      afterGame();
+      profile.playtime = (profile.playtime || 0) + (Date.now() - info.startedAt);
+      S.save();
+      recordSession(profile, info.startedAt, info.server);
+      cloudAuto(profile, info.startedAt);
+      emit('log', Tx('[Aurora] Spiel beendet'));
+      gameState(profile.id, 'idle');
+    }, 2000);
+  }
+  saveRuns();
+  if (!games.size) return;
   emit('log', Tx('[Aurora] Spiel läuft noch vom letzten Start. Das Log davon ist nicht mehr verfügbar.'));
-  setTimeout(() => {
-    exportWithFiles(profile).then((pk) => Hub.offerPack(pk)).catch(() => {  });
-    Discord.setActivity(discordActivity({ mc: profile.mc, name: profile.name, server: info.server || '', since: info.startedAt }));
-    startClips();
-  }, 5000);
+  setTimeout(() => { if (games.size) { afterGame(); startClips(); } }, 5000);
 }
 const apiErr = (m, status) => Object.assign(new Error(m), { status });
 function findProfile(q) {
@@ -657,18 +701,21 @@ function findProfile(q) {
 const apiOps = {
   profiles: () => S.get().profiles.map((p) => ({ id: p.id, name: p.name, mc: p.mc, loader: p.loader, lastPlayed: p.lastPlayed || null, playtime: p.playtime || 0 })),
   status: () => {
-    const cur = launching || (game && curRun && S.get().profiles.find((p) => p.id === curRun.profileId)) || null;
-    return { state: launching ? 'installing' : game ? 'running' : 'idle', running: !!game && !launching, profileId: cur ? cur.id : null, profileName: cur ? cur.name : null, since: game && curRun ? curRun.startedAt : null, stage: launching ? launchStage : '', error: launching ? '' : launchError, version: app.getVersion() };
+    const g = lastGame();
+    const cur = launching || (g && g.profile) || null;
+    const running = [...games.values()].map((c) => ({ profileId: c.profile.id, profileName: c.profile.name, since: c.run.startedAt }));
+    return { state: launching ? 'installing' : g ? 'running' : 'idle', running: !!g && !launching, profileId: cur ? cur.id : null, profileName: cur ? cur.name : null, since: g ? g.run.startedAt : null, games: running, stage: launching ? launchStage : '', error: launching ? '' : launchError, version: app.getVersion() };
   },
   launch: async (q, server) => {
-    if (game || launching) throw apiErr('a game is already running or starting', 409);
+    if (launching) throw apiErr('a game is already starting', 409);
     const profile = findProfile(q); const cfg = S.get();
+    if (games.has(profile.id) || starting.has(profile.id)) throw apiErr('this instance is already running or starting', 409);
     if (!cfg.accounts.find((a) => a.id === cfg.selectedAccount)) throw apiErr('no account selected in the launcher', 400);
     launching = profile; launchStage = ''; launchError = '';
     launchGame(profile.id, server).catch((e) => { launchError = e.message || String(e); }).finally(() => { launching = null; });
     return { started: true, profileId: profile.id, profileName: profile.name, mc: profile.mc, loader: profile.loader };
   },
-  stop: () => { if (!game) throw apiErr('no game running', 409); stoppedByUser = true; game.kill(); },
+  stop: () => { if (!games.size) throw apiErr('no game running', 409); for (const c of games.values()) stopGame(c); },
 };
 function startApi() {
   if (S.get().settings.api === false) { Api.stop(); return; }
@@ -694,11 +741,14 @@ function writeCliShims() {
   } catch {  }
 }
 handle('api:info', () => ({ enabled: S.get().settings.api !== false, bin: path.join(P.root, 'bin'), file: Api.FILE }));
-handle('console:init', () => { if (!CON.profile) { try { const p = profileById(S.get().selectedProfile); CON.profile = { name: p.name, mc: p.mc, loader: p.loader, color: p.color }; } catch {  } } return { logs: CON.logs, profile: CON.profile, state: game ? 'running' : starting ? 'installing' : 'idle', since: CON.since }; });
+handle('console:init', () => { if (!CON.profile) { try { const p = profileById(S.get().selectedProfile); CON.profile = { id: p.id, name: p.name, mc: p.mc, loader: p.loader, color: p.color }; } catch {  } } return { logs: CON.logs, profile: CON.profile, state: aggState(), since: CON.since }; });
 handle('console:folder', () => { const p = CON.profile && S.get().profiles.find((x) => x.name === CON.profile.name); shell.openPath(p ? path.join(P.instance(p.id), 'logs') : P.root); });
 handle('console:copy', (t) => { clipboard.writeText(String(t || '')); });
-handle('console:open', () => { if (!CON.profile) { try { const p = profileById(S.get().selectedProfile); CON.profile = { name: p.name, mc: p.mc, loader: p.loader, color: p.color }; } catch {  } } CON.state = game ? 'running' : starting ? 'installing' : 'idle'; openConsoleWindow(null, false); });
-handle('game:stop', () => { if (game) { stoppedByUser = true; game.kill(); } });
+handle('console:open', () => { if (!CON.profile) { try { const p = profileById(S.get().selectedProfile); CON.profile = { id: p.id, name: p.name, mc: p.mc, loader: p.loader, color: p.color }; } catch {  } } CON.state = aggState(); openConsoleWindow(null, false); });
+handle('game:stop', (id) => {
+  if (id) return stopGame(games.get(id));
+  stopGame(games.get(CON.profile?.id) || lastGame());
+});
 
 handle('crash:analyze', (pid) => { const p = profileById(pid); return Doctor.analyze(p, P.instance(p.id), 0); });
 handle('crash:fix', async (pid, a) => {
@@ -746,7 +796,7 @@ async function startClips() {
   ensureClipWin();
   for (let i = 0; i < 90 && !clipReady; i++) await new Promise((r) => setTimeout(r, 500));
   for (let i = 0; i < 120; i++) {
-    if (!game && !process.env.AURORA_CLIP_TITLE) return;
+    if (!games.size && !process.env.AURORA_CLIP_TITLE) return;
     if (await findGameSource()) break;
     await new Promise((r) => setTimeout(r, 1500));
   }
@@ -863,7 +913,7 @@ handle('update:check', async () => {
 });
 handle('update:install', async () => {
   if (!pendingUpdate) throw new Error(Tx('Kein Update vorbereitet'));
-  if (game) throw new Error(Tx('Bitte erst Minecraft beenden, dann aktualisieren.'));
+  if (games.size) throw new Error(Tx('Bitte erst Minecraft beenden, dann aktualisieren.'));
   let how;
   try {
     how = await Upd.install(pendingUpdate, (done, total) => emit('update-progress', { done, total }), {
@@ -912,7 +962,7 @@ handle('screens:open', (pid, name) => shell.openPath(path.join(P.instance(pid), 
 handle('screens:copy', (pid, name) => { const img = nativeImage.createFromPath(path.join(P.instance(pid), 'screenshots', path.basename(String(name)))); if (img.isEmpty()) throw new Error(Tx('Bild konnte nicht gelesen werden')); clipboard.writeImage(img); return true; });
 Cloud.hub = Hub; Cloud.safe = safeStorage;
 Cloud.on('progress', (b) => emit('cloud-progress', b));
-const notRunning = (pid) => { if (game && (curRun?.profileId === pid || !curRun)) throw new Error(Tx('Beende zuerst das Spiel, damit die Welt vollständig gesichert wird.')); };
+const notRunning = (pid) => { if (games.has(pid)) throw new Error(Tx('Beende zuerst das Spiel, damit die Welt vollständig gesichert wird.')); };
 handle('cloud:status', () => Cloud.status());
 handle('cloud:connect', async () => { await Cloud.connect((u) => shell.openExternal(u)); if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); } });
 handle('cloud:cancelLogin', () => Cloud.cancelLogin());
@@ -920,14 +970,14 @@ handle('cloud:disconnect', () => Cloud.disconnect());
 handle('cloud:settings', (p) => Cloud.settings(p && typeof p === 'object' ? p : {}));
 handle('cloud:worlds', () => { const done = Cloud.load().done; return S.get().profiles.map((p) => ({ id: p.id, name: p.name, mc: p.mc, loader: p.loader, worlds: X.worldNames(p.id).map((w) => ({ ...w, saved: done[`${p.id}/${w.name}`] === w.mtime })) })).filter((p) => p.worlds.length); });
 handle('cloud:backupWorld', (pid, name) => { notRunning(pid); return Cloud.backupWorld(profileById(pid), String(name)); });
-handle('cloud:backupAll', () => Cloud.backupWorlds(S.get().profiles.filter((p) => !(game && curRun?.profileId === p.id))));
+handle('cloud:backupAll', () => Cloud.backupWorlds(S.get().profiles.filter((p) => !games.has(p.id))));
 handle('cloud:backupData', () => Cloud.backupData());
 handle('cloud:restoreWorld', (id, pid) => Cloud.restoreWorld(Number(id), profileById(pid)));
-handle('cloud:restoreData', (id) => { if (game) throw new Error(Tx('Beende zuerst das Spiel.')); return Cloud.restoreData(Number(id)); });
+handle('cloud:restoreData', (id) => { if (games.size) throw new Error(Tx('Beende zuerst das Spiel.')); return Cloud.restoreData(Number(id)); });
 handle('cloud:remove', (id) => Cloud.remove(Number(id)));
 handle('cloud:cancel', () => Cloud.cancel());
 handle('cloud:uploadProfile', (pid) => Cloud.uploadProfile(profileById(pid)));
-handle('cloud:restoreProfile', (id) => Cloud.restoreProfile(Number(id), (pid) => !!(game && curRun?.profileId === pid)));
+handle('cloud:restoreProfile', (id) => Cloud.restoreProfile(Number(id), (pid) => games.has(pid)));
 const shotPath = (pid, name) => { if (pid) { profileById(pid); return path.join(P.instance(pid), 'screenshots', path.basename(String(name))); } return path.join(clipsDir(), path.basename(String(name))); };
 const shotMeta = (pid) => (pid ? { profile: pid, profileName: profileById(pid).name } : { profileName: Tx('Clips') });
 handle('cloud:uploadShot', (pid, name) => Cloud.shotFile(shotPath(pid, name), shotMeta(pid)));
@@ -961,7 +1011,7 @@ handle('stats:get', () => {
 
 function cloudAuto(profile, since = 0) {
   setTimeout(() => {
-    if (game) return;
+    if (games.has(profile.id)) return;
     const shots = since ? X.screenshots(profile.id, 100).filter((s) => s.mtime >= since).map((s) => path.join(P.instance(profile.id), 'screenshots', s.name)) : [];
     Cloud.auto(profile, shots).then((r) => {
       if (r && (r.worlds || r.data)) emit('hub-toast', r.worlds ? Tx`AuroraCloud: ${r.worlds} ${r.worlds === 1 ? Tx('Welt') : Tx('Welten')} gesichert` : Tx('AuroraCloud: Launcher-Daten gesichert'));

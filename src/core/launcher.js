@@ -51,6 +51,7 @@ async function launch(profile, account, progress, onLog, server = '', world = ''
   progress(Tx('Starte Minecraft'), 1, 1);
   const acc = await A.forLaunch(account);
   const restartReq = { want: false };
+  let bridgeKey = '';
   try {
     let current = account;
     const bridge = await require('./authbridge').start(async () => { const f = await A.forLaunch(current, true); return { token: f.token, name: f.name, uuid: f.uuid }; }, {
@@ -64,7 +65,7 @@ async function launch(profile, account, progress, onLog, server = '', world = ''
         return { token: f.token, name: f.name, uuid: f.uuid, id: next.id };
       },
     });
-    acc.authPort = bridge.port; acc.authKey = bridge.key;
+    acc.authPort = bridge.port; acc.authKey = bridge.key; bridgeKey = bridge.key;
   } catch (e) { onLog(Tx`[Aurora] Sitzungs-Brücke nicht verfügbar: ${e.message}`); }
   const { exe, args } = M.buildCommand(profile, acc, inst, server, world);
   onLog(`[Aurora] Java${inst.javaMajor ? ' ' + inst.javaMajor : ''}: ${exe}${inst.javaMajor && M.bestJava(inst.v, profile).why === 'auto' ? Tx(' (automatisch gewählt, schnellste passende Version)') : ''}`);
@@ -93,6 +94,7 @@ async function launch(profile, account, progress, onLog, server = '', world = ''
   pipe(child.stdout);
   pipe(child.stderr);
   child.on('error', (e) => onLog(Tx`[Aurora] Prozessfehler: ${e.message}`));
+  child.on('exit', () => { if (bridgeKey) require('./authbridge').end(bridgeKey); });
   child.restartReq = restartReq;
   child.javaAuto = !!inst.javaMajor && M.bestJava(inst.v, profile).why === 'auto';
   return child;
