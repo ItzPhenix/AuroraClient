@@ -1606,7 +1606,8 @@
     "Gib diesen Code auf {0} ein. Dort kannst du Cosmetics mit deinen AuroraCoins kaufen. Der Code gilt 10 Minuten und nur einmal.": "Enter this code at {0}. There you can buy cosmetics with your AuroraCoins. The code is valid for 10 minutes and works once.",
     "Läuft ab in {0}:{1}": "Expires in {0}:{1}",
     "Abgelaufen. Hol dir einen neuen Code.": "Expired. Get a new code.",
-    "Store öffnen": "Open store",
+    "Store öffnen": "Open store"
+,
     "Allgemein": "General",
     "Aussehen": "Appearance",
     "Badges": "Badges",
@@ -1642,6 +1643,8 @@
     "[Aurora] Neues Profil: Performance-Mods werden einmalig installiert …": "[Aurora] New profile: installing performance mods once …",
     "[Aurora] Performance-Mods: {0}": "[Aurora] Performance mods: {0}",
     "[Aurora] Performance-Mods übersprungen: {0}": "[Aurora] Performance mods skipped: {0}",
+    "[Aurora] ViaFabricPlus installiert: ältere Server (z. B. 26.3) sind jetzt erreichbar.": "[Aurora] ViaFabricPlus installed: older servers (e.g. 26.3) are now reachable.",
+    "Prüfe ViaFabricPlus": "Checking ViaFabricPlus",
     "[Aurora] Neustart angefordert, das Spiel startet gleich wieder.": "[Aurora] Restart requested, the game will start again in a moment.",
     " (automatisch gewählt, schnellste passende Version)": " (chosen automatically, fastest compatible version)",
     "[Aurora] Das Spiel ist direkt beim Start abgestürzt. Beim nächsten Start nimmt Aurora wieder die Standard-Java-Version von Mojang.": "[Aurora] The game crashed right at startup. Next time Aurora will use Mojang's default Java version again.",

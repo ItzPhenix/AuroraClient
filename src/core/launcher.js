@@ -6,6 +6,8 @@ const Bundled = require('./bundled');
 const S = require('./store');
 const O = require('./optimize');
 
+const VIA_MC = ['26.4'];
+
 function formatEvent(xml) {
   const attr = (n) => (xml.match(new RegExp(`${n}="([^"]*)"`)) || [])[1] || '';
   const cdata = (tag) => (xml.match(new RegExp(`<log4j:${tag}><!\\[CDATA\\[([\\s\\S]*?)\\]\\]></log4j:${tag}>`)) || [])[1] || '';
@@ -28,6 +30,17 @@ async function launch(profile, account, progress, onLog, server = '', world = ''
       delete profile.autoPerf;
       S.save();
     } catch (e) { onLog(Tx`[Aurora] Performance-Mods übersprungen: ${e.message}`); }
+  }
+  if (['fabric', 'quilt'].includes(profile.loader) && VIA_MC.includes(profile.mc) && !profile.viaDone && S.get().settings.autoVia !== false && Date.now() - (profile.viaCheck || 0) > 6 * 3600000) {
+    profile.viaCheck = Date.now();
+    S.save();
+    try {
+      progress(Tx('Prüfe ViaFabricPlus'), 0, 1);
+      await require('./modrinth').installProject(profile, 'viafabricplus', 'mod', null, true);
+      profile.viaDone = true;
+      S.save();
+      onLog(Tx('[Aurora] ViaFabricPlus installiert: ältere Server (z. B. 26.3) sind jetzt erreichbar.'));
+    } catch {  }
   }
   if (S.get().settings.autoInstallMod !== false) {
     try {

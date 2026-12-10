@@ -1,6 +1,6 @@
 (() => {
   const KEY = 'aurora-bg';
-  const get = () => { try { return localStorage.getItem(KEY) === 'winter'; } catch { return false; } };
+  const get = () => { try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; } };
   let root = null;
 
   function build() {

@@ -328,11 +328,23 @@
     try { render(cv, o); } catch { o.skin = steve() === img ? null : steve(); try { render(cv, o); } catch { o.skin = null; render(cv, o); } }
   }
 
+  const reachOf = new WeakMap();
+  function reach(m, yaw) {
+    let c = reachOf.get(m); if (!c) reachOf.set(m, (c = new Map()));
+    const k = Math.round(yaw / 4); let r = c.get(k); if (r != null) return r;
+    const a = rad(k * 4), ca = Math.cos(a), sa = Math.sin(a);
+    r = 0;
+    for (const gr of m.groups) for (let i = 0; i < gr.pos.length; i += 3) r = Math.max(r, Math.abs(gr.pos[i] * ca + gr.pos[i + 2] * sa));
+    r += m.wing ? 4 : m.slot === 'pet' ? 3 : 0.5;
+    if (c.size > 120) c.clear();
+    c.set(k, r);
+    return r;
+  }
   function player(cv, opt = {}) {
     const st = { yaw: -22, pitch: 8, drag: false, last: 0, skin: null, slim: false, cape: null, capeImg: null, wing: null, hat: null, pet: null, aura: null, back: null, face: null, elytra: false, capeId: '', wingId: '', flap: 100, ph: 0, raf: 0, t0: performance.now(), auto: false, lazy: !!opt.lazy, hover: false, fit: 1, spread: 0 };
     cv.style.cursor = 'grab';
     cv.onpointerdown = (e) => { st.drag = true; st.auto = false; st.last = e.clientX; st.lastY = e.clientY; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; if (!st.raf) st.raf = requestAnimationFrame(frame); };
-    cv.onpointermove = (e) => { if (!st.drag) return; st.yaw += (e.clientX - st.last) * 0.8; st.pitch = Math.max(-35, Math.min(45, st.pitch + (e.clientY - st.lastY) * 0.4)); st.last = e.clientX; st.lastY = e.clientY; };
+    cv.onpointermove = (e) => { if (!st.drag) return; st.yaw -= (e.clientX - st.last) * 0.8; st.pitch = Math.max(-35, Math.min(45, st.pitch + (e.clientY - st.lastY) * 0.4)); st.last = e.clientX; st.lastY = e.clientY; };
     cv.onpointerup = () => { st.drag = false; cv.style.cursor = 'grab'; };
     cv.ondblclick = () => { st.yaw = -22; st.pitch = 8; };
     if (st.lazy) {
@@ -343,7 +355,6 @@
       if (!cv.isConnected) { st.raf = 0; return; }
       const t = (performance.now() - st.t0) / 1000;
       if (st.auto) st.yaw += 0.35;
-      const sc = (cv.height / 58) * (opt.zoom || 1) * st.fit;
       const cp = st.elytra && !st.wing && st.capeImg ? window.COS3D?.models.capes?.[st.capeId] : null;
       st.spread += ((st.elytra === 'fly' ? 1 : 0) - st.spread) * 0.08;
       const sp = st.spread;
@@ -357,8 +368,14 @@
       const pose = st.elytra && (st.wing || cp) ? { elytra: !!cp, img: cp ? st.elyImg : null, fold: st.wing ? 1 - sp : 0, x: 0.26 + 0.09 * sp, y: 0, z: -0.26 - 1.2 * sp, dy: 0, bend: 0.5 + 0.5 * sp, flex: 0.35 + 0.9 * sp, flexPhase: st.ph, beat: cp ? gAmp * sp : 0, lag: gl[3], colors: cp ? cp.slice(1).map((c) => [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16) / 255)) : null } : null;
       const models = [st.aura, st.back, st.wing, st.hat, st.face, st.pet, cp && COS3D.models.elytra[cp[0]]].filter(Boolean).map(prepare);
       const w = models.find((m) => m.wing);
-      st.fit += ((st.aura || st.pet ? 0.84 : w || (cp && st.elytra === 'fly') ? 0.8 : 1) - st.fit) * 0.15;
-      const o = { models, t, pose, flap: w ? (pose ? { base: 44 - 41 * sp + (gl[4] - 3) * sp, amp: 2 + (gAmp - 2) * sp, phase: st.ph, lag: 0.075 + (gl[3] - 0.075) * sp, skew: 0.4 * sp } : { base: w.flap[1] * 0.55, amp: w.flap[1] * 0.62, phase: st.ph }) : null, skin: st.skin, skinQuads: st.skin ? quadsFor(st.slim, legacyOf(st.skin)) : null, cape: st.capeImg, yaw: st.yaw, pitch: st.pitch, scale: sc, cx: cv.width / 2, cy: cv.height * 0.58, lift: 12, wingShift: st.capeImg && !pose ? 1.4 : 0.4, backShift: st.capeImg && !pose ? 1.2 : 0, capeAnim: st.capeAnim, emote: null };
+      const base = (cv.height / 58) * (opt.zoom || 1);
+      const span = models.reduce((r, m) => Math.max(r, reach(m, -22)), 9);
+      const pref = st.aura || st.pet ? 0.84 : w || (cp && st.elytra === 'fly') ? 0.8 : 1;
+      const want = Math.min(pref, Math.max(pref * 0.9, (cv.width * 0.5) / span / base));
+      st.fit += (want - st.fit) * 0.15;
+      const sc = base * st.fit;
+      const drop = Math.max(0, base * pref - sc) * (opt.feet ?? 0);
+      const o = { models, t, pose, flap: w ? (pose ? { base: 44 - 41 * sp + (gl[4] - 3) * sp, amp: 2 + (gAmp - 2) * sp, phase: st.ph, lag: 0.075 + (gl[3] - 0.075) * sp, skew: 0.4 * sp } : { base: w.flap[1] * 0.55, amp: w.flap[1] * 0.62, phase: st.ph }) : null, skin: st.skin, skinQuads: st.skin ? quadsFor(st.slim, legacyOf(st.skin)) : null, cape: st.capeImg, yaw: st.yaw, pitch: st.pitch, scale: sc, cx: cv.width / 2, cy: cv.height * 0.58 + drop, lift: 12, wingShift: st.capeImg && !pose ? 1.4 : 0.4, backShift: st.capeImg && !pose ? 1.2 : 0, capeAnim: st.capeAnim, emote: null };
       if (st.emote) { const et = (performance.now() - st.emote.t0) / 1000; o.emote = st.emote.until && et > st.emote.until ? null : emotePose(st.emote.def, et); if (!o.emote) { st.emote = null; st.onEmoteEnd?.(); } }
       try { render(cv, o); } catch (e) { o.skin = null; o.cape = null; st.skin = null; st.capeImg = null; try { render(cv, o); } catch {  } }
       st.raf = st.lazy && !st.drag && !st.hover ? 0 : requestAnimationFrame(frame);

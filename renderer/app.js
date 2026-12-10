@@ -115,14 +115,18 @@ const THEMES = { aurora: ['#8b5cf6', '#22d3ee'], sunset: ['#f97316', '#ec4899'],
 const PLUS_THEMES = { nebula: ['#c026d3', '#6366f1'], inferno: ['#ef4444', '#facc15'], glacier: ['#38bdf8', '#e0f2fe'], toxic: ['#a3e635', '#16a34a'], midnight: ['#6366f1', '#0ea5e9'] };
 Object.assign(THEMES, PLUS_THEMES);
 const isPlus = () => !!COSM.eco?.premium?.active;
+const seasonTheme = () => ([11, 0, 1].includes(new Date().getMonth()) ? 'glacier' : 'aurora');
+const themeOf = (name) => (name === 'auto' ? seasonTheme() : name);
 function applyTheme(name) {
   if ((PLUS_THEMES[name] || name === 'custom') && !isPlus() && COSM.eco) name = 'aurora';
-  const t = window.EventPacks?.accent?.() || (name === 'custom' ? [lsGet('aurora-custom-a1') || '#8b5cf6', lsGet('aurora-custom-a2') || '#22d3ee'] : (THEMES[name] || THEMES.aurora));
+  const n = themeOf(name);
+  const t = window.EventPacks?.accent?.() || (n === 'custom' ? [lsGet('aurora-custom-a1') || '#8b5cf6', lsGet('aurora-custom-a2') || '#22d3ee'] : (THEMES[n] || THEMES.aurora));
   document.documentElement.style.setProperty('--a1', t[0]);
   document.documentElement.style.setProperty('--a2', t[1]);
-  try { localStorage.setItem('aurora-theme', name); } catch {  }
+  try { if (name === 'auto') localStorage.removeItem('aurora-theme'); else localStorage.setItem('aurora-theme', name); } catch {  }
 }
-const curTheme = () => { try { return localStorage.getItem('aurora-theme') || 'aurora'; } catch { return 'aurora'; } };
+try { if (!localStorage.getItem('aurora-theme-v2')) { if (localStorage.getItem('aurora-theme') === 'aurora') localStorage.removeItem('aurora-theme'); localStorage.setItem('aurora-theme-v2', '1'); } } catch {  }
+const curTheme = () => { try { return localStorage.getItem('aurora-theme') || 'auto'; } catch { return 'auto'; } };
 
 ICON.calendar = window.AdventCalendar.icon;
 const NAV_LAST = {};
@@ -319,7 +323,7 @@ function greet() { const h = new Date().getHours(); return h < 5 ? Tx('Nachtschi
 const fmtBytes = (n) => (n > 2 ** 30 ? (n / 2 ** 30).toFixed(1) + ' GB' : Math.max(1, Math.round(n / 2 ** 20)) + ' MB').replace('.', Tx.lang === 'en' ? '.' : ',');
 
 const HOME_LAYOUTS = { hero: Tx('Bühne'), bento: Tx('Kacheln'), minimal: Tx('Minimal') };
-const homeLayout = () => (HOME_LAYOUTS[S.settings.homeLayout] ? S.settings.homeLayout : 'hero');
+const homeLayout = () => (HOME_LAYOUTS[S.settings.homeLayout] ? S.settings.homeLayout : 'minimal');
 async function vHome() {
   const p = cur();
   if (!p) return Tx`<div class="empty">${icon('layers', 44)}<h1>Willkommen bei Aurora</h1><p>Erstelle dein erstes Profil, um loszulegen.</p><br><button class="btn pri" data-act="new-profile">${icon('plus')} Profil erstellen</button></div>`;
@@ -373,7 +377,10 @@ let homePv = null;
 async function homeModel() {
   const cv = $('#home3d');
   if (!cv || !window.Model3D) return;
-  const pv = Model3D.player(cv, { zoom: homeLayout() === 'minimal' ? 1.05 : 1 });
+  const fitCv = () => { const r = cv.getBoundingClientRect(); const d = Math.min(2, window.devicePixelRatio || 1); if (r.width < 40 || r.height < 40) return; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } };
+  fitCv();
+  new ResizeObserver(() => { if (cv.isConnected) fitCv(); }).observe(cv);
+  const pv = Model3D.player(cv, { zoom: homeLayout() === 'minimal' ? 1.05 : 1, feet: 16 });
   homePv = pv;
   pv.st.yaw = -24;
   let cosm = {};
@@ -1649,7 +1656,7 @@ function setSection(tab) {
       ${srow(Tx('Animierter Hintergrund wie im Spiel'), Tx('Die Winterlandschaft aus dem Aurora-Hauptmenü mit ziehenden Wolken, auch im Launcher.'), sswitch('set-wbg', window.WinterBg?.enabled?.()))}
       ${srow(Tx('Liquid Glass'), Tx('Knöpfe, Karten und Leisten brechen das Licht wie echtes Glas, mit hellem Rand und leichtem Farbsaum an den Kanten.'), sswitch('set-lg', window.LiquidGlass?.enabled?.()))}</div>
     <div class="scard"><h2>${icon('star', 15)} Farbthema</h2>
-      <div class="swatches themes big" id="themes">${Object.entries(THEMES).map(([k, [a, b]]) => `<i data-act="theme" data-id="${k}" class="${curTheme() === k ? 'on' : ''} ${PLUS_THEMES[k] ? 'plus' : ''}" style="background:linear-gradient(120deg,${a},${b})" title="${THEME_NAMES[k] || k}${PLUS_THEMES[k] ? ' (Aurora+)' : ''}"><em>${THEME_NAMES[k] || k}</em>${PLUS_THEMES[k] ? `<s>${icon('aplus', 11)}</s>` : ''}</i>`).join('')}</div></div>
+      <div class="swatches themes big" id="themes">${Object.entries(THEMES).map(([k, [a, b]]) => `<i data-act="theme" data-id="${k}" class="${themeOf(curTheme()) === k ? 'on' : ''} ${PLUS_THEMES[k] ? 'plus' : ''}" style="background:linear-gradient(120deg,${a},${b})" title="${THEME_NAMES[k] || k}${PLUS_THEMES[k] ? ' (Aurora+)' : ''}"><em>${THEME_NAMES[k] || k}</em>${PLUS_THEMES[k] ? `<s>${icon('aplus', 11)}</s>` : ''}</i>`).join('')}</div></div>
     <div class="scard"><h2>${icon('user', 15)} Skin auf der Startseite</h2>
       <p class="sub" style="margin-bottom:12px;font-size:13px">Offline-Accounts haben keinen eigenen Skin. Hier wählst du, welcher Skin auf der Startseite angezeigt wird.</p>
       <div class="row" style="flex-wrap:nowrap"><input type="text" id="skinname" placeholder="Minecraft-Name (leer = Account-Name)" value="${esc(lsGet('aurora-skin-name') || '')}" style="flex:1"><button class="btn" data-act="skin-name">Übernehmen</button></div>
@@ -2385,7 +2392,7 @@ const actions = {
   'cos-style': (el) => cosStyleSet(el.dataset.k, el.dataset.k === 'star' ? el.dataset.v === 'true' : el.dataset.v),
   'code-redeem': async () => { const v = $('#code-in')?.value.trim(); if (!v) return toast(Tx('Bitte einen Code eingeben.')); await guard(() => api('code:redeem', v)); const i = $('#code-in'); if (i) i.value = ''; },
   'custom-theme': () => { lsSet('aurora-custom-a1', $('#cc1').value); lsSet('aurora-custom-a2', $('#cc2').value); applyTheme('custom'); toast(Tx('Farben übernommen.'), 'ok'); },
-  'custom-theme-reset': () => { applyTheme('aurora'); toast(Tx('Zurückgesetzt.'), 'ok'); },
+  'custom-theme-reset': () => { applyTheme('auto'); toast(Tx('Zurückgesetzt.'), 'ok'); },
   'cal-open': (el) => window.AdventCalendar.click(el),
   'coins-claim': async (el) => { await guard(() => api('coins:claim', el.dataset.id)); },
   'cos-pick': async (el) => {
@@ -2916,6 +2923,7 @@ if (window.EventPacks) {
 }
 (async () => {
   applyTheme(curTheme());
+  try { COSM.eco = COSM.eco || (await api('coins:state')) || null; applyTheme(curTheme()); } catch {  }
   try { await reload(); } catch (e) { toast(e.message, 'err'); }
   await evRestore(); evLast = JSON.stringify(S.settings?.evPrefs || {}); evMirror(); setInterval(evMirror, 20000);
   try { S.appVersion = await api('app:version'); } catch {  }

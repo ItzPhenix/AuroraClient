@@ -1,6 +1,6 @@
 (() => {
   const KEY = 'aurora-liquid';
-  const SEL = '.btn, .card, .scard, .hcard, .subnav, .dialog, .pill, .rail .nav';
+  const SEL = '.btn, .card, .scard, .hcard, .home .hero, .subnav, .dialog, .pill, .rail .nav';
   const NS = 'http://www.w3.org/2000/svg';
   const made = new Map();
   let svg = null;
@@ -9,7 +9,7 @@
   let ro = null;
   const tracked = new Set();
 
-  const get = () => { try { return localStorage.getItem(KEY) === 'on'; } catch { return false; } };
+  const get = () => { try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; } };
 
   function host() {
     if (svg) return svg;
@@ -50,7 +50,7 @@
           } else if (qx > qy) nx = Math.sign(px);
           else ny = Math.sign(py);
           const t = 1 - inside / bez;
-          m = 1 - Math.sqrt(Math.max(0, 1 - t * t));
+          m = Math.pow(t, 1.6);
         }
         const i = (y * cw + x) * 4;
         d[i] = 128 - nx * m * 127;
@@ -67,8 +67,8 @@
     const key = `${w}x${h}r${r}`;
     if (made.has(key)) return made.get(key);
     const id = 'lg-' + made.size;
-    const bez = Math.max(4, Math.min(Math.max(r, 8) * 1.15, Math.min(w, h) * 0.42));
-    const scale = Math.max(8, Math.min(42, bez * 0.95));
+    const bez = Math.max(6, Math.min(Math.max(r, 10) * 1.7, Math.min(w, h) * 0.44, 64));
+    const scale = Math.max(14, Math.min(96, bez * 1.5));
     const f = document.createElementNS(NS, 'filter');
     f.setAttribute('id', id);
     f.setAttribute('x', '0');

@@ -405,9 +405,19 @@ function startDiscord() {
   Discord.setVoiceAuth(st.discordOverlay !== false && st.discordVoice ? discordVoiceAuth : null);
 }
 
+const coinsCacheFile = () => path.join(P.root, 'coins-cache.json');
+function cachedCoins(acc) {
+  try {
+    const c = JSON.parse(fs.readFileSync(coinsCacheFile(), 'utf8'));
+    if (!c?.m || String(c.name || '').toLowerCase() !== String(acc.name || '').toLowerCase() || Date.now() - (c.at || 0) > 30 * 86400000) return null;
+    const until = c.m.premium?.until || 0;
+    return { ...c.m, cached: true, premium: { ...(c.m.premium || {}), active: !!c.m.premium?.active && (!until || until > Date.now()) } };
+  } catch { return null; }
+}
 function startHub() {
   const cfg = S.get();
   const acc = cfg.accounts.find((a) => a.id === cfg.selectedAccount);
+  if (acc && Hub.account?.name !== acc.name) { Hub.coins = cachedCoins(acc); if (Hub.coins) emit('coins', Hub.coins); }
   if (!acc || cfg.settings.hub === false) return Hub.stop();
   Hub.hide = !!cfg.settings.hideActivity;
   Hub.start({ name: acc.name, type: acc.type, lang: Tx.lang }, async () => (await A.forLaunch(acc)).token);
@@ -416,7 +426,7 @@ Hub.on('state', (s) => emit('hub', s));
 Hub.on('toast', (t) => emit('hub-toast', t));
 Hub.on('popup', (t) => emit('hub-popup', t));
 Hub.on('calendar', (m) => emit('calendar', m));
-Hub.on('coins', (m) => { cosWriteOwned(m.owned, !!m.premium?.active); emit('coins', m); });
+Hub.on('coins', (m) => { cosWriteOwned(m.owned, !!m.premium?.active); emit('coins', m); try { if (Hub.account?.name) fs.writeFileSync(coinsCacheFile(), JSON.stringify({ name: Hub.account.name, at: Date.now(), m })); } catch {  } });
 handle('hub:state', () => Hub.snapshot());
 handle('hub:friend', (op, name) => { if (!['add', 'accept', 'decline', 'remove'].includes(op)) throw new Error(Tx('Ungültig')); Hub.friend(op, String(name || '').trim()); });
 handle('hub:worldAccess', (names) => Hub.setWorldAccess(names));
@@ -984,7 +994,7 @@ function createWindow() {
     title: 'Aurora Client',
     icon: path.join(__dirname, 'renderer', 'assets', 'logo-256.png'),
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#0a0c16', symbolColor: '#c9ccf0', height: 40 },
+    titleBarOverlay: { color: '#00000000', symbolColor: '#e6e8ff', height: 40 },
     show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
   });
