@@ -43,16 +43,21 @@
 <div class="wrap page-head"><h1>Store</h1><p class="lead">Kaufe Cosmetics mit deinen AuroraCoins. Du meldest dich mit einem Code aus dem Launcher an, ein Passwort brauchst du nicht.</p></div>
 <section><div class="wrap">
 <div class="card st-login" id="st-login">
-<h2>Anmelden</h2>
-<ol class="st-steps"><li>Öffne den Aurora Client und gehe zu Cosmetics.</li><li>Klicke auf „Website-Code“.</li><li>Gib den 6-stelligen Code hier ein. Er gilt 10 Minuten und nur einmal.</li></ol>
-<form id="st-form" autocomplete="off"><input id="st-code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="000 000" aria-label="Code" spellcheck="false"><button class="btn btn-primary" type="submit">Anmelden</button></form>
-<p class="st-err" id="st-err" role="alert" hidden></p>
+<div class="st-lt"><h2>Anmelden</h2>
+<ol class="st-steps"><li>Öffne den Aurora Client und gehe zu Cosmetics.</li><li>Klicke auf „Website-Code“.</li><li>Gib den 6-stelligen Code hier ein. Er gilt 10 Minuten und nur einmal.</li></ol></div>
+<div class="st-lf"><form id="st-form" autocomplete="off"><input id="st-code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="000 000" aria-label="Code" spellcheck="false"><button class="btn btn-primary" type="submit">Anmelden</button></form>
+<p class="st-err" id="st-err" role="alert" hidden></p></div>
 </div>
 <div id="st-shop" hidden>
 <div class="st-bar card"><div><strong id="st-name"></strong><span class="muted" id="st-plus"></span></div><div class="st-coins"><span id="st-coins"></span> AuroraCoins</div><button class="btn" id="st-out" type="button">Abmelden</button></div>
-<div class="st-tools"><div class="st-chips" id="st-cats" role="group" aria-label="Kategorie"></div><input id="st-q" type="search" placeholder="Suchen" aria-label="Suchen"><select id="st-r" aria-label="Seltenheit"></select><label class="st-chk"><input type="checkbox" id="st-free"> Nur nicht besessene</label></div>
+<div class="st-body">
+<nav class="st-side" id="st-cats" role="group" aria-label="Kategorie"></nav>
+<div class="st-main">
+<div class="st-tools"><input id="st-q" type="search" placeholder="Suchen" aria-label="Suchen"><select id="st-r" aria-label="Seltenheit"></select><label class="st-chk"><input type="checkbox" id="st-free"> Nur nicht besessene</label></div>
 <p class="st-msg" id="st-msg" role="status"></p>
 <div class="st-grid" id="st-grid"></div>
+</div>
+</div>
 <p class="muted st-note">Gekaufte Cosmetics erscheinen sofort im Launcher und im Spiel. Exklusive Items sind nicht kaufbar. Badges gibt es nur mit Aurora+.</p>
 </div>
 </div></section>

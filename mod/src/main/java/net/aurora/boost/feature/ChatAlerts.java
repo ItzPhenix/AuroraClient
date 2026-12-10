@@ -94,7 +94,7 @@ public final class ChatAlerts {
 		long now = System.currentTimeMillis();
 		if (c.mentionSound && now - lastSound > 1500) {
 			lastSound = now;
-			mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL.value(), 1.2F, 1.0F));
+			net.aurora.boost.compat.Compat.uiSound(SoundEvents.NOTE_BLOCK_BELL, 1.2F, 1.0F);
 		}
 		return Component.literal("▌ ").withStyle(s -> s.withColor(0xFACC15).withBold(true)).append(out);
 	}
@@ -119,12 +119,12 @@ public final class ChatAlerts {
 		int start = at, end = at + found.length();
 		boolean[] done = {false};
 		String name = found;
-		message.visit((FormattedText.StyledContentConsumer<Boolean>) (style, text) -> {
+		net.aurora.boost.compat.Compat.visitStyled(message, (style, text) -> {
 			int a = pos[0], b = a + text.length();
 			pos[0] = b;
 			if (b <= start || a >= end) {
 				out.append(Component.literal(text).setStyle(style));
-				return Optional.empty();
+				return;
 			}
 			if (a < start) out.append(Component.literal(text.substring(0, start - a)).setStyle(style));
 			if (!done[0]) {
@@ -136,8 +136,8 @@ public final class ChatAlerts {
 				out.append(deco);
 			}
 			if (b > end) out.append(Component.literal(text.substring(end - a)).setStyle(style));
-			return Optional.empty();
-		}, Style.EMPTY);
+			return;
+		});
 		return out;
 	}
 }

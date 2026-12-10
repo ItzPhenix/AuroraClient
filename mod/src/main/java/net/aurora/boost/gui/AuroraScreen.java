@@ -22,7 +22,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ParticleStatus;
@@ -518,6 +517,40 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		toggle("deathcoords", () -> c.deathCoordinates, v -> c.deathCoordinates = v);
 		toggle("timestamps", () -> c.chatTimestamps, v -> c.chatTimestamps = v);
 		toggle("screenshothint", () -> c.screenshotHint, v -> c.screenshotHint = v);
+		toggle("chattabs", () -> c.chatTabs, v -> {
+			c.chatTabs = v;
+			net.aurora.boost.gui.ChatTabBar.refresh(minecraft);
+		});
+		toggle("chatheads", () -> c.chatHeads, v -> c.chatHeads = v);
+		widgets.add(new UiLabel(() -> Tr.get("chattabs.hint"), Theme.TEXT_DIM, false));
+
+		header("discord");
+		toggle("discordoverlay", () -> c.discordOverlay, v -> c.discordOverlay = v);
+		widgets.add(new UiLabel(() -> Tr.get("discord.hint", AuroraBoost.discordKey.getTranslatedKeyMessage().getString()), Theme.TEXT_DIM, false));
+
+		header("nick");
+		toggle("nickhider", () -> c.nickHider, v -> c.nickHider = v);
+		screenButton("nick", () -> new NickScreen(this));
+		toggle("nickskin", () -> c.nickHideSkin, v -> c.nickHideSkin = v);
+
+		header("pvp");
+		toggle("hitcolor", () -> c.hitColorCustom, v -> c.hitColorCustom = v);
+		add(new UiCycle<>(Tr.get("opt.hitcolor.color"), HIT_COLORS, () -> c.hitColor, v -> c.hitColor = v, v -> Tr.get("hitcolor." + HIT_COLORS.indexOf(v))), "hitcolor.color");
+		slider("hitcolor.alpha", 10, 100, 5, () -> c.hitColorAlpha, v -> c.hitColorAlpha = v, suffix(" %"));
+		slider("hitparticles", 1, 5, 1, () -> c.hitParticles, v -> c.hitParticles = v, v -> v + "x");
+
+		header("localworld");
+		add(new UiCycle<>(Tr.get("opt.localtime"), LOCAL_TIMES, () -> c.localTime, v -> c.localTime = v, v -> Tr.get("localtime." + LOCAL_TIMES.indexOf(v))), "localtime");
+		add(new UiCycle<>(Tr.get("opt.localweather"), List.of("off", "clear", "rain", "thunder"), () -> c.localWeather, v -> c.localWeather = v, v -> Tr.get("localweather." + v)), "localweather");
+
+		header("hudtweaks");
+		toggle("scoreboard.show", () -> !c.scoreboardHide, v -> c.scoreboardHide = !v);
+		slider("scoreboard.scale", 50, 150, 5, () -> c.scoreboardScale, v -> c.scoreboardScale = v, suffix(" %"));
+		toggle("scoreboard.numbers", () -> !c.scoreboardHideNumbers, v -> c.scoreboardHideNumbers = !v);
+		toggle("bossbar.show", () -> !c.bossbarHide, v -> c.bossbarHide = !v);
+		slider("bossbar.scale", 50, 150, 5, () -> c.bossbarScale, v -> c.bossbarScale = v, suffix(" %"));
+		toggle("title.show", () -> !c.titleHide, v -> c.titleHide = !v);
+		slider("title.scale", 30, 150, 5, () -> c.titleScale, v -> c.titleScale = v, suffix(" %"));
 
 		toggle("mention", () -> c.mentionAlert, v -> c.mentionAlert = v);
 		toggle("mention.sound", () -> c.mentionSound, v -> c.mentionSound = v);
@@ -538,8 +571,15 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		toggle("tip.food", () -> c.tooltipFood, v -> c.tooltipFood = v);
 		toggle("tip.fuel", () -> c.tooltipFuel, v -> c.tooltipFuel = v);
 		toggle("tip.enchants", () -> c.tooltipEnchants, v -> c.tooltipEnchants = v);
+		toggle("tip.scroll", () -> c.scrollTooltips, v -> c.scrollTooltips = v);
 
 		toggle("replacevideo", () -> c.replaceVideoSettings, v -> c.replaceVideoSettings = v);
+		header("menus");
+		toggle("auroramenus", () -> c.auroraMenus, AuroraMenus::setEnabled);
+		toggle("auroraloading", () -> c.auroraLoading, v -> c.auroraLoading = v);
+		toggle("menumedia", () -> c.auroraMenuMedia, v -> c.auroraMenuMedia = v);
+		toggle("menuskin", () -> c.auroraMenuSkin, v -> c.auroraMenuSkin = v);
+		toggle("titleimage", () -> c.titleImage, v -> c.titleImage = v);
 		header("branding");
 		toggle("windowtitle", () -> c.windowTitleBranding, v -> {
 			c.windowTitleBranding = v;
@@ -547,6 +587,9 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		});
 		toggle("menulabel", () -> c.titleScreenLabel, v -> c.titleScreenLabel = v);
 	}
+
+	private static final List<Integer> HIT_COLORS = List.of(0xFF0000, 0x8B5CF6, 0x22D3EE, 0x22C55E, 0xFACC15, 0xF472B6, 0xFFFFFF);
+	private static final List<Integer> LOCAL_TIMES = List.of(-1, 0, 6000, 12000, 13000, 18000);
 
 	private static final int[] WP_DIST = {100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 7500, 10_000, 15_000, 20_000, 30_000, 50_000, 75_000, 100_000, 150_000, 200_000, 300_000, 500_000, 750_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 4_000_000, 5_000_000};
 
@@ -986,7 +1029,7 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		if (tab == Tab.ABOUT && query.isBlank()) {
 			int size = 64;
 			if (Theme.clean) Glass.logo(g, contentX + contentW / 2F - size / 2F, contentTop + 10, size);
-			else g.blit(RenderPipelines.GUI_TEXTURED, LOGO, px + pw / 2 - size / 2, contentTop + 4, 0, 0, size, size, 64, 64, 64, 64);
+			else g.blit(net.aurora.boost.compat.Compat.GUI_TEXTURED, LOGO, px + pw / 2 - size / 2, contentTop + 4, 0, 0, size, size, 64, 64, 64, 64);
 		}
 		String tooltip = null;
 		for (UiWidget w : widgets) {
@@ -1041,7 +1084,7 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		Draw.rounded(g, px, py, px + pw, py + ph, Theme.BG);
 		Draw.accentBar(g, px + 1, py, px + pw - 1, py + 2, 1F);
 
-		g.blit(RenderPipelines.GUI_TEXTURED, LOGO, px + 10, py + 8, 0, 0, 22, 22, 64, 64, 64, 64);
+		g.blit(net.aurora.boost.compat.Compat.GUI_TEXTURED, LOGO, px + 10, py + 8, 0, 0, 22, 22, 64, 64, 64, 64);
 		g.text(font, "Aurora Boost", px + 38, py + 10, 0xFFFFFFFF, true);
 		g.text(font, "v" + AuroraBoost.VERSION + (AuroraBoost.launchedByAurora() ? "  ·  Aurora Client" : ""), px + 38, py + 21, Theme.TEXT_DIM, false);
 		String fps = minecraft.getFps() + " FPS";
@@ -1114,7 +1157,7 @@ public final class AuroraScreen extends AuroraBaseScreen {
 
 		g.text(Fonts.title(), query.isBlank() ? tab.label() : Tr.get("search"), contentX + 2, py + 17, Theme.TEXT, false);
 		if (search != null) {
-			search.extractRenderState(g, mouseX, mouseY, a);
+			net.aurora.boost.compat.Compat.render(search, g, mouseX, mouseY, a);
 			Fonts.icon(g, Fonts.Icon.SEARCH.text, search.getX() - 2.5F, py + 20, Theme.TEXT_DIM);
 			String fps = minecraft.getFps() + " FPS";
 			int fw = font.width(fps) + 16, fx = search.getX() - 22 - fw;

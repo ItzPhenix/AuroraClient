@@ -6,7 +6,6 @@
 		"CameraMixin",
 		"KeyboardInputMixin",
 		"ClientInputAccessor",
-		"ContainerScreenAccessor",
 		"UserAccessor",
 		"ConnectScreenMixin",
 		"DisconnectedScreenAccessor",
@@ -31,7 +30,15 @@
 		"BlockOutlineMixin",
 		"HealthTagMixin",
 		"TabPingMixin",
-		"StatusTextMixin"
+		"StatusTextMixin",
+		"ScreenAccessor",
+		"OptionsPacksMixin",
+		"ChatFilterMixin",
+		"ChatComponentInvoker",
+		"StringDecomposerMixin",
+		"HitParticlesMixin",
+		"LevelWeatherMixin",
+		"TooltipPositionMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

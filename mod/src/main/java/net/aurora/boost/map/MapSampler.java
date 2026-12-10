@@ -2,7 +2,7 @@ package net.aurora.boost.map;
 
 import net.aurora.boost.AuroraBoost;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.aurora.boost.compat.AuroraTexture;
 import net.minecraft.resources.Identifier;
 
 public final class MapSampler {
@@ -10,8 +10,17 @@ public final class MapSampler {
 	public static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AuroraBoost.MOD_ID, "minimap");
 	private static final int UNKNOWN = 0xFF0E1020;
 
-	private static DynamicTexture texture;
+	private static AuroraTexture texture;
 	private static boolean ready;
+	private static double lastX = Double.NaN;
+	private static double lastZ;
+	private static double lastPhi;
+	private static double lastBpp;
+	private static int lastView;
+	private static boolean lastRound;
+	private static int lastVersion = -1;
+	private static long lastNanos;
+	private static final long MIN_GAP = 1_000_000_000L / 90;
 
 	private MapSampler() {
 	}
@@ -23,19 +32,38 @@ public final class MapSampler {
 	public static String debug() {
 		if (texture == null) return "keine Textur";
 		var px = texture.getPixels();
-		return "mitte=" + Integer.toHexString(px.getPixel(N / 2, N / 2)) + " registriert=" + (Minecraft.getInstance().getTextureManager().getTexture(TEXTURE) == texture);
+		return "mitte=" + Integer.toHexString(px.getPixel(N / 2, N / 2)) + " registriert=" + (texture != null && texture.live(TEXTURE));
 	}
 
 	public static void compose(Minecraft mc, double px, double pz, double phi, int viewPx, double blocksPerPx, boolean round, int res) {
-		res = Math.max(96, Math.min(640, res));
+		res = Math.max(96, Math.min(384, res));
+		boolean fresh = false;
 		if (res != N) {
 			N = res;
 			texture = null;
 		}
-		if (texture == null || mc.getTextureManager().getTexture(TEXTURE) != texture) {
-			texture = new DynamicTexture("aurora_minimap", N, N, true);
-			mc.getTextureManager().register(TEXTURE, texture);
+		if (texture == null || !texture.live(TEXTURE)) {
+			texture = new AuroraTexture("aurora_minimap", N, N);
+			texture.register(TEXTURE);
+			fresh = true;
 		}
+		long now = System.nanoTime();
+		int ver = MapStore.version();
+		if (!fresh && ready && viewPx == lastView && round == lastRound && blocksPerPx == lastBpp) {
+			double texel = blocksPerPx * viewPx / (double) N;
+			double moved = Math.max(Math.abs(px - lastX), Math.abs(pz - lastZ)) / texel;
+			double turned = Math.abs(Math.atan2(Math.sin(phi - lastPhi), Math.cos(phi - lastPhi))) * N / 2.0;
+			boolean changed = ver != lastVersion || moved > 0.3 || turned > 0.3;
+			if (!changed || now - lastNanos < MIN_GAP) return;
+		}
+		lastX = px;
+		lastZ = pz;
+		lastPhi = phi;
+		lastBpp = blocksPerPx;
+		lastView = viewPx;
+		lastRound = round;
+		lastVersion = ver;
+		lastNanos = now;
 		double cos = Math.cos(phi);
 		double sin = Math.sin(phi);
 		double half = N / 2.0;

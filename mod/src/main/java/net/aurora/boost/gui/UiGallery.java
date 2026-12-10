@@ -8,7 +8,6 @@ import net.aurora.boost.util.Draw;
 import net.aurora.boost.util.Theme;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -76,7 +75,7 @@ public final class UiGallery extends UiWidget {
 			if (tex != null) {
 				int size = net.aurora.boost.feature.CosmeticIcons.SIZE;
 				int iw = tall ? 20 : 36, ih = tall ? 32 : 36;
-				g.blit(RenderPipelines.GUI_TEXTURED, tex, cx + (TILE - iw) / 2, cy + (TILE - ih) / 2, 0, 0, iw, ih, tall ? 60 : size, tall ? 96 : size, tall ? 60 : size, tall ? 96 : size);
+				g.blit(net.aurora.boost.compat.Compat.GUI_TEXTURED, tex, cx + (TILE - iw) / 2, cy + (TILE - ih) / 2, 0, 0, iw, ih, tall ? 60 : size, tall ? 96 : size, tall ? 60 : size, tall ? 96 : size);
 			} else if (painter != null) {
 				painter.paint(g, font, id, cx, cy, TILE, time);
 			} else if (id.isEmpty()) {

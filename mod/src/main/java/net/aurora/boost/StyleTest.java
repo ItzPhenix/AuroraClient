@@ -23,6 +23,10 @@ final class StyleTest {
 	private static int wait;
 	private static int phase;
 	private static int worldTicks;
+	private static boolean menusTitleDone;
+	private static boolean menusGo;
+	private static int loadTicks;
+	private static int worldLoadTicks;
 
 	private StyleTest() {
 	}
@@ -772,12 +776,85 @@ final class StyleTest {
 
 	private static net.minecraft.core.BlockPos waterBase = net.minecraft.core.BlockPos.ZERO;
 	private static long fpsSum;
+	private static long fpsLastTick;
+	private static long fpsMaxGap;
 	private static int fpsN;
 
 	private static void sampleFps(Minecraft mc, int left) {
 		if (left < 120 && left % 10 == 0) {
 			fpsSum += mc.getFps();
 			fpsN++;
+		}
+	}
+
+	private static void fpsBench(Minecraft mc) {
+		AuroraConfig c = AuroraConfig.get();
+		java.util.function.Consumer<String[]> run = cmds -> {
+			var srv = mc.getSingleplayerServer();
+			if (srv == null) return;
+			String name = mc.player.getName().getString();
+			srv.execute(() -> {
+				var src = srv.createCommandSourceStack().withSuppressedOutput();
+				for (String cmd : cmds) srv.getCommands().performPrefixedCommand(src, "execute as " + name + " at @s run " + cmd);
+			});
+		};
+		add("y_fps_setup", Integer.getInteger("aurora.boost.styletest.fps.warm", 600), () -> {
+			c.backgroundFpsLimit = false;
+			mc.options.enableVsync().set(false);
+			mc.options.framerateLimit().set(260);
+			mc.options.renderDistance().set(Integer.getInteger("aurora.boost.styletest.fps.rd", 12));
+			mc.player.setYRot(-60F);
+			mc.player.setXRot(8F);
+			run.accept(new String[] {"gamemode creative @s", "time set 6000", "gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "weather clear", "tp @s ~ ~25 ~"});
+			mc.player.getAbilities().flying = true;
+		});
+		String[] modes = System.getProperty("aurora.boost.styletest.fps").split(",");
+		for (String m : modes) {
+			add("y_fps_" + m, 160, () -> {
+				fpsMode(mc, c, m);
+				fpsSum = 0;
+				fpsN = 0;
+				fpsMaxGap = 0;
+			});
+			add("y_fps_" + m + "_done", 1, () -> AuroraBoost.LOGGER.info("STYLETEST FPS {}: {} (groesste Luecke {} ms)", m, fpsN == 0 ? 0 : fpsSum / fpsN, fpsMaxGap / 1_000_000));
+		}
+	}
+
+	private static boolean hudHidden;
+	private static java.util.Map<String, Boolean> hudOrig;
+
+	private static void fpsMode(Minecraft mc, AuroraConfig c, String m) {
+		m = m.replace("+turn", "").replace("+drag", "");
+		if (m.equals("mapfar")) {
+			net.aurora.boost.map.WorldMapScreen.debugZoom(0.125);
+			m = "map";
+		} else if (m.equals("map")) net.aurora.boost.map.WorldMapScreen.debugZoom(1.0);
+		if (m.equals("map")) {
+			if (!(Compat.screen(mc) instanceof net.aurora.boost.map.WorldMapScreen)) Compat.setScreen(mc, new net.aurora.boost.map.WorldMapScreen(null));
+		} else if (Compat.screen(mc) instanceof net.aurora.boost.map.WorldMapScreen) Compat.setScreen(mc, null);
+		if (hudHidden) {
+			Compat.hideHud(mc);
+			hudHidden = false;
+		}
+		c.hudEnabled = true;
+		if (hudOrig == null) {
+			hudOrig = new java.util.HashMap<>();
+			for (var e : net.aurora.boost.hud.HudManager.ELEMENTS) hudOrig.put(e.id, e.config().enabled);
+		}
+		for (var e : net.aurora.boost.hud.HudManager.ELEMENTS) e.config().enabled = hudOrig.get(e.id);
+		if (m.equals("none") || m.startsWith("solo:")) for (var e : net.aurora.boost.hud.HudManager.ELEMENTS) e.config().enabled = m.equals("solo:" + e.id);
+		if (m.startsWith("no:")) for (var e : net.aurora.boost.hud.HudManager.ELEMENTS) if (m.equals("no:" + e.id)) e.config().enabled = false;
+		if (m.equals("list")) AuroraBoost.LOGGER.info("STYLETEST FPS an: {}", net.aurora.boost.hud.HudManager.ELEMENTS.stream().filter(e -> e.config().enabled).map(e -> e.id).toList());
+		mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
+		switch (m) {
+			case "hudoff" -> c.hudEnabled = false;
+			case "nogui" -> {
+				c.hudEnabled = false;
+				Compat.hideHud(mc);
+				hudHidden = true;
+			}
+			default -> {
+			}
 		}
 	}
 
@@ -1073,8 +1150,176 @@ final class StyleTest {
 		add("n_end", 2, () -> AuroraBoost.LOGGER.info("STYLETEST gleitet: {}", mc.player.isFallFlying()));
 	}
 
+	private static void menusTitle(Minecraft mc) {
+		add("m_title", 40, () -> AuroraBoost.LOGGER.info("STYLETEST Titel {}", Compat.screen(mc) == null ? "-" : Compat.screen(mc).getClass().getSimpleName()));
+		add("m_options", 15, () -> Compat.setScreen(mc, Compat.optionsScreen(mc, new TitleScreen())));
+		add("m_worlds", 20, () -> Compat.setScreen(mc, new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(new TitleScreen())));
+		add("m_servers", 20, () -> Compat.setScreen(mc, new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(new TitleScreen())));
+		add("m_title2", 25, () -> Compat.setScreen(mc, new TitleScreen()));
+		add("m_reload", 5, () -> mc.reloadResourcePacks());
+		add("m_after_reload", 60, () -> {});
+		add("m_go", 2, () -> menusGo = true);
+	}
+
+	private static void scenery(Minecraft mc) {
+		var srv = mc.getSingleplayerServer();
+		java.util.function.Consumer<String> cmd = c -> srv.execute(() -> srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withEntity(srv.getPlayerList().getPlayers().get(0)).withSuppressedOutput(), c));
+		Compat.hideHud(mc);
+		mc.options.renderDistance().set(24);
+		cmd.accept("gamerule advance_time false");
+		cmd.accept("weather clear 100000");
+		String[] biomes = System.getProperty("aurora.boost.styletest.biomes", "cherry_grove,jagged_peaks,meadow,frozen_peaks,flower_forest").split(",");
+		int[] times = {Integer.getInteger("aurora.boost.styletest.t1", 1000), Integer.getInteger("aurora.boost.styletest.t2", 12700)};
+		for (String b : biomes) {
+			add("x_find_" + b, 2, () -> {
+				var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.Identifier.withDefaultNamespace(b));
+				srv.execute(() -> {
+					var level = srv.overworld();
+					var found = level.findClosestBiome3d(h -> h.is(key), mc.player.blockPosition(), 6400, 32, 64);
+					if (found == null) {
+						AuroraBoost.LOGGER.info("STYLETEST Biom {} nicht gefunden", b);
+						return;
+					}
+					var pos = found.getFirst();
+					level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+					int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ());
+					AuroraBoost.LOGGER.info("STYLETEST Biom {} bei {} {} {}", b, pos.getX(), y, pos.getZ());
+					var pl = srv.getPlayerList().getPlayers().get(0);
+					pl.getAbilities().flying = true;
+					pl.onUpdateAbilities();
+					srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack(), "tp " + pl.getScoreboardName() + " " + pos.getX() + " " + (y + 14) + " " + pos.getZ() + " 0 12");
+					AuroraBoost.LOGGER.info("STYLETEST nach tp: {}", pl.position());
+				});
+				mc.player.getAbilities().flying = true;
+			});
+			add("x_wait_" + b, 420, () -> {});
+			for (int t : times) for (int yaw : new int[] {0, 120, 240}) {
+				add("scenery_" + b + "_" + t + "_" + yaw, 80, () -> {
+					cmd.accept("time set " + t);
+					srv.execute(() -> {
+						var pl = srv.getPlayerList().getPlayers().get(0);
+						srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack(), "tp " + pl.getScoreboardName() + " " + pl.getX() + " " + pl.getY() + " " + pl.getZ() + " " + yaw + " 12");
+					});
+				});
+			}
+		}
+	}
+
+	private static void menusWorld(Minecraft mc) {
+		add("m_hud", 20, () -> {
+			Compat.setScreen(mc, null);
+			var before = mc.getProfileKeyPairManager();
+			Compat.rebindSession(mc);
+			AuroraBoost.LOGGER.info("STYLETEST Sitzung neu gebunden: {} -> {}", before.getClass().getSimpleName(), mc.getProfileKeyPairManager() != before);
+		});
+		add("m_pause", 25, () -> mc.pauseGame(false));
+		add("m_pause_options", 15, () -> Compat.setScreen(mc, Compat.optionsScreen(mc, Compat.screen(mc))));
+		add("m_pause2", 15, () -> mc.pauseGame(false));
+		java.util.function.Consumer<String> cmd = c -> {
+			var srv = mc.getSingleplayerServer();
+			srv.execute(() -> srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withEntity(srv.getPlayerList().getPlayers().get(0)).withSuppressedOutput(), c));
+		};
+		add("m_chat", 20, () -> {
+			mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Willkommen auf dem Server!"));
+			mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("<Tester> hallo zusammen"));
+			mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Party > Steve: kommt ihr?"));
+			mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Steve flüstert dir zu: geheim"));
+			mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("<Tester> noch eine Nachricht"));
+			Compat.setScreen(mc, new net.minecraft.client.gui.screens.ChatScreen("", false));
+		});
+		add("m_chat_players", 10, () -> {
+			net.aurora.boost.feature.ChatTabs.tab = net.aurora.boost.feature.ChatTabs.Tab.PLAYERS;
+			net.aurora.boost.gui.ChatTabBar.refresh(mc);
+		});
+		add("m_chat_private", 10, () -> {
+			net.aurora.boost.feature.ChatTabs.tab = net.aurora.boost.feature.ChatTabs.Tab.PRIVATE;
+			net.aurora.boost.gui.ChatTabBar.refresh(mc);
+		});
+		add("m_nick", 20, () -> {
+			net.aurora.boost.feature.ChatTabs.tab = net.aurora.boost.feature.ChatTabs.Tab.ALL;
+			AuroraConfig.get().nickHider = true;
+			AuroraConfig.get().nickName = "Geheim";
+			net.aurora.boost.gui.ChatTabBar.refresh(mc);
+		});
+		add("m_scoreboard", 30, () -> {
+			Compat.setScreen(mc, null);
+			AuroraConfig.get().nickHider = false;
+			cmd.accept("scoreboard objectives add aurora dummy \"Aurora Test\"");
+			cmd.accept("scoreboard objectives setdisplay sidebar aurora");
+			cmd.accept("scoreboard players set Tester aurora 42");
+			cmd.accept("scoreboard players set Kills aurora 7");
+			for (var e : net.aurora.boost.hud.HudManager.ELEMENTS) if (e.id.equals("sprint") || e.id.equals("packs")) e.config().enabled = true;
+		});
+		add("m_scoreboard_small", 20, () -> {
+			AuroraConfig.get().scoreboardScale = 70;
+			AuroraConfig.get().scoreboardHideNumbers = true;
+		});
+		add("m_localtime", 40, () -> {
+			AuroraConfig.get().localTime = 18000;
+			AuroraConfig.get().localWeather = "rain";
+		});
+		add("m_localtime_off", 30, () -> {
+			AuroraConfig.get().localTime = -1;
+			AuroraConfig.get().localWeather = "off";
+		});
+		add("m_menus_off", 40, () -> {
+			net.aurora.boost.gui.AuroraMenus.setEnabled(false);
+			Compat.setScreen(mc, null);
+		});
+		add("m_pause_vanilla", 20, () -> mc.pauseGame(false));
+		add("m_menus_on", 40, () -> {
+			net.aurora.boost.gui.AuroraMenus.setEnabled(true);
+			Compat.setScreen(mc, null);
+		});
+		add("m_end", 20, () -> mc.pauseGame(false));
+	}
+
+	private static long hitchLast;
+	private static long hitchMax;
+	private static int hitchTicks;
+
+	private static void hitch(Minecraft mc) {
+		if (hitchTicks > 100 || !(Compat.screen(mc) instanceof TitleScreen)) return;
+		long now = System.nanoTime();
+		if (hitchLast != 0) hitchMax = Math.max(hitchMax, now - hitchLast);
+		hitchLast = now;
+		if (++hitchTicks == 100) AuroraBoost.LOGGER.info("STYLETEST HITCH groesste Tick-Luecke im Hauptmenue: {} ms", hitchMax / 1_000_000);
+	}
+
 	private static void tick(Minecraft mc) {
+		hitch(mc);
+		if (System.getProperty("aurora.boost.styletest.boot") != null) {
+			if (Compat.screen(mc) instanceof TitleScreen && Compat.overlay(mc) == null && phase == 0) {
+				phase = 9;
+				AuroraBoost.LOGGER.info("STYLETEST BOOT {}", java.lang.management.ManagementFactory.getRuntimeMXBean().getUptime());
+				mc.stop();
+			}
+			return;
+		}
 		measure(mc);
+		if (System.getProperty("aurora.boost.styletest.menus") != null) {
+			if (Compat.overlay(mc) instanceof net.minecraft.client.gui.screens.LoadingOverlay) {
+				if (++loadTicks == 12) Screenshot.grab(mc.gameDirectory, "style_m_loading.png", Compat.mainTarget(mc), 1, x -> AuroraBoost.LOGGER.info("STYLETEST screenshot loading"));
+			}
+			if (Compat.screen(mc) instanceof net.minecraft.client.gui.screens.LevelLoadingScreen && ++worldLoadTicks == 4) Screenshot.grab(mc.gameDirectory, "style_m_worldload.png", Compat.mainTarget(mc), 1, x -> AuroraBoost.LOGGER.info("STYLETEST screenshot worldload"));
+			if (menusGo) {
+				menusGo = false;
+				STEPS.clear();
+				pos = -1;
+				wait = 0;
+				net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.testWorld(mc, () -> Compat.setScreen(mc, new TitleScreen()));
+				phase = 1;
+				return;
+			}
+			if (phase == 0 && !menusTitleDone && Compat.screen(mc) instanceof TitleScreen && ++worldTicks >= 60) {
+				menusTitleDone = true;
+				worldTicks = 0;
+				menusTitle(mc);
+				phase = 2;
+				return;
+			}
+			if (phase == 0 && !menusTitleDone) return;
+		}
 		if (phase == 0) {
 			if (!(Compat.screen(mc) instanceof TitleScreen)) return;
 			if (++worldTicks < 60) return;
@@ -1082,6 +1327,11 @@ final class StyleTest {
 			if ("-".equals(System.getProperty("aurora.boost.styletest"))) {
 				plan(mc);
 				phase = 2;
+				return;
+			}
+			if (System.getProperty("aurora.boost.styletest.scenery") != null) {
+				net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, () -> Compat.setScreen(mc, new TitleScreen()));
+				phase = 1;
 				return;
 			}
 			if ("+".equals(System.getProperty("aurora.boost.styletest"))) {
@@ -1095,13 +1345,19 @@ final class StyleTest {
 		}
 		if (phase == 1) {
 			if (Compat.screen(mc) instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen cws) {
+				String seed = System.getProperty("aurora.boost.styletest.scenery");
+				if (seed != null) {
+					cws.getUiState().setSeed(seed);
+					cws.getUiState().setName("Aurora Scenery " + seed);
+					cws.getUiState().setGameMode(net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.SelectedGameMode.CREATIVE);
+				}
 				((net.aurora.boost.mixin.CreateWorldScreenInvoker) cws).aurora$onCreate();
 				return;
 			}
 			if (Compat.screen(mc) instanceof ConfirmScreen cs) {
 				for (var ch : cs.children()) {
 					if (ch instanceof net.minecraft.client.gui.components.Button b && b.active) {
-						b.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+						b.onPress(net.aurora.boost.compat.Compat.enterKey());
 						return;
 					}
 				}
@@ -1130,7 +1386,10 @@ final class StyleTest {
 				nextName = next;
 				return;
 			}
-			if (System.getProperty("aurora.boost.styletest.hotload") != null) hotload(mc);
+			if (System.getProperty("aurora.boost.styletest.fps") != null) fpsBench(mc);
+			else if (System.getProperty("aurora.boost.styletest.scenery") != null) scenery(mc);
+			else if (System.getProperty("aurora.boost.styletest.menus") != null) menusWorld(mc);
+			else if (System.getProperty("aurora.boost.styletest.hotload") != null) hotload(mc);
 			else if (System.getProperty("aurora.boost.styletest.v132") != null) v132(mc);
 			else if (System.getProperty("aurora.boost.styletest.drop2") != null) drop2(mc);
 			else if (System.getProperty("aurora.boost.styletest.storeicons") != null) storeIcons(mc);
@@ -1152,7 +1411,15 @@ final class StyleTest {
 			return;
 		}
 		if (System.getProperty("aurora.boost.styletest.site") != null) parkMouse(mc);
-		if (pos >= 0 && pos < STEPS.size() && STEPS.get(pos).shot.startsWith("y_fps_")) sampleFps(mc, wait);
+		if (pos < 0 || pos >= STEPS.size() || !STEPS.get(pos).shot.startsWith("y_fps_")) fpsLastTick = 0;
+		if (pos >= 0 && pos < STEPS.size() && STEPS.get(pos).shot.startsWith("y_fps_")) {
+			sampleFps(mc, wait);
+			if (STEPS.get(pos).shot.endsWith("+turn") && mc.player != null) mc.player.setYRot(mc.player.getYRot() + 4F);
+			if (STEPS.get(pos).shot.endsWith("+drag") && Compat.screen(mc) instanceof net.aurora.boost.map.WorldMapScreen w) w.debugPan(90);
+			long tn = System.nanoTime();
+			if (wait < 120 && fpsLastTick != 0) fpsMaxGap = Math.max(fpsMaxGap, tn - fpsLastTick);
+			fpsLastTick = tn;
+		}
 		if (--wait > 0) return;
 		if (pos >= 0 && pos < STEPS.size()) {
 			String n = STEPS.get(pos).shot;

@@ -5,11 +5,11 @@ const os = require('os');
 const P = require('./paths');
 const Mod = require('./modrinth');
 
-const BALANCED = ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix', 'dynamic-fps'];
+const BALANCED = ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix', 'dynamic-fps', 'moreculling', 'badoptimizations', 'krypton', 'scalablelux', 'fastquit', 'debugify'];
 const MODS = {
   none: [],
   balanced: BALANCED,
-  max: [...BALANCED, 'krypton', 'sodium-extra', 'reeses-sodium-options', 'noisium', 'badoptimizations', 'c2me-fabric', 'scalablelux', 'moreculling', 'vmp-fabric', 'clumps'],
+  max: [...BALANCED, 'sodium-extra', 'reeses-sodium-options', 'noisium', 'c2me-fabric', 'vmp-fabric', 'clumps', 'ksyxis', 'alternate-current'],
 };
 
 const OPTIONS = {

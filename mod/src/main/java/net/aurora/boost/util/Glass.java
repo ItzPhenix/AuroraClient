@@ -9,8 +9,7 @@ import java.util.Map;
 import net.aurora.boost.AuroraBoost;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.aurora.boost.compat.AuroraTexture;
 import net.minecraft.resources.Identifier;
 
 public final class Glass {
@@ -23,12 +22,12 @@ public final class Glass {
 
 	private static final class Tex {
 		final Identifier id;
-		final DynamicTexture texture;
+		final AuroraTexture texture;
 		final int w;
 		final int h;
 		long used;
 
-		Tex(Identifier id, DynamicTexture texture, int w, int h) {
+		Tex(Identifier id, AuroraTexture texture, int w, int h) {
 			this.id = id;
 			this.texture = texture;
 			this.w = w;
@@ -276,21 +275,21 @@ public final class Glass {
 	}
 
 	private static void blit(GuiGraphicsExtractor g, Tex t, int x, int y, int w, int h, int u, int v, int uw, int vh, int color) {
-		g.blit(RenderPipelines.GUI_TEXTURED, t.id, x, y, u, v, w, h, uw, vh, t.w, t.h, color);
+		g.blit(net.aurora.boost.compat.Compat.GUI_TEXTURED, t.id, x, y, u, v, w, h, uw, vh, t.w, t.h, color);
 	}
 
 	private static Tex texture(Key key, int w, int h, Painter p) {
 		Minecraft mc = Minecraft.getInstance();
 		Tex t = CACHE.get(key);
 		long now = System.currentTimeMillis();
-		if (t == null || mc.getTextureManager().getTexture(t.id) != t.texture) {
+		if (t == null || !t.texture.live(t.id)) {
 			if (CACHE.size() >= MAX_TEXTURES) evict(mc, now);
-			DynamicTexture tex = new DynamicTexture("aurora_glass", w, h, true);
+			AuroraTexture tex = new AuroraTexture("aurora_glass", w, h);
 			NativeImage img = tex.getPixels();
 			for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) img.setPixel(x, y, p.at(x + 0.5, y + 0.5));
 			tex.upload();
 			t = new Tex(Identifier.fromNamespaceAndPath(AuroraBoost.MOD_ID, "glass/" + nextId++), tex, w, h);
-			mc.getTextureManager().register(t.id, tex);
+			tex.register(t.id);
 			CACHE.put(key, t);
 		}
 		t.used = now;
@@ -301,7 +300,7 @@ public final class Glass {
 		for (Iterator<Tex> it = CACHE.values().iterator(); it.hasNext();) {
 			Tex t = it.next();
 			if (now - t.used < 5000) continue;
-			mc.getTextureManager().release(t.id);
+			AuroraTexture.release(t.id);
 			it.remove();
 		}
 	}

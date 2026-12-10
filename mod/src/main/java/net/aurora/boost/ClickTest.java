@@ -149,8 +149,8 @@ public final class ClickTest {
 		s.addProperty("player", mc.player != null);
 		s.addProperty("focused", win.isFocused());
 		s.addProperty("mouseGrabbed", mc.mouseHandler.isMouseGrabbed());
-		s.addProperty("mouseX", mc.mouseHandler.xpos());
-		s.addProperty("mouseY", mc.mouseHandler.ypos());
+		s.addProperty("mouseX", net.aurora.boost.compat.Compat.mouseX(mc));
+		s.addProperty("mouseY", net.aurora.boost.compat.Compat.mouseY(mc));
 		JsonObject w = new JsonObject();
 		w.addProperty("w", win.getScreenWidth());
 		w.addProperty("h", win.getScreenHeight());
@@ -172,7 +172,7 @@ public final class ClickTest {
 		if (screen != null && !(screen instanceof AuroraScreen) && !(screen instanceof HudEditScreen)) {
 			JsonArray bs = new JsonArray();
 			for (var c : screen.children()) {
-				if (c instanceof net.minecraft.client.gui.components.AbstractButton aw && aw.visible) {
+				if (c instanceof net.minecraft.client.gui.components.AbstractButton aw && net.aurora.boost.compat.Compat.visible(aw)) {
 					JsonObject b = new JsonObject();
 					b.addProperty("text", aw.getMessage().getString());
 					b.add("rect", rect(aw.getX(), aw.getY(), aw.getWidth(), aw.getHeight()));

@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-public abstract class AuroraBaseScreen extends Screen {
+public abstract class AuroraBaseScreen extends net.aurora.boost.compat.CompatScreen {
 	protected AuroraBaseScreen(Component title) {
 		super(Minecraft.getInstance(), Fonts.ui(), title);
 	}

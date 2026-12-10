@@ -202,6 +202,7 @@ async function go(view, fresh = false) {
   if (view === 'servers') window.ServerBrowser.after();
   if (view === 'optimize') afterOptimize();
   if (view === 'console') { const c = $('#con'); if (c) c.scrollTop = c.scrollHeight; }
+  $('#hbg')?.classList.toggle('show', view === 'home');
   updatePlay();
   window.EventPacks?.afterRender(view);
 }
@@ -306,9 +307,19 @@ function fmtTime(ms) {
 }
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch {  } };
+async function dcOverlayStatus() {
+  const el = $('#dc-ov-status');
+  if (!el) return;
+  try {
+    const s = await api('discord:overlay-status');
+    el.textContent = !s.discordRunning ? Tx('Discord läuft nicht.') : !s.linked ? (s.hasSecret ? Tx('Noch nicht verbunden.') : Tx('Client-Secret eintragen und verbinden.')) : s.connected ? (s.channel ? Tx`Verbunden · ${s.channel} (${s.members})` : Tx('Verbunden · in keinem Sprachkanal')) : Tx('Verknüpft, warte auf Discord …');
+  } catch { el.textContent = Tx('Status nicht verfügbar.'); }
+}
 function greet() { const h = new Date().getHours(); return h < 5 ? Tx('Nachtschicht') : h < 11 ? Tx('Guten Morgen') : h < 18 ? Tx('Hallo') : Tx('Guten Abend'); }
 const fmtBytes = (n) => (n > 2 ** 30 ? (n / 2 ** 30).toFixed(1) + ' GB' : Math.max(1, Math.round(n / 2 ** 20)) + ' MB').replace('.', Tx.lang === 'en' ? '.' : ',');
 
+const HOME_LAYOUTS = { hero: Tx('Bühne'), bento: Tx('Kacheln'), minimal: Tx('Minimal') };
+const homeLayout = () => (HOME_LAYOUTS[S.settings.homeLayout] ? S.settings.homeLayout : 'hero');
 async function vHome() {
   const p = cur();
   if (!p) return Tx`<div class="empty">${icon('layers', 44)}<h1>Willkommen bei Aurora</h1><p>Erstelle dein erstes Profil, um loszulegen.</p><br><button class="btn pri" data-act="new-profile">${icon('plus')} Profil erstellen</button></div>`;
@@ -317,39 +328,62 @@ async function vHome() {
   const a = account();
   setTimeout(homeAsync, 30);
   const smp = S.servers.find((x) => x.pinned);
-  return Tx`
-  <div id="updatebox">${updateBanner()}</div>
-  <div class="hero" style="--c:${p.color}">
-    <div>
-      <div class="eyebrow">${greet()}, ${esc(a?.name || Tx('Spieler'))}</div>
-      <h1 class="row" style="flex-wrap:nowrap;gap:14px"><span class="ptile" style="width:52px;height:52px;border-radius:15px;font-size:22px">${profGlyph(p, 26)}</span>${esc(p.name)}</h1>
-      <div class="row" style="margin-bottom:24px"><span class="pill acc">${esc(pLabel(p))}</span><span class="pill">zuletzt ${ago(p.lastPlayed)}</span><button class="pill pill-btn" data-act="nav" data-id="stats">${icon('bolt', 12)} Statistik</button></div>
-      <div class="row"><button id="playbtn" data-act="play"></button>${smp ? `<button class="btn" data-act="join" data-addr="${esc(smp.address)}">${icon('server', 17)} ${esc(smp.name)}</button>` : ''}${profileSelect()}<button class="btn ghost" data-act="edit-profile" data-id="${p.id}">${icon('edit')} Bearbeiten</button></div>
-      <div class="lfx" id="lfx"><div class="lfx-in">
+  const L = homeLayout();
+  const who = esc(a?.name || Tx('Spieler'));
+  const lfx = Tx`<div class="lfx" id="lfx"><div class="lfx-in">
         <div class="lfx-top"><div class="lfx-pct" id="lfx-pct">0<small>%</small></div><div class="lfx-stage"><b id="lfx-stage">Bereite vor</b><span id="lfx-sub"></span></div><div class="lfx-live" id="lfx-live"><i></i><span id="lfx-time">Minecraft läuft</span></div></div>
         <div class="lfx-bar"><i id="lfx-fill"></i></div>
         <div class="lfx-steps" id="lfx-steps">${LFX_STEPS.map((t, i) => `<div class="lfx-step" data-i="${i}"><i></i><span>${t}</span></div>`).join('')}</div>
-      </div></div>
-    </div>
-    <div class="skinstage"><canvas id="skincv" width="440" height="640"></canvas></div>
+      </div></div>`;
+  const play = `<button id="playbtn" data-act="play"></button>`;
+  const join = smp ? `<button class="btn" data-act="join" data-addr="${esc(smp.address)}">${icon('server', 17)} ${esc(smp.name)}</button>` : '';
+  const edit = Tx`<button class="btn ghost" data-act="edit-profile" data-id="${p.id}">${icon('edit')} Bearbeiten</button>`;
+  const pills = Tx`<div class="row hpills"><span class="pill acc">${esc(pLabel(p))}</span><span class="pill">zuletzt ${ago(p.lastPlayed)}</span><button class="pill pill-btn" data-act="nav" data-id="stats">${icon('bolt', 12)} Statistik</button></div>`;
+  const title = `<h1 class="row hname"><span class="ptile">${profGlyph(p, 22)}</span>${esc(p.name)}</h1>`;
+  const stats = Tx`<div class="hst"><b>${fmtTime(p.playtime)}</b><span>Spielzeit</span></div><div class="hst"><b>${gb(p.ram)}</b><span>Arbeitsspeicher</span></div><div class="hst"><b>${mods}</b><span>Aktive Mods</span></div>`;
+  const servers = Tx`<div class="hcard hsrv"><h2>${icon('server', 15)} Server<span class="hc-act"><button class="btn sm ghost" data-act="server-packs" title="Server-Pakete">${icon('star', 14)}</button><button class="btn sm ghost" data-act="add-server" title="Hinzufügen">${icon('plus', 14)}</button></span></h2>
+      <div id="servers">${S.servers.map((s) => `<div class="srv" id="srv-${s.id}"><div class="ico">${icon('server', 20)}</div><div class="info"><b>${esc(s.name)}</b><span><i class="dot"></i>${esc(s.address)}</span></div></div>`).join('') || Tx('<p class="sub">Noch keine Server drin. Füg einfach deinen Lieblingsserver hinzu.</p>')}</div></div>`;
+  const shots = Tx`<div class="hcard"><h2>${icon('image', 15)} Letzte Screenshots<span class="hc-act"><button class="btn sm ghost" data-act="nav" data-id="gallery">${Tx('Alle')}</button></span></h2><div id="homeshots" class="sub">Lade …</div></div>`;
+  const news = Tx`<section class="hnews"><h2>${icon('star', 15)} Neuigkeiten von Mojang</h2><div class="grid gp" id="news"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></section>`;
+  const skin = '<canvas id="home3d" width="520" height="700"></canvas>';
+  if (L === 'bento') return Tx`<div id="updatebox">${updateBanner()}</div>
+  <div class="home hb" style="--c:${p.color}">
+    <div class="hcard hb-skin">${skin}<div class="hb-who"><span class="eyebrow">${greet()}</span><b>${who}</b></div></div>
+    <div class="hero hb-play"><div><span class="eyebrow">${Tx('Profil')}</span>${title}${pills}<div class="row hrow">${play}${profileSelect()}</div><div class="row hrow2">${join}${edit}</div>${lfx}</div></div>
+    <div class="hcard hb-stats">${stats}</div>
+    <div class="hb-srv">${servers}</div>
+    <div class="hb-shots">${shots}</div>
   </div>
-  <div class="hstatrow">
-    <div class="hstat"><b>${fmtTime(p.playtime)}</b><span>Spielzeit</span></div>
-    <div class="hstat"><b>${gb(p.ram)}</b><span>Arbeitsspeicher</span></div>
-    <div class="hstat"><b>${mods}</b><span>Aktive Mods</span></div>
+  ${news}`;
+  if (L === 'minimal') return Tx`<div id="updatebox">${updateBanner()}</div>
+  <div class="home hm" style="--c:${p.color}">
+    <div class="hm-stage">${skin}<div class="hm-who"><span class="eyebrow">${greet()}</span><b>${who}</b></div></div>
+    <div class="hero hm-dock"><div class="hm-info">${title}${pills}</div><div class="row hm-btns">${profileSelect()}${edit}${play}</div><div class="hm-lfx">${lfx}</div></div>
+  </div>`;
+  return Tx`<div id="updatebox">${updateBanner()}</div>
+  <div class="home hh" style="--c:${p.color}">
+    <div class="hh-stage">${skin}<div class="hh-who"><span class="eyebrow">${greet()}</span><b>${who}</b></div></div>
+    <div class="hero hh-play"><div><span class="eyebrow">${Tx('Profil')}</span>${title}${pills}<div class="row hrow">${play}${profileSelect()}</div><div class="row hrow2">${join}${edit}</div>${lfx}</div><div class="hh-stats">${stats}</div></div>
   </div>
-  <section><div class="grid g3">
-    <div class="card lift tile" data-act="nav" data-id="optimize"><div class="ti">${icon('bolt', 22)}</div><b>FPS-Boost</b><span class="sub">Mods, Einstellungen & JVM in einem Klick optimieren.</span></div>
-    <div class="card lift tile" data-act="nav" data-id="mods"><div class="ti">${icon('puzzle', 22)}</div><b>Mods & Modpacks</b><span class="sub">Tausende Mods, Packs und Shader aus Modrinth.</span></div>
-    <div class="card lift tile" data-act="nav" data-id="worlds"><div class="ti">${icon('globe', 22)}</div><b>Welten & Backups</b><span class="sub">Sichere deine Welten mit einem Klick.</span></div>
-  </div></section>
-  <section style="display:grid;grid-template-columns:1.3fr 1fr;gap:16px">
-    <div class="card"><h2>${icon('server', 15)} Server <span style="margin-left:auto;display:flex;gap:6px"><button class="btn sm ghost" data-act="server-packs">${icon('star', 14)} Server-Pakete</button><button class="btn sm ghost" data-act="add-server">${icon('plus', 14)} Hinzufügen</button></span></h2>
-      <div id="servers">${S.servers.map((s) => `<div class="srv" id="srv-${s.id}"><div class="ico">${icon('server', 20)}</div><div class="info"><b>${esc(s.name)}</b><span><i class="dot"></i>${esc(s.address)}</span></div></div>`).join('') || Tx('<p class="sub">Noch keine Server drin. Füg einfach deinen Lieblingsserver hinzu.</p>')}</div>
-    </div>
-    <div class="card"><h2>${icon('image', 15)} Letzte Screenshots</h2><div id="homeshots" class="sub">Lade …</div></div>
-  </section>
-  <section><h2>${icon('star', 15)} Neuigkeiten von Mojang</h2><div class="grid gp" id="news"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></section>`;
+  <div class="hh-cards">${servers}${shots}</div>
+  ${news}`;
+}
+
+let homePv = null;
+async function homeModel() {
+  const cv = $('#home3d');
+  if (!cv || !window.Model3D) return;
+  const pv = Model3D.player(cv, { zoom: homeLayout() === 'minimal' ? 1.05 : 1 });
+  homePv = pv;
+  pv.st.yaw = -24;
+  let cosm = {};
+  try { cosm = await api('cosmetics:get'); } catch {  }
+  const { img: skinImg, slim } = await cosSkin();
+  if (homePv !== pv || !cv.isConnected) return;
+  const anim = cosm.cape ? (await capeAnims())[cosm.cape] || null : null;
+  const cape = cosm.cape ? await cosImg2(`assets/cosmetics/cape/${cosm.cape}${anim ? '_anim' : ''}.png`) : null;
+  const mods = { wing: m3Model('wing3', cosm.wing3), hat: m3Model('hat', cosm.hat), pet: m3Model('pet', cosm.pet), aura: m3Model('aura', cosm.aura), back: m3Model('back', cosm.back), face: m3Model('face', cosm.face) };
+  try { pv.set({ flap: cosm.flap ?? 100, wingId: cosm.wing3, skin: skinImg, slim, cape, capeAnim: anim, capeId: cosm.cape, ...mods }); } catch { pv.set({ skin: skinImg, slim }); }
 }
 
 function drawSkin(cv, name, libUrl) {
@@ -440,7 +474,8 @@ function drawSkin(cv, name, libUrl) {
 async function homeAsync() {
   const p = cur();
   if (!p || S.view !== 'home') return;
-  api('skins:list').then((r) => r.skins.find((x) => x.id === r.active)?.dataUrl || null).catch(() => null).then((u) => drawSkin($('#skincv'), account()?.name, u));
+  homeModel().catch(() => {});
+  api('screens:list', p.id, 1).then((sh) => { const im = $('#hbg-img'); if (im && sh[0]) { im.onload = () => $('#hbg')?.classList.add('on'); im.src = sh[0].url; } }).catch(() => {});
   for (const s of S.servers) {
     api('servers:status', s.address).then((st) => {
       const el = $(`#srv-${s.id}`);
@@ -453,7 +488,7 @@ async function homeAsync() {
   }
   api('screens:list', p.id, 4).then((sh) => {
     const el = $('#homeshots');
-    if (el) el.innerHTML = sh.length ? `<div class="grid g2" style="gap:10px">${sh.map((x) => `<div class="shot" data-act="open-shot" data-name="${esc(x.name)}"><img src="${x.url}" loading="lazy" alt=""></div>`).join('')}</div>` : Tx('Noch keine Screenshots. Drück im Spiel einfach F2.');
+    if (el) el.innerHTML = sh.length ? `<div class="grid g2 hshots">${sh.map((x) => `<div class="shot" data-act="open-shot" data-name="${esc(x.name)}"><img src="${x.url}" loading="lazy" alt=""></div>`).join('')}</div>` : Tx('Noch keine Screenshots. Drück im Spiel einfach F2.');
   }).catch(() => {});
   api('news').then((n) => {
     const el = $('#news');
@@ -663,15 +698,18 @@ function cosItem(k, v) {
 function cosDecorate() {
   document.querySelectorAll('[data-act="cos-pick"]').forEach((el) => {
     el.querySelectorAll('.cos-tag').forEach((t) => t.remove());
+    el.style.setProperty('--rc', '');
     el.classList.remove('locked', 'r-common', 'r-rare', 'r-epic', 'r-legendary', 'r-mythic', 'r-divine', 'r-exclusive');
     const code = COS_CODE_ONLY.has(`${el.dataset.k}:${el.dataset.v}`);
     const it = cosItem(el.dataset.k, el.dataset.v) || (code ? { r: 'exclusive', p: null, owned: false } : null); if (!it) return;
     el.classList.add('r-' + it.r);
+    if (RAR[it.r]) el.style.setProperty('--rc', RAR[it.r][1]);
     if (!it.owned) el.classList.add('locked');
     if ((it.r === 'common' || it.free) && it.owned) return;
     const t = document.createElement('em'); t.className = 'cos-tag';
     t.innerHTML = it.plusLock ? `${icon('aplus', 11)} Aurora+` : it.owned ? RAR[it.r][0] : code ? `${icon('star', 11)} Code` : `${coinIcon(11)} ${fmtCoins(it.p)}`;
     el.appendChild(t);
+    if (!it.owned && RAR[it.r]) { const r = document.createElement('em'); r.className = 'cos-tag cos-rar'; r.textContent = RAR[it.r][0]; el.appendChild(r); }
   });
   const b = $('#cos-bal'); if (b && COSM.eco) b.innerHTML = `${coinIcon(18)} <b>${fmtCoins(COSM.eco.coins)}</b>`;
 }
@@ -821,31 +859,65 @@ async function vCosmetics() {
   const m3 = (k) => ['', ...Object.keys(COS3D.models[m3Slot(k) + 's'] || {})].map((id) => card(k, id, id ? m3Name(k, id) : Tx('Keine'), id ? `<canvas class="cos-m3" data-m3="${m3Slot(k)}:${id}" width="288" height="216"></canvas>` : '<i class="sub">—</i>')).join('');
   const wing3Html = m3('wing3'), hatHtml = m3('hat');
   const halosHtml = COSM.halos.map(([id, label]) => card('halo', id, label, `<canvas class="cos-halo" data-halo="${id}" width="96" height="64"></canvas>`)).join('');
-  const trailsHtml = COSM.trails.map(([id, label, em]) => card('trail', id, label, `<div class="cos-em">${em || '—'}</div>`)).join('');
+  const trailsHtml = COSM.trails.map(([id, label]) => card('trail', id, label, id ? `<div class="cos-em">${icon('bolt', 24)}</div>` : '<i class="sub">—</i>')).join('');
   const colors = [...COSM.colors, ...Object.entries(COSM.gradients).map(([id, [label]]) => [id, label, null])].map(([id, label, hex]) => `<div class="cos-sw ${COSM.cur.color === id ? 'on' : ''}" data-act="cos-pick" data-k="color" data-v="${id}" title="${esc(label)}"><i style="background:${hex || `linear-gradient(135deg,${COSM.gradients[id][1].join(',')})`}"></i><span>${esc(label)}</span></div>`).join('');
-  return Tx`<div class="head"><div><h1>Cosmetics</h1><p class="sub">Verdiene AuroraCoins mit Quests und Events und kaufe dir damit Cosmetics. Die Auswahl gilt sofort auch im laufenden Spiel.</p></div>
-      <div class="row"><button class="btn cos-redeem" data-act="cos-redeem">${icon('aplus', 15)} ${Tx('Code einlösen')}</button><button class="btn cos-redeem" data-act="cos-webcode">${icon('globe', 15)} ${Tx('Website-Code')}</button><div class="cos-bal" id="cos-bal">${COSM.eco ? `${coinIcon(18)} <b>${fmtCoins(COSM.eco.coins)}</b>` : ''}</div></div></div>
-    <div class="cos-tabs"><button class="on" data-tab="shop" data-act="cos-tab">Sammlung &amp; Shop</button><button data-tab="quests" data-act="cos-tab">Quests &amp; Events</button></div>
+  const emIcon = (k) => `<div class="cos-em">${icon(k, 26)}</div>`;
+  const sec = (id, title, sub, body, cls = 'cos-grid') => `<section class="st-sec" data-cat="${id}"${(COSM.cat || 'cape') === id ? '' : ' hidden'}><div class="st-sh"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}</div><div class="${cls}">${body}</div></section>`;
+  const cats = [['cape', Tx('Umhänge')], ['wing3', Tx('Flügel')], ['hat', Tx('Hüte')], ...COS_NEW.map(([k, t]) => [k, t]), ['emote', 'Emotes'], ['title', 'Badges'], ['fx', Tx('Effekte')], ['name', Tx('Name')]];
+  return Tx`<div class="head st-head"><div><h1>Store</h1><p class="sub">Cosmetics, Emotes und Namensstile. Bezahlt wird mit AuroraCoins aus Quests und Events, die Auswahl gilt sofort auch im laufenden Spiel.</p></div>
+      <div class="row st-acts"><button class="btn ghost sm" data-act="cos-redeem">${icon('aplus', 15)} ${Tx('Code einlösen')}</button><button class="btn ghost sm" data-act="cos-webcode">${icon('globe', 15)} ${Tx('Website-Code')}</button><div class="cos-bal" id="cos-bal">${COSM.eco ? `${coinIcon(18)} <b>${fmtCoins(COSM.eco.coins)}</b>` : ''}</div></div></div>
+    <div class="seg cos-tabs"><button class="on" data-tab="shop" data-act="cos-tab">Sammlung &amp; Shop</button><button data-tab="quests" data-act="cos-tab">Quests &amp; Events</button></div>
     <div id="cos-quests" style="display:none"></div>
-    <div class="cos-layout">
-      <div class="card cos-prev"><canvas id="cos-player" width="600" height="800"></canvas>
+    <div class="cos-layout st">
+      <aside class="card cos-prev"><canvas id="cos-player" width="600" height="800"></canvas>
         <div class="cos-ely">${[['', Tx('Umhang')], ['stand', 'Elytra'], ['fly', Tx('Gleiten')]].map(([id, l]) => `<button class="${(COSM.ely || '') === id ? 'on' : ''}" data-act="cos-ely" data-v="${id}">${l}</button>`).join('')}</div>
         <label class="cos-flap" id="cos-flap" style="display:none"><span>Phönix: Schlagstärke</span><input type="range" min="0" max="150" step="5" value="${COSM.cur.flap ?? 100}"><b>${COSM.cur.flap ?? 100} %</b></label>
-        <div class="cos-name" id="cos-name"></div><div class="sub" style="font-size:12px">Ziehen zum Drehen · Doppelklick = zurücksetzen</div></div>
-      <div class="cos-pick">
-        <h2>Umhang</h2><div class="cos-grid">${capes}</div>
-        <h2 style="margin-top:20px">Badge <span class="pill acc" style="vertical-align:middle">Aurora+</span></h2><div class="cos-grid">${badges}</div>
-        <h2 style="margin-top:20px">3D-Flügel</h2><div class="cos-grid">${wing3Html}</div>
-        <h2 style="margin-top:20px">Hüte</h2><div class="cos-grid">${hatHtml}</div>
-        <h2 style="margin-top:20px">Emotes <span class="pill acc" style="vertical-align:middle">${Tx('Neu')}</span></h2><p class="sub" style="margin:-4px 0 10px">${Tx('Im Spiel mit der Taste B (Emote-Rad). Andere Aurora-Spieler sehen sie. Klick = Vorschau.')}</p><div class="cos-grid">${Object.entries(EMOTES).map(([id, [label, em]]) => `<div class="card lift cos-card wide" data-act="cos-pick" data-k="emote" data-v="${id}"><div class="cos-em">${em}</div><span>${esc(label)}</span></div>`).join('')}</div>
-        ${COS_NEW.map(([k, title, sub]) => `<h2 style="margin-top:20px">${title} <span class="pill acc" style="vertical-align:middle">${Tx('Neu')}</span></h2><p class="sub" style="margin:-4px 0 10px">${sub}</p><div class="cos-grid">${m3(k)}</div>`).join('')}
-        <h2 style="margin-top:20px">Partikel-Flügel</h2><div class="cos-grid">${wingsHtml}</div>
-        <h2 style="margin-top:20px">Heiligenschein</h2><div class="cos-grid">${halosHtml}</div>
-        <h2 style="margin-top:20px">Spur</h2><div class="cos-grid">${trailsHtml}</div>
-        <h2 style="margin-top:20px">Namensfarbe</h2><div class="cos-colors">${colors}</div>
-        ${cosPlusSection()}
+        <div class="cos-name" id="cos-name"></div><div class="sub st-hint">Ziehen zum Drehen · Doppelklick = zurücksetzen</div></aside>
+      <div class="cos-pick st-main" id="st-main">
+        <div class="st-bar">
+          <div class="st-cats" id="st-cats">${cats.map(([id, l]) => `<button class="${(COSM.cat || 'cape') === id ? 'on' : ''}" data-act="st-cat" data-id="${id}">${esc(l)}</button>`).join('')}</div>
+          <div class="st-tools"><div class="search st-q">${icon('search', 15)}<input type="search" id="st-q" placeholder="${Tx('Suchen …')}"></div><div class="seg st-own" id="st-own">${[['', Tx('Alle')], ['mine', Tx('Im Besitz')], ['shop', Tx('Kaufbar')]].map(([id, l]) => `<button class="${(COSM.own || '') === id ? 'on' : ''}" data-act="st-own" data-id="${id}">${l}</button>`).join('')}</div></div>
+        </div>
+        ${sec('cape', Tx('Umhänge'), '', capes)}
+        ${sec('wing3', Tx('3D-Flügel'), Tx('Werden mit Elytra zur Elytra.'), wing3Html)}
+        ${sec('hat', Tx('Hüte'), '', hatHtml)}
+        ${COS_NEW.map(([k, title, sub]) => sec(k, title, sub, m3(k))).join('')}
+        ${sec('emote', 'Emotes', Tx('Im Spiel mit der Taste B (Emote-Rad). Andere Aurora-Spieler sehen sie. Klick = Vorschau.'), Object.entries(EMOTES).map(([id, [label]]) => `<div class="card lift cos-card wide" data-act="cos-pick" data-k="emote" data-v="${id}">${emIcon('play')}<span>${esc(label)}</span></div>`).join(''))}
+        ${sec('title', 'Badges', Tx('Nur mit Aurora+ sichtbar. Gekaufte Badges bleiben dir erhalten.'), badges)}
+        <section class="st-sec" data-cat="fx"${(COSM.cat || 'cape') === 'fx' ? '' : ' hidden'}>
+          <div class="st-sh"><h2>${Tx('Partikel-Flügel')}</h2></div><div class="cos-grid">${wingsHtml}</div>
+          <div class="st-sh"><h2>${Tx('Heiligenschein')}</h2></div><div class="cos-grid">${halosHtml}</div>
+          <div class="st-sh"><h2>${Tx('Spur')}</h2></div><div class="cos-grid">${trailsHtml}</div>
+        </section>
+        <section class="st-sec" data-cat="name"${(COSM.cat || 'cape') === 'name' ? '' : ' hidden'}>
+          <div class="st-sh"><h2>${Tx('Namensfarbe')}</h2></div><div class="cos-colors">${colors}</div>
+          ${cosPlusSection()}
+        </section>
+        <div class="empty st-none" id="st-none" hidden>${icon('search', 32)}<p>${Tx('Nichts gefunden.')}</p></div>
         ${a ? '' : Tx('<p class="sub" style="margin-top:14px">Tipp: Melde dich an, damit deine Cosmetics mit deinem Namen angezeigt werden.</p>')}
       </div></div>`;
+}
+function stFilter() {
+  const main = $('#st-main');
+  if (!main) return;
+  const q = ($('#st-q')?.value || '').trim().toLowerCase();
+  const own = COSM.own || '';
+  const all = !!q;
+  let shown = 0;
+  for (const sec of main.querySelectorAll('.st-sec')) {
+    sec.hidden = !all && sec.dataset.cat !== (COSM.cat || 'cape');
+    if (sec.hidden) continue;
+    let n = 0;
+    for (const c of sec.querySelectorAll('.cos-card, .cos-sw')) {
+      const name = (c.querySelector('span')?.textContent || c.title || '').toLowerCase();
+      const ok = (!q || name.includes(q)) && (!own || (own === 'mine' ? !c.classList.contains('locked') : c.classList.contains('locked')));
+      c.hidden = !ok;
+      if (ok) n++;
+    }
+    if (all && !n) sec.hidden = true;
+    shown += n;
+  }
+  $('#st-none').hidden = shown > 0;
 }
 async function cosSkin() {
   const lib = await api('skins:list').then((r) => r.skins.find((x) => x.id === r.active) || null).catch(() => null);
@@ -936,6 +1008,8 @@ function afterCosmetics() {
   }
   cosDecorate();
   cosRefreshPreview();
+  $('#st-q')?.addEventListener('input', debounce(stFilter, 120));
+  stFilter();
 }
 
 const SK = { list: [], active: null };
@@ -1289,8 +1363,10 @@ const modCard = (h, ids) => {
   const lbl = (c) => MOD_CATS[M.type]?.[c] || MOD_CATS.mod[c] || c.replace(/-/g, ' ');
   const url = `https://modrinth.com/${M.type}/${encodeURIComponent(h.slug || h.id)}`;
   const inst = ids.has(h.id);
+  const tint = h.color != null ? '#' + (h.color >>> 0).toString(16).padStart(6, '0').slice(-6) : '';
   return `
-      <div class="card mrow mitem lift">
+      <div class="card mrow mitem lift${h.gallery ? ' hasban' : ''}"${tint ? ` style="--mc:${tint}"` : ''}>
+        ${h.gallery ? `<div class="mban"><img src="${esc(h.gallery)}" loading="lazy" alt="" onerror="this.parentNode.remove()"></div>` : ''}
         <a class="mic" href="${url}" target="_blank" title="${Tx('Auf Modrinth öffnen')}">${h.icon ? `<img src="${esc(h.icon)}" loading="lazy" alt="">` : `<div class="noimg">${icon('puzzle', 30)}</div>`}</a>
         <div class="mmain">
           <div class="mtitle"><a href="${url}" target="_blank"><b>${esc(h.title)}</b></a><span class="mby">${Tx`von ${esc(h.author)}`}</span></div>
@@ -1443,7 +1519,7 @@ function renderSteps() {
 const lineCls = (l) => (/\b(ERROR|FATAL|Exception)\b|^\s+at /.test(l) ? 'e' : /\bWARN\b/.test(l) ? 'w' : l.startsWith('[Aurora]') || l.startsWith('────') ? 'a' : '');
 function vConsole() {
   return Tx`<div class="head"><div><h1>Konsole</h1><p class="sub">Live-Ausgabe von Minecraft und dem Launcher.</p></div>
-    <div class="row"><button class="btn" data-act="crash-doc">${icon('wrench', 15)} Crash-Doktor</button><button class="btn" data-act="copy-log">${icon('copy')} Kopieren</button><button class="btn" data-act="clear-log">${icon('trash')} Leeren</button>${S.game.state === 'running' ? Tx`<button class="btn danger" data-act="play">${icon('stop')} Spiel beenden</button>` : ''}</div></div>
+    <div class="row"><button class="btn" data-act="console-win">${icon('layers', 15)} Vollbild</button><button class="btn" data-act="crash-doc">${icon('wrench', 15)} Crash-Doktor</button><button class="btn" data-act="copy-log">${icon('copy')} Kopieren</button><button class="btn" data-act="clear-log">${icon('trash')} Leeren</button>${S.game.state === 'running' ? Tx`<button class="btn danger" data-act="play">${icon('stop')} Spiel beenden</button>` : ''}</div></div>
     <div class="console" id="con">${S.logs.map((l) => `<div class="l ${lineCls(l)}">${esc(l)}</div>`).join('') || Tx('<span class="sub">Noch keine Ausgabe.</span>')}</div>`;
 }
 
@@ -1566,6 +1642,12 @@ function setSection(tab) {
     return Tx`${evp ? Tx`<div class="scard ev-note"><h2>${icon('star', 15)} Event-Design</h2>
       ${srow(Tx`${esc(evp.title)} ist aktiv`, Tx`Solange das Event läuft, trägt der Launcher sein Festtagsdesign (bis ${new Date(evp.end).toLocaleDateString(Tx.locale, { day: 'numeric', month: 'long' })}). Danach kehrt er automatisch zu deinem Farbthema zurück.`, sswitch('ev-toggle', window.EventPacks.enabled()))}${window.EventPacks.enabled() ? '<div data-evdeko></div>' : ''}</div>` : Tx`<div class="scard"><h2>${icon('star', 15)} Event-Designs</h2>
       ${srow(Tx('Event-Designs anzeigen'), Tx('Bei Events (z. B. Advent) bekommt der Launcher zeitweise ein eigenes Design. Hier kannst du das dauerhaft ausschalten.'), sswitch('ev-toggle', window.EventPacks?.enabled?.() !== false))}</div>`}
+    <div class="scard"><h2>${icon('layers', 15)} Startseite</h2>
+      <p class="sub" style="margin-bottom:12px;font-size:13px">${Tx('Wie die Startseite aufgebaut ist. Alle Varianten nutzen deinen letzten Screenshot als Hintergrund.')}</p>
+      <div class="hl-pick">${Object.entries(HOME_LAYOUTS).map(([k, l]) => `<button class="hl-opt ${homeLayout() === k ? 'on' : ''}" data-act="home-layout" data-id="${k}"><span class="hl-mini hl-${k}"><i></i><i></i><i></i><i></i></span><b>${l}</b></button>`).join('')}</div></div>
+    <div class="scard"><h2>${icon('image', 15)} ${Tx('Hintergrund & Glas')}</h2>
+      ${srow(Tx('Animierter Hintergrund wie im Spiel'), Tx('Die Winterlandschaft aus dem Aurora-Hauptmenü mit ziehenden Wolken, auch im Launcher.'), sswitch('set-wbg', window.WinterBg?.enabled?.()))}
+      ${srow(Tx('Liquid Glass'), Tx('Knöpfe, Karten und Leisten brechen das Licht wie echtes Glas, mit hellem Rand und leichtem Farbsaum an den Kanten.'), sswitch('set-lg', window.LiquidGlass?.enabled?.()))}</div>
     <div class="scard"><h2>${icon('star', 15)} Farbthema</h2>
       <div class="swatches themes big" id="themes">${Object.entries(THEMES).map(([k, [a, b]]) => `<i data-act="theme" data-id="${k}" class="${curTheme() === k ? 'on' : ''} ${PLUS_THEMES[k] ? 'plus' : ''}" style="background:linear-gradient(120deg,${a},${b})" title="${THEME_NAMES[k] || k}${PLUS_THEMES[k] ? ' (Aurora+)' : ''}"><em>${THEME_NAMES[k] || k}</em>${PLUS_THEMES[k] ? `<s>${icon('aplus', 11)}</s>` : ''}</i>`).join('')}</div></div>
     <div class="scard"><h2>${icon('user', 15)} Skin auf der Startseite</h2>
@@ -1585,11 +1667,18 @@ function setSection(tab) {
       <div class="lang-list">${opt('auto', icon('globe', 18), Tx('Automatisch'), Tx`Nach dem Land deiner IP-Adresse${st.langCountry ? ` (${esc(st.langCountry)})` : ''} · aktuell ${now}`)}${opt('de', 'DE', 'Deutsch', 'German')}${opt('en', 'EN', 'English', 'Englisch')}</div>
       <p class="sub" style="margin-top:12px;font-size:12px">${Tx('Für die automatische Erkennung fragt Aurora beim Start nur das Land deiner Verbindung ab (Cloudflare). Wählst du eine feste Sprache, entfällt die Abfrage.')}</p></div>`;
   }
+  if (tab === 'launcher') setTimeout(dcOverlayStatus, 30);
   if (tab === 'launcher') return Tx`<div class="scard"><h2>${icon('settings', 15)} Verhalten</h2>
       ${srow(Tx('Beim Spielstart minimieren'), Tx('Der Launcher geht in die Taskleiste, sobald Minecraft startet.'), sswitch('set-min', st.minimizeOnLaunch))}
+      ${srow(Tx('Konsole beim Start'), Tx('Öffnet beim Spielstart die Konsole als große Glas-Karte im Launcher.'), sswitch('set-conwin', st.consoleWindow !== false))}
       ${srow(Tx('Aurora Boost automatisch installieren'), Tx('Neue Profile bekommen den Mod mit HUD, Minimap und Cosmetics.'), sswitch('set-automod', st.autoInstallMod !== false))}
+      ${srow(Tx('Performance-Mods für neue Profile'), Tx('Neue Fabric- und Quilt-Profile bekommen beim ersten Start automatisch Sodium, Lithium und weitere FPS-Mods.'), sswitch('set-autoperf', st.autoPerf !== false))}
       ${srow(Tx('Discord-Status'), Tx('Zeigt „Aurora Client“ als gespieltes Spiel an.'), sswitch('set-discord', st.discord !== false))}
       ${srow(Tx('Aktivität verbergen'), Tx('Freunde und Discord sehen nicht, was du spielst oder auf welchem Server du bist. Geöffnete Welten sind dann ebenfalls für Freunde unsichtbar.'), sswitch('set-hide', !!st.hideActivity))}</div>
+    <div class="scard"><h2>${icon('chat', 15)} Discord-Overlay</h2>
+      ${srow(Tx('Discord-Overlay im Spiel'), Tx('Zeigt im Spiel, wer mit dir im Discord-Sprachkanal ist und wer gerade spricht. Ein- und ausblenden mit einer eigenen Taste.'), sswitch('set-dcoverlay', st.discordOverlay !== false))}
+      <div class="srow"><div class="si"><b>${Tx('Verbindung')}</b><span id="dc-ov-status">${Tx('Prüfe …')}</span></div><div class="sc"><span class="row" style="flex-wrap:nowrap"><input type="password" id="dc-secret" placeholder="${Tx('Client-Secret der App')}" style="width:200px"><button class="btn sm" data-act="dc-connect">${icon('chat', 14)} ${Tx('Verbinden')}</button><button class="btn sm ghost" data-act="dc-disconnect">${Tx('Trennen')}</button></span></div></div>
+      <p class="sub" style="font-size:12px;margin-top:6px">${Tx('Funktioniert nur mit der Aurora-Discord-App. Im Developer Portal unter OAuth2 muss die Weiterleitung http://127.0.0.1 eingetragen sein.')}</p></div>
     <div class="scard"><h2>${icon('bolt', 15)} Arbeitsspeicher</h2>
       ${srow(Tx('Standard-RAM neuer Profile'), Tx('Gilt nur für neu erstellte Profile.'), `<span class="row" style="flex-wrap:nowrap"><input type="range" id="defram" min="1024" max="16384" step="512" value="${st.defaultRam}" style="width:190px"><b id="deframv" class="ramv">${gb(st.defaultRam)}</b></span>`)}</div>
     <div class="scard"><h2>${icon('refresh', 15)} Updates & Daten</h2>
@@ -1690,20 +1779,56 @@ async function profileDialog(id) {
     const list = S.versions.versions.filter((v) => v.type === 'release' || (snap && v.type === 'snapshot'));
     $('#pf-mc').innerHTML = list.map((v) => `<option value="${v.id}" ${v.id === st.mc ? 'selected' : ''}>${v.id}${v.type === 'snapshot' ? ' (Snapshot)' : ''}</option>`).join('');
   };
-  openModal(Tx`<h1>${id ? Tx('Profil bearbeiten') : Tx('Neues Profil')}</h1>
-    <div class="field"><label class="f">Name</label><input type="text" id="pf-name" value="${esc(st.name)}" placeholder="z. B. Survival 1.21"></div>
-    <div class="grid g2"><div class="field"><label class="f">Minecraft-Version</label><select id="pf-mc"></select></div>
-      <div class="field"><label class="f">&nbsp;</label><label class="row sub" style="padding:9px 0"><input type="checkbox" id="pf-snap"> Snapshots anzeigen</label></div></div>
-    <div class="field"><label class="f">Mod-Loader</label><div class="seg" id="pf-loader">${Object.entries(LOADERS).map(([k, l]) => `<button data-v="${k}" class="${st.loader === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    <div class="field" id="pf-lvf"><label class="f">Loader-Version</label><select id="pf-lv"><option value="">Automatisch (empfohlen)</option></select></div>
-    <div class="field"><label class="f">Arbeitsspeicher: <b id="pf-ramv">${gb(st.ram)}</b></label><input type="range" id="pf-ram" min="1024" max="${Math.max(4096, Math.floor(S.sys.ram / 2 ** 20 * .75 / 512) * 512)}" step="512" value="${st.ram}"></div>
-    <div class="grid g2"><div class="field"><label class="f">JVM-Profil</label><select id="pf-jvm"><option value="performance">Performance</option><option value="default">Standard</option><option value="lowmem">Sparsam</option></select></div>
-      <div class="field"><label class="f">Fenstergröße (leer = Standard)</label><div class="row" style="flex-wrap:nowrap"><input type="number" id="pf-w" placeholder="Breite" value="${st.width || ''}"><input type="number" id="pf-h" placeholder="Höhe" value="${st.height || ''}"></div></div></div>
-    <div class="field"><label class="f">Zusätzliche JVM-Argumente</label><input type="text" id="pf-args" value="${esc(st.jvmArgs)}" placeholder="-Dfoo=bar"></div>
-    <div class="field"><label class="f">Eigener Java-Pfad (kannst du leer lassen, dann lädt Aurora Java selbst)</label><input type="text" id="pf-java" value="${esc(st.javaPath)}" placeholder="C:\\Program Files\\Java\\…\\javaw.exe"></div>
-    <div class="field"><label class="f">Symbol</label><div class="ipick" id="pf-icons"></div></div>
-    <div class="field"><label class="f">Farbe</label><div class="swatches" id="pf-colors">${COLORS.map((c) => `<i style="background:${c}" data-c="${c}" class="${st.color === c ? 'on' : ''}"></i>`).join('')}</div></div>
-    <div class="foot"><button class="btn" id="pf-cancel">Abbrechen</button><button class="btn pri" id="pf-save">${id ? Tx('Speichern') : Tx('Erstellen')}</button></div>`);
+  const maxRam = Math.max(4096, Math.floor(S.sys.ram / 2 ** 20 * .75 / 512) * 512);
+  openModal(Tx`<div class="pfx" style="--c:${st.color}">
+    <aside class="pfx-side">
+      <div class="pfx-prev"><span class="ptile pfx-tile" id="pf-tile"></span><b id="pf-pname">${esc(st.name || Tx('Neues Profil'))}</b><span class="sub" id="pf-psum"></span></div>
+      <nav class="pfx-nav" id="pf-nav"><button data-s="pfs-general" class="on">${icon('layers', 16)} Allgemein</button><button data-s="pfs-perf">${icon('bolt', 16)} Leistung</button><button data-s="pfs-window">${icon('image', 16)} Fenster</button><button data-s="pfs-look">${icon('star', 16)} Aussehen</button></nav>
+      <div class="pfx-foot"><button class="btn" id="pf-cancel">Abbrechen</button><button class="btn pri" id="pf-save">${id ? Tx('Speichern') : Tx('Erstellen')}</button></div>
+    </aside>
+    <div class="pfx-main" id="pf-main">
+      <div class="pfx-head"><h1>${id ? Tx('Profil bearbeiten') : Tx('Neues Profil')}</h1><button class="btn ghost sm pfx-x" id="pf-x">${icon('x', 16)}</button></div>
+      <section class="pfx-sec" id="pfs-general"><h2>Allgemein</h2>
+        <div class="field"><label class="f">Name</label><input type="text" id="pf-name" value="${esc(st.name)}" placeholder="z. B. Survival 1.21"></div>
+        <div class="grid g2"><div class="field"><label class="f">Minecraft-Version</label><select id="pf-mc"></select></div>
+          <div class="field"><label class="f">&nbsp;</label><label class="row sub" style="padding:9px 0"><input type="checkbox" id="pf-snap"> Snapshots anzeigen</label></div></div>
+        <div class="field"><label class="f">Mod-Loader</label><div class="seg" id="pf-loader">${Object.entries(LOADERS).map(([k, l]) => `<button data-v="${k}" class="${st.loader === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+        <div class="field" id="pf-lvf"><label class="f">Loader-Version</label><select id="pf-lv"><option value="">Automatisch (empfohlen)</option></select></div>
+      </section>
+      <section class="pfx-sec" id="pfs-perf"><h2>Leistung</h2>
+        <div class="field"><label class="f">Arbeitsspeicher: <b id="pf-ramv">${gb(st.ram)}</b></label><input type="range" id="pf-ram" min="1024" max="${maxRam}" step="512" value="${st.ram}"></div>
+        <div class="grid g2"><div class="field"><label class="f">JVM-Profil</label><select id="pf-jvm"><option value="performance">Performance</option><option value="default">Standard</option><option value="lowmem">Sparsam</option></select></div>
+          <div class="field"><label class="f">Java-Version</label><select id="pf-jmode"><option value="">Automatisch (schnellste passende)</option><option value="mojang">Standard von Mojang</option></select></div></div>
+        <div class="field"><label class="f">Eigener Java-Pfad (kannst du leer lassen, dann lädt Aurora Java selbst)</label><input type="text" id="pf-java" value="${esc(st.javaPath)}" placeholder="C:\\Program Files\\Java\\…\\javaw.exe"></div>
+        <div class="field"><label class="f">Zusätzliche JVM-Argumente</label><input type="text" id="pf-args" value="${esc(st.jvmArgs)}" placeholder="-Dfoo=bar"></div>
+      </section>
+      <section class="pfx-sec" id="pfs-window"><h2>Fenster</h2>
+        <div class="field"><label class="f">Fenstergröße (leer = Standard)</label><div class="row" style="flex-wrap:nowrap;max-width:420px"><input type="number" id="pf-w" placeholder="Breite" value="${st.width || ''}"><input type="number" id="pf-h" placeholder="Höhe" value="${st.height || ''}"></div></div>
+      </section>
+      <section class="pfx-sec" id="pfs-look"><h2>Aussehen</h2>
+        <div class="field"><label class="f">Symbol</label><div class="ipick" id="pf-icons"></div></div>
+        <div class="field"><label class="f">Farbe</label><div class="swatches" id="pf-colors">${COLORS.map((c) => `<i style="background:${c}" data-c="${c}" class="${st.color === c ? 'on' : ''}"></i>`).join('')}</div></div>
+      </section>
+    </div>
+  </div>`);
+  $('#modal .dialog').classList.add('sheet');
+  $('#pf-jmode').value = st.javaMode === 'mojang' ? 'mojang' : '';
+  const summary = () => {
+    $('#pf-pname').textContent = $('#pf-name').value.trim() || Tx('Neues Profil');
+    $('#pf-psum').textContent = `${LOADERS[st.loader] || st.loader} ${$('#pf-mc').value || st.mc} · ${gb(+$('#pf-ram').value)}`;
+    $('#pf-tile').innerHTML = profGlyph({ ...st, name: $('#pf-name').value.trim() || '?' }, 34);
+    $('.pfx').style.setProperty('--c', st.color);
+  };
+  $('#pf-x').onclick = closeModal;
+  $('#pf-nav').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $(`#${b.dataset.s}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('#pf-main').addEventListener('scroll', () => {
+    const top = $('#pf-main').getBoundingClientRect().top + 90;
+    let curS = 'pfs-general';
+    for (const sec of $$('.pfx-sec')) if (sec.getBoundingClientRect().top <= top) curS = sec.id;
+    $$('#pf-nav button').forEach((x) => x.classList.toggle('on', x.dataset.s === curS));
+  });
+  $('#pf-main').addEventListener('input', summary);
+  $('#pf-main').addEventListener('click', () => setTimeout(summary, 0));
   fill(false);
   let lvToken = 0;
   const refreshLv = async () => {
@@ -1746,8 +1871,9 @@ async function profileDialog(id) {
   $('#pf-icons').onclick = (e) => { const o = e.target.closest('.io'); if (!o) return; if (o.classList.contains('plus') && !isPlus()) return toast(Tx('Dieses Symbol gibt es nur mit Aurora+.')); st.icon = o.dataset.i; drawIcons(); };
   $('#pf-name').oninput = () => { if (!st.icon) drawIcons(); };
   $('#pf-cancel').onclick = closeModal;
+  summary();
   $('#pf-save').onclick = async () => {
-    const out = { ...st, loaderVersion: st.loader === 'vanilla' ? null : ($('#pf-lv').value || null), id: p.id, name: $('#pf-name').value.trim(), mc: $('#pf-mc').value, ram: +$('#pf-ram').value, jvmPreset: $('#pf-jvm').value, jvmArgs: $('#pf-args').value.trim(), width: +$('#pf-w').value || 0, height: +$('#pf-h').value || 0, javaPath: $('#pf-java').value.trim() };
+    const out = { ...st, loaderVersion: st.loader === 'vanilla' ? null : ($('#pf-lv').value || null), id: p.id, name: $('#pf-name').value.trim(), mc: $('#pf-mc').value, ram: +$('#pf-ram').value, jvmPreset: $('#pf-jvm').value, jvmArgs: $('#pf-args').value.trim(), width: +$('#pf-w').value || 0, height: +$('#pf-h').value || 0, javaPath: $('#pf-java').value.trim(), javaMode: $('#pf-jmode').value || '' };
     const nid = await guard(() => api('profile:save', out));
     if (!nid) return;
     if (!id) await api('profile:select', nid);
@@ -2252,6 +2378,8 @@ const actions = {
   'edit-profile': (el) => profileDialog(el.dataset.id),
   'cos-ely': (el) => { COSM.ely = el.dataset.v; document.querySelectorAll('.cos-ely button').forEach((b) => b.classList.toggle('on', b === el)); if (COSM.pv) { COSM.pv.set({ elytra: COSM.ely || false }); if (COSM.ely && Math.cos((COSM.pv.st.yaw * Math.PI) / 180) > 0) COSM.pv.st.yaw = 205; } },
   'cos-tab': (el) => cosTab(el.dataset.tab),
+  'st-cat': (el) => { COSM.cat = el.dataset.id; $$('#st-cats button').forEach((x) => x.classList.toggle('on', x === el)); const q = $('#st-q'); if (q) q.value = ''; stFilter(); $('#st-main')?.scrollIntoView({ block: 'nearest' }); },
+  'st-own': (el) => { COSM.own = el.dataset.id; $$('#st-own button').forEach((x) => x.classList.toggle('on', x === el)); stFilter(); },
   'cos-redeem': () => cosRedeemDialog(),
   'cos-webcode': () => cosWebCodeDialog(),
   'cos-style': (el) => cosStyleSet(el.dataset.k, el.dataset.k === 'star' ? el.dataset.v === 'true' : el.dataset.v),
@@ -2631,7 +2759,16 @@ const actions = {
     const r = await guard(() => api('update:install'));
     if (r === undefined) { S.updating = null; closeModal(); if ($('#updatebox')) $('#updatebox').innerHTML = updateBanner(); }
   },
+  'set-autoperf': async () => { await api('settings:save', { autoPerf: S.settings.autoPerf === false }); await reload(); go('settings'); },
   'set-automod': async () => { await api('settings:save', { autoInstallMod: S.settings.autoInstallMod === false }); await reload(); go('settings'); },
+  'set-conwin': async () => { await api('settings:save', { consoleWindow: S.settings.consoleWindow === false }); await reload(); go('settings'); },
+  'console-win': () => ConsoleSheet.open(),
+  'set-wbg': () => { window.WinterBg?.set(!window.WinterBg.enabled()); go('settings'); },
+  'set-lg': () => { window.LiquidGlass?.set(!window.LiquidGlass.enabled()); go('settings'); },
+  'home-layout': async (el) => { await api('settings:save', { homeLayout: el.dataset.id }); await reload(); go('settings'); },
+  'set-dcoverlay': async () => { await api('settings:save', { discordOverlay: S.settings.discordOverlay === false }); await reload(); go('settings'); },
+  'dc-connect': async () => { const sec = $('#dc-secret')?.value || ''; toast(Tx('Bitte die Anfrage in Discord bestätigen …'), 'info', 6000); if (await guard(() => api('discord:overlay-connect', sec))) { toast(Tx('Discord-Overlay verbunden'), 'ok'); dcOverlayStatus(); } },
+  'dc-disconnect': async () => { await guard(() => api('discord:overlay-disconnect')); dcOverlayStatus(); },
   'set-min': async () => { await api('settings:save', { minimizeOnLaunch: !S.settings.minimizeOnLaunch }); await reload(); go('settings'); },
 };
 

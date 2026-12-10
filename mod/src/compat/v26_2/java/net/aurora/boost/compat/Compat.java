@@ -20,6 +20,18 @@ public final class Compat {
 		return mc.gui.screen();
 	}
 
+	public static void setOverlay(Minecraft mc, net.minecraft.client.gui.screens.Overlay o) {
+		mc.gui.setOverlay(o);
+	}
+
+	public static net.minecraft.client.gui.screens.Overlay overlay(Minecraft mc) {
+		return mc.gui.overlay();
+	}
+
+	public static Screen optionsScreen(Minecraft mc, Screen parent) {
+		return new net.minecraft.client.gui.screens.options.OptionsScreen(parent, mc.options, mc.level != null);
+	}
+
 	public static void setScreen(Minecraft mc, Screen s) {
 		mc.gui.setScreen(s);
 	}
@@ -93,5 +105,95 @@ public final class Compat {
 
 	public static void face(net.minecraft.client.gui.GuiGraphicsExtractor g, java.util.UUID id, int x, int y, int size) {
 		net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g, net.minecraft.world.item.component.ResolvableProfile.createUnresolved(id), x, y, size);
+	}
+
+	public static final com.mojang.blaze3d.pipeline.RenderPipeline GUI_TEXTURED = net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED;
+
+	public interface Extract {
+		void run(Screen s, net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float a);
+	}
+
+	public interface HudWrap {
+		void run(net.minecraft.client.gui.GuiGraphicsExtractor g, Runnable vanilla);
+	}
+
+	public static void afterExtract(Screen screen, Extract e) {
+		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((s, g, mx, my, d) -> e.run(s, g, mx, my, d));
+	}
+
+	public static void hud(Identifier id, java.util.function.BiConsumer<net.minecraft.client.gui.GuiGraphicsExtractor, net.minecraft.client.DeltaTracker> fn) {
+		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(id, fn::accept);
+	}
+
+	public static void wrapHud(Identifier id, HudWrap w) {
+		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.replaceElement(id, old -> (g, t) -> w.run(g, () -> old.extractRenderState(g, t)));
+	}
+
+	public static void render(net.minecraft.client.gui.components.Renderable r, net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+		r.extractRenderState(g, mouseX, mouseY, a);
+	}
+
+	public static boolean visible(net.minecraft.client.gui.components.AbstractWidget w) {
+		return w.visible;
+	}
+
+	public static void setVisible(net.minecraft.client.gui.components.AbstractWidget w, boolean v) {
+		w.visible = v;
+	}
+
+	public static net.minecraft.client.input.KeyEvent enterKey() {
+		return new net.minecraft.client.input.KeyEvent(257, 0, 0);
+	}
+
+	public static void uiSound(net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound, float pitch, float volume) {
+		Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound.value(), pitch, volume));
+	}
+
+	public static double mouseX(Minecraft mc) {
+		return mc.mouseHandler.xpos();
+	}
+
+	public static double mouseY(Minecraft mc) {
+		return mc.mouseHandler.ypos();
+	}
+
+	public static void chunkGrid(net.minecraft.client.gui.GuiGraphicsExtractor g, int x, int y, net.minecraft.server.level.progress.ChunkLoadStatusView status) {
+		net.minecraft.client.gui.screens.LevelLoadingScreen.extractChunksForRendering(g, x, y, 2, 0, status);
+	}
+
+	public static void visitStyled(net.minecraft.network.chat.FormattedText t, java.util.function.BiConsumer<net.minecraft.network.chat.Style, String> c) {
+		t.visit((style, text) -> {
+			c.accept(style, text);
+			return java.util.Optional.empty();
+		}, net.minecraft.network.chat.Style.EMPTY);
+	}
+
+	public static net.minecraft.world.inventory.Slot hoveredSlot(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s) {
+		return ((net.aurora.boost.compat.mixin.ContainerScreenAccessor) s).aurora$hoveredSlot();
+	}
+
+	public static void rebindSession(Minecraft mc) {
+		var acc = (net.aurora.boost.compat.mixin.MinecraftSessionAccessor) mc;
+		net.minecraft.client.User user = mc.getUser();
+		com.mojang.authlib.minecraft.UserApiService api;
+		try {
+			api = new com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService(acc.aurora$proxy()).createUserApiService(user.getAccessToken());
+		} catch (Exception e) {
+			api = com.mojang.authlib.minecraft.UserApiService.OFFLINE;
+		}
+		acc.aurora$setUserApiService(api);
+		acc.aurora$setProfileKeyPairManager(net.minecraft.client.multiplayer.ProfileKeyPairManager.create(api, user, mc.gameDirectory.toPath()));
+		acc.aurora$setReportingContext(net.minecraft.client.multiplayer.chat.report.ReportingContext.create(net.minecraft.client.multiplayer.chat.report.ReportEnvironment.local(), api));
+		acc.aurora$setProfileFuture(java.util.concurrent.CompletableFuture.supplyAsync(() -> mc.services().sessionService().fetchProfile(user.getProfileId(), true), net.minecraft.util.Util.nonCriticalIoPool()));
+	}
+
+	public static void hideHud(Minecraft mc) {
+	}
+
+	public static boolean hudHidden(Minecraft mc) {
+		return false;
+	}
+
+	public static void showHud(Minecraft mc) {
 	}
 }

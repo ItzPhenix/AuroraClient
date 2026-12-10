@@ -1,0 +1,60 @@
+.cs { --cs-line: rgba(255, 255, 255, .08); --cs-panel: rgba(255, 255, 255, .045); --cs-muted: #8a8fb0; display: grid; grid-template-columns: 270px 1fr; height: 100%; min-height: 0; }
+.cs-side { display: flex; flex-direction: column; gap: 16px; padding: 24px 18px 18px; border-right: 1px solid var(--cs-line); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 14%, transparent), transparent 46%); min-height: 0; overflow: auto; }
+.cs-prof { display: flex; align-items: center; gap: 12px; }
+.cs-prof > div { display: flex; flex-direction: column; min-width: 0; }
+.cs-prof b { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-prof span { color: var(--cs-muted); font-size: 12.5px; text-transform: capitalize; }
+.cs-tile { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #fff; background: linear-gradient(140deg, var(--c), color-mix(in srgb, var(--c) 45%, #0b0d1a)); box-shadow: 0 8px 24px color-mix(in srgb, var(--c) 35%, transparent); }
+.cs-state { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 10px; border-radius: 99px; font-size: 12px; font-weight: 650; background: var(--cs-panel); border: 1px solid var(--cs-line); color: var(--cs-muted); }
+.cs-state i { width: 8px; height: 8px; border-radius: 50%; background: var(--cs-muted); }
+.cs-state.running { color: #a7f3d0; }
+.cs-state.running i { background: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, .18); animation: cs-pulse 1.8s infinite; }
+.cs-state.installing { color: #c4b5fd; }
+.cs-state.installing i { background: var(--c); animation: cs-pulse 1s infinite; }
+@keyframes cs-pulse { 50% { opacity: .35; } }
+.cs-prog { display: none; padding: 11px 12px; border-radius: 14px; background: var(--cs-panel); border: 1px solid var(--cs-line); }
+.cs-prog.on { display: block; }
+.cs-pt { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin-bottom: 8px; }
+.cs-pt b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-pt span { color: var(--cs-muted); font-variant-numeric: tabular-nums; }
+.cs-bar { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.cs-bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--c); transition: width .3s; }
+.cs-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cs-stats > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--cs-panel); border: 1px solid var(--cs-line); }
+.cs-stats span { color: var(--cs-muted); font-size: 11.5px; }
+.cs-stats b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cs-stats .w b { color: #fbbf24; }
+.cs-stats .e b { color: #fb7185; }
+.cs-acts { display: flex; flex-direction: column; gap: 6px; }
+.cs-btn { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; border: 1px solid transparent; background: none; color: #c9ccf0; font: inherit; font-size: 13px; font-weight: 550; text-align: left; cursor: pointer; transition: background .15s, color .15s; }
+.cs-btn svg { flex: none; color: var(--cs-muted); }
+.cs-btn:hover { background: rgba(255, 255, 255, .06); border-color: var(--cs-line); color: #fff; }
+.cs-btn.done svg { color: #34d399; }
+.cs-grow { flex: 1; }
+.cs-stop { height: 40px; border-radius: 13px; border: 1px solid rgba(251, 113, 133, .35); background: rgba(251, 113, 133, .12); color: #fecdd3; font: inherit; font-weight: 650; cursor: pointer; }
+.cs-stop:hover { background: rgba(251, 113, 133, .22); }
+.cs-stop[hidden] { display: none; }
+.cs-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: 0; padding: 22px 24px 22px; }
+.cs-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.dialog .cs-head h1 { margin: 0 10px 0 0; font-size: 24px; }
+.cs-search { flex: 1; max-width: 380px; display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 36px; border-radius: 12px; background: var(--cs-panel); border: 1px solid var(--cs-line); color: var(--cs-muted); }
+.cs-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: #eef0fb; font: inherit; padding: 0; height: auto; box-shadow: none; }
+.cs-search:focus-within { border-color: color-mix(in srgb, var(--c) 60%, transparent); }
+.cs-seg { display: flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--cs-panel); border: 1px solid var(--cs-line); margin-right: auto; }
+.cs-seg button { border: 0; background: none; color: var(--cs-muted); font: inherit; font-weight: 600; font-size: 12.5px; padding: 5px 12px; border-radius: 9px; cursor: pointer; }
+.cs-seg button:hover { color: #eef0fb; }
+.cs-seg button.on { color: #eef0fb; background: rgba(255, 255, 255, .1); }
+.cs-tb { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--cs-line); background: var(--cs-panel); color: var(--cs-muted); cursor: pointer; transition: all .15s; }
+.cs-tb:hover { color: #fff; background: rgba(255, 255, 255, .09); }
+.cs-tb.on { color: #22d3ee; }
+.cs-log { flex: 1; min-height: 0; overflow: auto; padding: 10px 0; border-radius: 16px; background: rgba(3, 4, 12, .5); border: 1px solid var(--cs-line); font: 12px/1.62 "Cascadia Mono", Consolas, monospace; user-select: text; }
+.cs-log .l { display: flex; gap: 10px; padding: 0 16px; white-space: pre-wrap; word-break: break-word; }
+.cs-log .l:hover { background: rgba(255, 255, 255, .035); }
+.cs-log .t { color: #5d6285; flex: none; }
+.cs-log .th { color: #6f75a0; flex: none; width: 13ch; overflow: hidden; white-space: nowrap; }
+.cs-log .m { flex: 1; min-width: 0; color: #d4d7ea; }
+.cs-log .l.w .m { color: #fbbf24; }
+.cs-log .l.e .m { color: #fb7185; }
+.cs-log .l.e { background: rgba(251, 113, 133, .05); }
+.cs-log .l.a .m { color: #22d3ee; }
+@media (max-width: 1100px) { .cs { grid-template-columns: 220px 1fr; } .cs-seg button { padding: 5px 9px; } }

@@ -122,6 +122,10 @@ public final class HotLoadScreen extends AuroraBaseScreen {
 			state = State.LIST;
 			rebuild();
 		});
+		boolean needRestart = result != null && (!result.later().isEmpty() || result.loaded().stream().anyMatch(l -> !l.ok()));
+		if (needRestart && net.aurora.boost.feature.QuickRestart.available()) button(px + pw - 196 - 176, by, 172, Tr.get("hot.restart_now"), () -> {
+			net.aurora.boost.feature.QuickRestart.request(minecraft);
+		});
 		boolean anyOk = result != null && result.loaded().stream().anyMatch(HotLoad.Loaded::ok);
 		if (result != null && result.assets() && anyOk) button(px, by, 150, Tr.get("hot.assets"), () -> HotLoad.reloadAssets(minecraft));
 	}

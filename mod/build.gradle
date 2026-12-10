@@ -6,7 +6,7 @@ version = project.mod_version
 group = project.maven_group
 base { archivesName = project.archives_base_name }
 
-def compatDir = project.minecraft_version.startsWith('26.1') ? 'v26_1' : project.minecraft_version.startsWith('26.2') ? 'v26_2' : 'v26_3'
+def compatDir = project.minecraft_version.startsWith('26.1') ? 'v26_1' : project.minecraft_version.startsWith('26.2') ? 'v26_2' : project.minecraft_version.startsWith('26.4') ? 'v26_4' : 'v26_3'
 sourceSets.main {
 	java.srcDir "src/compat/${compatDir}/java"
 	resources.srcDir "src/compat/${compatDir}/resources"

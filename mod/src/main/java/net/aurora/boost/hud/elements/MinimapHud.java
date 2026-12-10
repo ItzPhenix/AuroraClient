@@ -11,7 +11,6 @@ import net.aurora.boost.util.Draw;
 import net.aurora.boost.util.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 
 public final class MinimapHud extends HudElement {
 	private static final int PAD = 5;
@@ -66,7 +65,7 @@ public final class MinimapHud extends HudElement {
 			phi = rotate ? Math.PI - Math.toRadians(yaw) : 0;
 			bpp = 2.0 * AuroraConfig.get().minimapRange / size;
 			MapSampler.compose(mc, px, pz, phi, size, bpp, round, (int) Math.round(size * net.aurora.boost.util.Glass.scale(g)));
-			g.blit(RenderPipelines.GUI_TEXTURED, MapSampler.TEXTURE, mx, my, 0, 0, size, size, MapSampler.N, MapSampler.N, MapSampler.N, MapSampler.N);
+			g.blit(net.aurora.boost.compat.Compat.GUI_TEXTURED, MapSampler.TEXTURE, mx, my, 0, 0, size, size, MapSampler.N, MapSampler.N, MapSampler.N, MapSampler.N);
 		}
 		MapFrame.draw(g, mc, 0, 0, total, round, mc.getWindow().getGuiScale() * net.aurora.boost.hud.HudManager.currentScale());
 		if (!ok) return;

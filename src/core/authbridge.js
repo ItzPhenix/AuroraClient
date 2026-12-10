@@ -4,6 +4,7 @@ const crypto = require('crypto');
 
 let info = null;
 let handlers = {};
+const extra = {};
 
 function readBody(req) {
   return new Promise((resolve) => {
@@ -14,7 +15,7 @@ function readBody(req) {
 }
 
 async function start(refresh, ext = {}) {
-  handlers = { refresh, ...ext };
+  handlers = { refresh, ...ext, ...extra };
   if (info) return info;
   const key = crypto.randomBytes(16).toString('hex');
   const srv = http.createServer(async (req, res) => {
@@ -23,6 +24,8 @@ async function start(refresh, ext = {}) {
     try {
       if (req.method === 'POST' && req.url === '/refresh') return reply(200, await handlers.refresh());
       if (req.method === 'GET' && req.url === '/accounts' && handlers.list) return reply(200, handlers.list());
+      if (req.method === 'GET' && req.url === '/discord' && (handlers.discord || extra.discord)) return reply(200, await (handlers.discord || extra.discord)());
+      if (req.method === 'POST' && req.url === '/restart' && handlers.restart) return reply(200, await handlers.restart(await readBody(req)));
       if (req.method === 'POST' && req.url === '/switch' && handlers.switchTo) {
         const body = await readBody(req);
         return reply(200, await handlers.switchTo(String(body.id || '')));
@@ -39,4 +42,6 @@ async function start(refresh, ext = {}) {
   return info;
 }
 
-module.exports = { start };
+function setExtra(name, fn) { extra[name] = fn; handlers[name] = fn; }
+
+module.exports = { start, setExtra };

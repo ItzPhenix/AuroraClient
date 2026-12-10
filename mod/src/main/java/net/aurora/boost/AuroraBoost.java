@@ -50,6 +50,7 @@ public final class AuroraBoost implements ClientModInitializer {
 	public static KeyMapping toolsKey;
 	public static KeyMapping stopwatchKey;
 	public static KeyMapping plusKey;
+	public static KeyMapping discordKey;
 
 	public static boolean isTestRun() {
 		for (Object k : System.getProperties().keySet()) if (String.valueOf(k).startsWith("aurora.boost.")) return true;
@@ -63,6 +64,8 @@ public final class AuroraBoost implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		AuroraConfig.load();
+		net.aurora.boost.gui.AuroraMenus.register();
+		net.aurora.boost.gui.TitleBackdrop.preload();
 		net.aurora.boost.feature.HotLoad.cleanup();
 
 		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.menu", InputConstants.KEY_RSHIFT, CATEGORY));
@@ -87,13 +90,15 @@ public final class AuroraBoost implements ClientModInitializer {
 		notesKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.notes", InputConstants.KEY_N, CATEGORY));
 		toolsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.tools", InputConstants.UNKNOWN.getValue(), CATEGORY));
 		stopwatchKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.stopwatch", InputConstants.UNKNOWN.getValue(), CATEGORY));
+		discordKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.discord", InputConstants.KEY_J, CATEGORY));
 		plusKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.plus", InputConstants.UNKNOWN.getValue(), CATEGORY));
 		net.aurora.boost.feature.CommandKeys.register(KeyMappingHelper::registerKeyMapping, CATEGORY);
 
 		net.aurora.boost.feature.ServerRules.init();
 		net.aurora.boost.feature.ChatAlerts.init();
 		net.aurora.boost.feature.Tooltips.init();
-		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "hud"), HudManager::render);
+		net.aurora.boost.feature.HudTweaks.init();
+		net.aurora.boost.compat.Compat.hud(Identifier.fromNamespaceAndPath(MOD_ID, "hud"), HudManager::render);
 		ClientTickEvents.END_CLIENT_TICK.register(AuroraBoost::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(net.aurora.boost.feature.AutoRelog::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(net.aurora.boost.feature.HitStats::tick);
@@ -108,11 +113,13 @@ public final class AuroraBoost implements ClientModInitializer {
 			net.aurora.boost.map.MapStore.saveNow();
 		});
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+			net.aurora.boost.gui.ChatTabBar.install(mc, screen);
+			net.aurora.boost.feature.ScrollTooltip.install(screen);
 			if (screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen) {
-				ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> net.aurora.boost.feature.AutoRelog.render(g, mc, s));
+				net.aurora.boost.compat.Compat.afterExtract(screen, (s, g, mx, my, delta) -> net.aurora.boost.feature.AutoRelog.render(g, mc, s));
 			}
 			if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs) {
-				ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> net.aurora.boost.feature.ShulkerPreview.render(g, mc, cs, mx, my));
+				net.aurora.boost.compat.Compat.afterExtract(screen, (s, g, mx, my, delta) -> net.aurora.boost.feature.ShulkerPreview.render(g, mc, cs, mx, my));
 			}
 			if (screen instanceof TitleScreen || screen instanceof PauseScreen) {
 				ScreenKeyboardEvents.afterKeyPress(screen).register((s, event) -> {
@@ -142,8 +149,8 @@ public final class AuroraBoost implements ClientModInitializer {
 			}
 			if (screen instanceof TitleScreen) {
 				net.aurora.boost.gui.FriendsPanel.install(mc, screen);
-				ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
-					if (!AuroraConfig.get().titleScreenLabel) return;
+				net.aurora.boost.compat.Compat.afterExtract(screen, (s, g, mx, my, delta) -> {
+					if (!AuroraConfig.get().titleScreenLabel || s instanceof net.aurora.boost.gui.AuroraTitleScreen) return;
 					String label = "Aurora Boost v" + VERSION;
 					int x = 4;
 					int y = 4;
@@ -231,6 +238,7 @@ public final class AuroraBoost implements ClientModInitializer {
 		while (plusKey.consumeClick()) {
 			if (net.aurora.boost.compat.Compat.screen(mc) == null) net.aurora.boost.compat.Compat.setScreen(mc, new net.aurora.boost.gui.PlusStyleScreen(null));
 		}
+		while (discordKey.consumeClick()) net.aurora.boost.feature.DiscordVoice.toggle();
 		while (stopwatchKey.consumeClick()) net.aurora.boost.feature.Timers.toggleWatch();
 		net.aurora.boost.feature.CommandKeys.tick(mc);
 		net.aurora.boost.feature.Timers.tick(mc);
@@ -242,6 +250,8 @@ public final class AuroraBoost implements ClientModInitializer {
 		net.aurora.boost.feature.StreamMode.tick(mc);
 		net.aurora.boost.feature.Presets.tick(mc);
 		AutoBoost.tick(mc);
+		net.aurora.boost.feature.MediaInfo.tick();
+		net.aurora.boost.feature.HitColor.apply();
 		Comfort.tick(mc);
 		AuroraConfig.tick();
 		net.aurora.boost.map.Waypoints.tick();

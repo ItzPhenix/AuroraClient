@@ -58,7 +58,7 @@ public final class VoiceHud extends HudElement {
 		}
 	}
 
-	private static void mic(GuiGraphicsExtractor g, int x, int y, int c, boolean slashed) {
+	static void mic(GuiGraphicsExtractor g, int x, int y, int c, boolean slashed) {
 		g.fill(x + 2, y, x + 5, y + 5, c);
 		g.fill(x + 1, y + 4, x + 2, y + 5, c);
 		g.fill(x + 5, y + 4, x + 6, y + 5, c);

@@ -54,7 +54,25 @@ function pidIsJava(pid) {
   } catch { return true; }
 }
 
-const emit = (c, d) => { if (win && !win.isDestroyed()) win.webContents.send(c, d); };
+const CON_CH = new Set(['log', 'game-state', 'progress']);
+const CON = { logs: [], profile: null, state: 'idle', since: 0 };
+const emit = (c, d) => {
+  if (win && !win.isDestroyed()) win.webContents.send(c, d);
+  if (!CON_CH.has(c)) return;
+  if (c === 'log') { CON.logs.push(d); if (CON.logs.length > 6000) CON.logs.splice(0, CON.logs.length - 6000); }
+  if (c === 'game-state') { CON.state = d.state; if (d.state === 'running' && !CON.since) CON.since = Date.now(); }
+};
+
+function openConsoleWindow(profile, reset = true) {
+  if (reset) {
+    CON.logs = [];
+    CON.since = 0;
+    CON.state = 'installing';
+  }
+  if (profile) CON.profile = { name: profile.name, mc: profile.mc, loader: profile.loader, color: profile.color };
+  if (win && !win.isDestroyed()) win.webContents.send('console-reset', { profile: CON.profile, show: true });
+}
+
 
 function handle(name, fn) {
   ipcMain.handle(name, async (_e, ...a) => {
@@ -124,7 +142,7 @@ handle('profile:save', (p) => {
     if (gfxPreset) cur.gfxPreset = gfxPreset; else delete cur.gfxPreset;
   }
   else {
-    cur = { color: '#8b5cf6', lastPlayed: null, created: Date.now(), ...p, id: `${slug(p.name)}-${crypto.randomBytes(2).toString('hex')}` };
+    cur = { color: '#8b5cf6', lastPlayed: null, created: Date.now(), ...p, autoPerf: ['fabric', 'quilt'].includes(p.loader), id: `${slug(p.name)}-${crypto.randomBytes(2).toString('hex')}` };
     cfg.profiles.push(cur);
     if (!cfg.selectedProfile) cfg.selectedProfile = cur.id;
   }
@@ -319,12 +337,72 @@ function discordActivity(playing) {
   }
   return { details: Tx('Im Launcher'), state: p ? Tx`Profil: ${p.name}` : Tx('Bereit zum Spielen'), start: startedAt0, buttons };
 }
+function encSecret(v) {
+  if (!v) return '';
+  try { return safeStorage.isEncryptionAvailable() ? 'e:' + safeStorage.encryptString(v).toString('base64') : 'p:' + Buffer.from(v).toString('base64'); } catch { return ''; }
+}
+function decSecret(v) {
+  if (!v) return '';
+  try { return v.startsWith('e:') ? safeStorage.decryptString(Buffer.from(v.slice(2), 'base64')) : Buffer.from(v.slice(2), 'base64').toString(); } catch { return ''; }
+}
+function discordRedirect() { return S.get().settings.discordRedirect || 'http://127.0.0.1'; }
+async function discordTokenRequest(params) {
+  const st = S.get().settings;
+  const secret = decSecret(st.discordSecret);
+  if (!secret) throw new Error(Tx('Für das Discord-Overlay fehlt das Client-Secret deiner App.'));
+  const body = new URLSearchParams({ client_id: st.discordClientId || DISCORD_APP_ID, client_secret: secret, redirect_uri: discordRedirect(), ...params });
+  const r = await fetch('https://discord.com/api/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error(Tx`Discord hat die Anmeldung abgelehnt: ${j.error_description || j.error || r.status}`);
+  const tok = { access: j.access_token, refresh: j.refresh_token, expires: Date.now() + (j.expires_in || 604800) * 1000 };
+  st.discordVoice = encSecret(JSON.stringify(tok));
+  S.save();
+  return tok;
+}
+const discordVoiceAuth = {
+  async getToken() {
+    const st = S.get().settings;
+    if (st.discordOverlay === false || !st.discordVoice) return null;
+    let tok = null;
+    try { tok = JSON.parse(decSecret(st.discordVoice) || 'null'); } catch {  }
+    if (!tok) return null;
+    if (Date.now() > tok.expires - 120000 && tok.refresh) {
+      try { tok = await discordTokenRequest({ grant_type: 'refresh_token', refresh_token: tok.refresh }); } catch { return null; }
+    }
+    return tok.access;
+  },
+};
+require('./src/core/authbridge').setExtra('discord', () => ({ enabled: S.get().settings.discordOverlay !== false && !!S.get().settings.discordVoice, ...Discord.voiceState() }));
+handle('discord:overlay-status', () => {
+  const st = S.get().settings;
+  const v = Discord.voiceState();
+  return { enabled: st.discordOverlay !== false, hasSecret: !!st.discordSecret, linked: !!st.discordVoice, connected: v.connected, channel: v.channel, members: v.members.length, redirect: discordRedirect(), discordRunning: Discord.ready };
+});
+handle('discord:overlay-connect', async (secret) => {
+  const st = S.get().settings;
+  if (typeof secret === 'string' && secret.trim()) { st.discordSecret = encSecret(secret.trim()); S.save(); }
+  if (!Discord.ready) throw new Error(Tx('Discord läuft nicht. Starte Discord und versuche es erneut.'));
+  const code = await Discord.authorize();
+  await discordTokenRequest({ grant_type: 'authorization_code', code });
+  Discord.authed = false;
+  Discord.setVoiceAuth(discordVoiceAuth);
+  return true;
+});
+handle('discord:overlay-disconnect', () => {
+  const st = S.get().settings;
+  delete st.discordVoice;
+  S.save();
+  Discord.setVoiceAuth(null);
+  return true;
+});
+
 function startDiscord() {
   const st = S.get().settings;
   const id = st.discordClientId || DISCORD_APP_ID;
   if (st.discord === false || !id) return Discord.stop();
   Discord.start(id);
   Discord.setActivity(discordActivity(null));
+  Discord.setVoiceAuth(st.discordOverlay !== false && st.discordVoice ? discordVoiceAuth : null);
 }
 
 function startHub() {
@@ -423,13 +501,14 @@ handle('coop:join', async (name) => {
 
 let starting = false;
 let repairing = false;
-const launchGame = async (id, server = '') => {
+const launchGame = async (id, server = '', world = '') => {
   if (game || starting) throw new Error(Tx('Es läuft bereits ein Spiel.'));
   if (repairing) throw new Error(Tx('Gerade wird eine Instanz repariert.'));
   const cfg = S.get();
   const profile = profileById(id);
   const acc = cfg.accounts.find((a) => a.id === cfg.selectedAccount);
   if (!acc) throw new Error(Tx('Du hast noch keinen Account gewählt. Leg zuerst unter „Einstellungen“ einen an.'));
+  if (cfg.settings.consoleWindow !== false && !process.env.AURORA_SHOT) { try { openConsoleWindow(profile); } catch {  } }
   emit('log', `──────── Start: ${profile.name} (${profile.mc}, ${profile.loader}) ────────`);
   emit('game-state', { state: 'installing' });
   starting = true;
@@ -441,7 +520,7 @@ const launchGame = async (id, server = '') => {
       if (r.fixed.length) emit('hub-toast', Tx('Mods angepasst: ') + r.fixed.join(', '));
       for (const d of r.disabled || []) emit('toast-main', Tx`${d.name} wurde abgeschaltet, sonst startet das Spiel nicht: ${d.reason}`);
     } catch (e) { emit('log', Tx`[Aurora] Mod-Prüfung übersprungen: ${e.message}`); }
-    const child = await L.launch(profile, acc, (stage, done, total) => { launchStage = stage; emit('progress', { stage, done, total }); }, (l) => emit('log', l), server);
+    const child = await L.launch(profile, acc, (stage, done, total) => { launchStage = stage; emit('progress', { stage, done, total }); }, (l) => emit('log', l), server, world);
     game = child;
     exportWithFiles(profile).then((pk) => Hub.offerPack(pk)).catch(() => { try { Hub.offerPack(Share.exportPack(profile)); } catch {  } });
     const startedAt = Date.now();
@@ -464,6 +543,11 @@ const launchGame = async (id, server = '') => {
       cloudAuto(profile, startedAt);
       emit('log', Tx`[Aurora] Spiel beendet (Code ${code})`);
       emit('game-state', { state: 'idle', code });
+      if (code && code !== 0 && !stoppedByUser && child.javaAuto && Date.now() - startedAt < 45000 && !profile.javaMode) {
+        profile.javaMode = 'mojang';
+        S.save();
+        emit('log', Tx('[Aurora] Das Spiel ist direkt beim Start abgestürzt. Beim nächsten Start nimmt Aurora wieder die Standard-Java-Version von Mojang.'));
+      }
       if (code && code !== 0 && !stoppedByUser) {
         try {
           const r = Doctor.analyze(profile, P.instance(profile.id), startedAt);
@@ -471,6 +555,11 @@ const launchGame = async (id, server = '') => {
         } catch (e) { emit('log', Tx`[Aurora] Crash-Doktor: ${e.message}`); }
       }
       stoppedByUser = false;
+      if (child.restartReq?.want) {
+        const rq = child.restartReq;
+        setTimeout(() => launchGame(profile.id, rq.server || '', rq.world || '').catch((e) => emit('log', Tx`[Aurora] Neustart fehlgeschlagen: ${e.message}`)), 1200);
+        return;
+      }
       if (win && win.isMinimized()) win.restore();
     });
   } catch (e) {
@@ -588,6 +677,10 @@ function writeCliShims() {
   } catch {  }
 }
 handle('api:info', () => ({ enabled: S.get().settings.api !== false, bin: path.join(P.root, 'bin'), file: Api.FILE }));
+handle('console:init', () => { if (!CON.profile) { try { const p = profileById(S.get().selectedProfile); CON.profile = { name: p.name, mc: p.mc, loader: p.loader, color: p.color }; } catch {  } } return { logs: CON.logs, profile: CON.profile, state: game ? 'running' : starting ? 'installing' : 'idle', since: CON.since }; });
+handle('console:folder', () => { const p = CON.profile && S.get().profiles.find((x) => x.name === CON.profile.name); shell.openPath(p ? path.join(P.instance(p.id), 'logs') : P.root); });
+handle('console:copy', (t) => { clipboard.writeText(String(t || '')); });
+handle('console:open', () => { if (!CON.profile) { try { const p = profileById(S.get().selectedProfile); CON.profile = { name: p.name, mc: p.mc, loader: p.loader, color: p.color }; } catch {  } } CON.state = game ? 'running' : starting ? 'installing' : 'idle'; openConsoleWindow(null, false); });
 handle('game:stop', () => { if (game) { stoppedByUser = true; game.kill(); } });
 
 handle('crash:analyze', (pid) => { const p = profileById(pid); return Doctor.analyze(p, P.instance(p.id), 0); });
@@ -926,6 +1019,16 @@ function createWindow() {
         await new Promise((r) => setTimeout(r, 2500));
         if (click) { await win.webContents.executeJavaScript(click.startsWith('!') ? click.slice(1) : `document.querySelector('${click}')?.click()`); await new Promise((r) => setTimeout(r, 600)); }
         fs.writeFileSync(path.join(process.env.AURORA_SHOT, v.replace(/[^a-z0-9]+/gi, '_') + '.png'), (await win.webContents.capturePage()).toPNG());
+      }
+      if (process.env.AURORA_CONSHOT) {
+        openConsoleWindow(profileById(S.get().selectedProfile));
+        const demo = fs.readFileSync(process.env.AURORA_CONSHOT, 'utf8').split(String.fromCharCode(10)).map((l) => l.trimEnd());
+        emit('progress', { stage: 'Bibliotheken', done: 40, total: 120 });
+        await new Promise((r) => setTimeout(r, 1500));
+        for (const l of demo) emit('log', l);
+        emit('game-state', { state: 'running' });
+        await new Promise((r) => setTimeout(r, 2500));
+        fs.writeFileSync(path.join(process.env.AURORA_SHOT, 'console_window.png'), (await win.webContents.capturePage()).toPNG());
       }
       app.quit();
     });

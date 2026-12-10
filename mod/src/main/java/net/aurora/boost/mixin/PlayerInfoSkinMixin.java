@@ -13,6 +13,7 @@ abstract class PlayerInfoSkinMixin {
 	@Inject(method = "getSkin", at = @At("RETURN"), cancellable = true, require = 0)
 	private void aurora$localSkin(CallbackInfoReturnable<PlayerSkin> cir) {
 		PlayerInfo self = (PlayerInfo) (Object) this;
-		cir.setReturnValue(LocalSkin.apply(cir.getReturnValue(), self.getProfile().name()));
+		if (net.aurora.boost.feature.NickHider.hideSkin(self.getProfile().name())) cir.setReturnValue(net.minecraft.client.resources.DefaultPlayerSkin.getDefaultSkin());
+		else cir.setReturnValue(LocalSkin.apply(cir.getReturnValue(), self.getProfile().name()));
 	}
 }

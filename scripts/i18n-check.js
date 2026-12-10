@@ -1,6 +1,6 @@
 const acorn=require('acorn'),walk=require('acorn-walk'),fs=require('fs');
 const R=require('path').join(__dirname,'..')+'/',Tx=require(R+'renderer/i18n.js'),D=require(R+'renderer/lang-en.js');
-const files=['main.js','renderer/app.js','renderer/eventpacks/advent/pack.js','renderer/calendar.js', 'renderer/cloud.js', 'renderer/servers.js',...fs.readdirSync(R+'src/core').map(f=>'src/core/'+f)];
+const files=['main.js','renderer/app.js','renderer/eventpacks/advent/pack.js','renderer/calendar.js', 'renderer/cloud.js', 'renderer/servers.js', 'renderer/consolesheet.js',...fs.readdirSync(R+'src/core').map(f=>'src/core/'+f)];
 const used=new Set(),miss=[];
 for(const f of files){const src=fs.readFileSync(R+f,'utf8');const ast=acorn.parse(src,{ecmaVersion:'latest'});const seen=new Set();
  const add=(x)=>{const k=Tx.keyOf(x).key;if(D[k]!==undefined||D[k]===''){used.add(k);return;}if(/\p{L}{2}/u.test(k.replace(/\{\d+\}/g,''))&&!seen.has(k)&&(/[äöüß„…]/i.test(k)||/[A-Z]/.test(k)&&!/^[A-Z_\d]+$/.test(k)||/ /.test(k))&&!/^[-#.\[:\/(]|;$|^[a-z]+[A-Z]|\(|=/.test(k)){seen.add(k);miss.push(f+'| '+k);}};

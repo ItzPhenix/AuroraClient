@@ -13,11 +13,19 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 
 public final class FriendsPanel {
-	private static final int W = 104;
+	public static final int W = 104;
 	private static final int ROW = 14;
 	private static final int Y = 92;
 
 	private FriendsPanel() {
+	}
+
+	public interface Slot {
+		int[] friendsSlot();
+	}
+
+	private static int[] slot(Screen s) {
+		return s instanceof Slot sl ? sl.friendsSlot() : new int[] {s.width - W - 6, Y, s.height - 44};
 	}
 
 	private static List<Social.Friend> sorted() {
@@ -27,29 +35,44 @@ public final class FriendsPanel {
 	}
 
 	private static int rows(Screen s, List<Social.Friend> l) {
-		return Math.min(l.size(), Math.max(1, (s.height - Y - 44) / ROW));
+		int[] sl = slot(s);
+		return Math.min(l.size(), Math.max(1, (sl[2] - sl[1] - 20) / ROW));
 	}
 
 	public static void install(Minecraft mc, Screen screen) {
-		ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> render(mc, s, g, mx, my));
+		net.aurora.boost.compat.Compat.afterExtract(screen, (s, g, mx, my, delta) -> render(mc, s, g, mx, my));
 		ScreenMouseEvents.allowMouseClick(screen).register((s, ev) -> !click(mc, s, ev.x(), ev.y()));
 	}
 
+	private static final long SINCE = System.currentTimeMillis();
+
+	private static boolean waiting() {
+		if (Social.online()) return false;
+		String st = Social.status();
+		return "connecting".equals(st) || "offline".equals(st) && System.currentTimeMillis() - SINCE < 15000;
+	}
+
 	private static boolean enabled() {
-		return AuroraConfig.get().socialEnabled && AuroraConfig.get().titleFriendsPanel && Social.online();
+		return AuroraConfig.get().socialEnabled && AuroraConfig.get().titleFriendsPanel && (Social.online() || waiting());
 	}
 
 	private static void render(Minecraft mc, Screen s, GuiGraphicsExtractor g, int mx, int my) {
 		if (!enabled()) return;
+		int[] sl = slot(s);
+		if (sl == null) return;
 		List<Social.Friend> l = sorted();
 		int n = rows(s, l);
-		int x = s.width - W - 6;
-		int y = Y;
+		int x = sl[0];
+		int y = sl[1];
 		int h = 16 + Math.max(1, n) * ROW + 4;
 		if (net.aurora.boost.util.Theme.clean) net.aurora.boost.util.Glass.tile(g, x, y, x + W, y + h, 8, 0xA00B1424, 0.8F);
 		else g.fill(x, y, x + W, y + h, 0x99101222);
 		if (!net.aurora.boost.util.Theme.clean) g.fill(x, y, x + W, y + 1, 0xFF8B5CF6);
 		g.text(Fonts.ui(), Tr.get("panel.title", l.stream().filter(Social.Friend::online).count()), x + 6, y + 5, 0xFFFFFFFF, true);
+		if (waiting()) {
+			g.text(Fonts.ui(), "§7" + Tr.get("social.status.connecting"), x + 6, y + 20, 0xFFFFFFFF, false);
+			return;
+		}
 		if (l.isEmpty()) {
 			g.text(Fonts.ui(), "§7" + Tr.get("friends.none_short"), x + 6, y + 20, 0xFFFFFFFF, false);
 			return;
@@ -69,10 +92,12 @@ public final class FriendsPanel {
 
 	private static boolean click(Minecraft mc, Screen s, double mx, double my) {
 		if (!enabled()) return false;
+		int[] sl = slot(s);
+		if (sl == null) return false;
 		List<Social.Friend> l = sorted();
 		int n = rows(s, l);
-		int x = s.width - W - 6;
-		int y = Y;
+		int x = sl[0];
+		int y = sl[1];
 		if (mx < x || mx >= x + W || my < y || my >= y + 16 + Math.max(1, n) * ROW + 4) return false;
 		if (my < y + 16) {
 			net.aurora.boost.compat.Compat.setScreen(mc, new FriendsScreen(s));

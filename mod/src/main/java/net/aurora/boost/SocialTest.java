@@ -217,7 +217,7 @@ final class SocialTest {
 		}
 	}
 
-	private static final class BadgePreview extends net.minecraft.client.gui.screens.Screen {
+	private static final class BadgePreview extends net.aurora.boost.compat.CompatScreen {
 		BadgePreview() {
 			super(Component.literal("Badge"));
 		}
@@ -267,7 +267,7 @@ final class SocialTest {
 					for (var c : cs.children()) {
 						if (c instanceof net.minecraft.client.gui.components.Button b && b.active) {
 							log("bestaetige '{}'", b.getMessage().getString());
-							b.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+							b.onPress(net.aurora.boost.compat.Compat.enterKey());
 							wait = 40;
 							return;
 						}

@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.aurora.boost.AuroraBoost;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.aurora.boost.compat.AuroraTexture;
 import net.minecraft.resources.Identifier;
 
 public final class CosmeticIcons {
@@ -61,12 +61,12 @@ public final class CosmeticIcons {
 
 	private static Identifier register(String name, BufferedImage img) {
 		Minecraft mc = Minecraft.getInstance();
-		DynamicTexture t = new DynamicTexture("aurora_icon_" + name, img.getWidth(), img.getHeight(), true);
+		AuroraTexture t = new AuroraTexture("aurora_icon_" + name, img.getWidth(), img.getHeight());
 		var pix = t.getPixels();
 		for (int y = 0; y < img.getHeight(); y++) for (int x = 0; x < img.getWidth(); x++) pix.setPixel(x, y, img.getRGB(x, y));
 		t.upload();
 		Identifier tid = Identifier.fromNamespaceAndPath(AuroraBoost.MOD_ID, "icon/" + name);
-		mc.getTextureManager().register(tid, t);
+		t.register(tid);
 		return tid;
 	}
 

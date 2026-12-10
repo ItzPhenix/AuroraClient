@@ -10,7 +10,6 @@ import net.aurora.boost.util.Tr;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 
 public final class ScreenshotToast {
 	private static File file;
@@ -56,7 +55,7 @@ public final class ScreenshotToast {
 		if (th != null) {
 			g.pose().pushMatrix();
 			g.pose().scale((float) (1 / gs), (float) (1 / gs));
-			g.blit(RenderPipelines.GUI_TEXTURED, th.id(), (int) Math.round(ix * gs), (int) Math.round(iy * gs), 0, 0, th.w(), th.h(), th.w(), th.h(), th.w(), th.h());
+			g.blit(net.aurora.boost.compat.Compat.GUI_TEXTURED, th.id(), (int) Math.round(ix * gs), (int) Math.round(iy * gs), 0, 0, th.w(), th.h(), th.w(), th.h(), th.w(), th.h());
 			g.pose().popMatrix();
 		} else {
 			g.fill(ix, iy, ix + iw, iy + ih, Theme.ink(0x18));

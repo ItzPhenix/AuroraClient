@@ -150,7 +150,7 @@ public final class ConfigEditScreen extends AuroraBaseScreen {
 		for (Row r : rows) {
 			int ry = r.y() - (int) scroll;
 			if (ry + r.h() < top || ry > bottom) {
-				if (r.box() != null) r.box().visible = false;
+				if (r.box() != null) net.aurora.boost.compat.Compat.setVisible(r.box(), false);
 				continue;
 			}
 			if (r.header()) {
@@ -175,9 +175,9 @@ public final class ConfigEditScreen extends AuroraBaseScreen {
 					eb.setY(ry + 3);
 					eb.setWidth(bw);
 				}
-				eb.visible = inside || (ry >= top && ry + r.h() <= bottom);
+				net.aurora.boost.compat.Compat.setVisible(eb, inside || (ry >= top && ry + r.h() <= bottom));
 				g.text(font, Tr.ellipsize(font, r.field().key, pw - 32 - bw - 12), px + 18, ry + 9, Theme.TEXT, false);
-				eb.extractRenderState(g, mx, my, a);
+				net.aurora.boost.compat.Compat.render(eb, g, mx, my, a);
 				if (!r.field().changed() && !r.field().valid()) eb.setTextColor(Theme.BAD);
 				else eb.setTextColor(r.field().valid() ? Theme.TEXT : Theme.BAD);
 			}

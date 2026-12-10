@@ -29,7 +29,7 @@ public final class HudManager {
 		new MemoryHud(), new ClockHud(), new CompassHud(), new ComboHud(), new ReachHud(), new SpeedHud(), new ServerHud(), new MinimapHud(),
 		new net.aurora.boost.hud.elements.NetGraphHud(), new net.aurora.boost.hud.elements.SessionHud(), new net.aurora.boost.hud.elements.CompassBarHud(), new net.aurora.boost.hud.elements.ItemCounterHud(), new net.aurora.boost.hud.elements.TargetHud(),
 		new net.aurora.boost.hud.elements.HungerHud(),
-		new net.aurora.boost.hud.elements.ElytraHud(), new net.aurora.boost.hud.elements.PickupHud(), new net.aurora.boost.hud.elements.WorldTimeHud(), new net.aurora.boost.hud.elements.TodoHud(), new net.aurora.boost.hud.elements.TimerHud(), new net.aurora.boost.hud.elements.ChatHud()
+		new net.aurora.boost.hud.elements.ElytraHud(), new net.aurora.boost.hud.elements.PickupHud(), new net.aurora.boost.hud.elements.WorldTimeHud(), new net.aurora.boost.hud.elements.TodoHud(), new net.aurora.boost.hud.elements.TimerHud(), new net.aurora.boost.hud.elements.ChatHud(), new net.aurora.boost.hud.elements.SprintHud(), new net.aurora.boost.hud.elements.PackHud(), new net.aurora.boost.hud.elements.DiscordHud()
 	);
 
 	private static long frames;
@@ -86,7 +86,7 @@ public final class HudManager {
 
 	public static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null) return;
+		if (mc.player == null || net.aurora.boost.compat.Compat.screen(mc) instanceof net.aurora.boost.gui.AuroraPauseScreen) return;
 		net.aurora.boost.feature.Crosshair.renderHud(g, mc);
 		try {
 			net.aurora.boost.feature.Alerts.render(g, mc);

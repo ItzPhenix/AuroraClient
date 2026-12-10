@@ -37,8 +37,17 @@
   }
   function cats() {
     var box = $('st-cats'); box.textContent = '';
+    var n = { all: 0 };
+    Object.keys(state.catalog).forEach(function (k) {
+      if (state.catalog[k].r === 'exclusive' && state.owned.indexOf(k) < 0) return;
+      var kind = k.split(':')[0]; n[kind] = (n[kind] || 0) + 1; n.all++;
+    });
     Object.keys(T.cats).forEach(function (k) {
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = T.cats[k]; b.className = 'st-chip' + (k === cat ? ' on' : '');
+      if (!n[k]) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'st-cat' + (k === cat ? ' on' : '');
+      var l = document.createElement('span'); l.textContent = T.cats[k];
+      var c = document.createElement('small'); c.textContent = n[k];
+      b.append(l, c);
       b.onclick = function () { cat = k; cats(); render(); }; box.appendChild(b);
     });
   }
@@ -48,8 +57,10 @@
     var el = document.createElement('div'); el.className = 'st-item r-' + c.r;
     var pv = document.createElement('div'); pv.className = 'st-pv';
     var im = new Image(); im.alt = ''; im.loading = 'lazy'; im.src = '/auroraclient/assets/img/store/' + kind + '-' + id + '.webp'; im.onerror = function () { im.remove(); pv.textContent = T.cats[kind] || kind; }; pv.appendChild(im);
+    var meta = document.createElement('div'); meta.className = 'st-meta';
     var nm = document.createElement('h3'); nm.textContent = (names[k] && names[k][EN ? 'en' : 'de']) || id;
     var rb = document.createElement('span'); rb.className = 'st-rar'; rb.textContent = (state.rarities[c.r] && (EN ? T.rar[c.r] : state.rarities[c.r].name)) || c.r;
+    meta.append(nm, rb);
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn';
     if (owned) { btn.textContent = T.owned; btn.disabled = true; }
     else if (c.p === null) { btn.textContent = EN ? 'Exclusive' : 'Exklusiv'; btn.disabled = true; }
@@ -60,11 +71,12 @@
       btn.disabled = !afford; if (!afford) btn.title = T.short;
       btn.onclick = function () { if (pending !== k) { pending = k; render(); return; } buy(k); };
     }
-    el.append(pv, nm, rb, btn); return el;
+    if (owned) el.className += ' own';
+    el.append(pv, meta, btn); return el;
   }
   function render() {
     if (!state) return;
-    rarities(); if (!$('st-cats').children.length) cats();
+    rarities(); cats();
     var q = $('st-q').value.trim().toLowerCase(), r = $('st-r').value || 'all', free = $('st-free').checked;
     var keys = Object.keys(state.catalog).filter(function (k) {
       var c = state.catalog[k]; if (c.r === 'exclusive' && state.owned.indexOf(k) < 0) return false;

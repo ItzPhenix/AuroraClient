@@ -9,7 +9,15 @@
 		"SkyRendererMixin",
 		"VideoSettingsMixin",
 		"GuiCrosshairMixin",
-		"BlockEntityLimitMixin"
+		"BlockEntityLimitMixin",
+		"LocalTimeMixin",
+		"ScoreboardNumbersMixin",
+		"LoadingOverlayMixin",
+		"LevelLoadingScreenMixin",
+		"OverlayTextureMixin",
+		"ContainerScreenAccessor",
+		"MinecraftSessionAccessor",
+		"PanoramaMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

@@ -34,7 +34,7 @@ async function search(profile, { query = '', type = 'mod', sort = 'relevance', o
     hits: r.hits.map((h) => ({
       id: h.project_id, slug: h.slug, title: h.title, description: h.description, icon: h.icon_url,
       downloads: h.downloads, follows: h.follows || 0, author: h.author, categories: h.display_categories || [],
-      updated: Date.parse(h.date_modified) || 0, gallery: h.featured_gallery || null, color: h.color ?? null,
+      updated: Date.parse(h.date_modified) || 0, gallery: h.featured_gallery || (h.gallery && h.gallery[0]) || null, color: h.color ?? null,
     })),
   };
 }

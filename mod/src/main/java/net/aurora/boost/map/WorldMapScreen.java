@@ -8,24 +8,15 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 public final class WorldMapScreen extends net.aurora.boost.gui.AuroraBaseScreen {
-	private static final Identifier TEX = Identifier.fromNamespaceAndPath(AuroraBoost.MOD_ID, "worldmap");
-	private static final int MARGIN = 192;
-	private static int texW;
-	private static int texH;
 	private double viewX = Double.NaN;
 	private double viewZ;
-	private double prevCx = Double.NaN;
-	private double prevCz;
 	private static final float[] ZOOMS = {0.125F, 0.25F, 0.5F, 1F, 2F, 4F, 8F};
-	private static DynamicTexture texture;
 	private static double lastCx = Double.NaN;
+	private static String tileWorld = "";
 	private static double lastCz;
 	private static double zoomTarget = 1.0;
 	private static double zoomCur = 1.0;
@@ -38,19 +29,10 @@ public final class WorldMapScreen extends net.aurora.boost.gui.AuroraBaseScreen 
 	private double anchorSy;
 	private double anchorWx;
 	private double anchorWz;
-	private double builtZoomVal = -1;
-	private boolean builtHq;
-	private long lastMoveAt;
-	private long builtAt;
 
 	private final @Nullable Screen parent;
 	private double cx = Double.NaN;
 	private double cz = Double.NaN;
-	private int builtVersion = -1;
-	private double builtCx = Double.NaN;
-	private double builtCz;
-	private int builtW;
-	private int builtH;
 	private double pressX;
 	private double pressY;
 	private boolean wasDown;
@@ -72,6 +54,12 @@ public final class WorldMapScreen extends net.aurora.boost.gui.AuroraBaseScreen 
 		return cx;
 	}
 
+	public void debugPan(double guiPx) {
+		if (Double.isNaN(cx)) return;
+		cx += guiPx / zoom();
+		cz += guiPx * 0.35 / zoom();
+	}
+
 	public static void debugZoom(double z) {
 		zoomTarget = z;
 		zoomCur = z;
@@ -89,14 +77,10 @@ public final class WorldMapScreen extends net.aurora.boost.gui.AuroraBaseScreen 
 		}
 		viewX = cx;
 		viewZ = cz;
-		int ww = Math.max(64, minecraft.getWindow().getWidth()) + 2 * MARGIN;
-		int wh = Math.max(64, minecraft.getWindow().getHeight()) + 2 * MARGIN;
-		if (texture == null || ww != texW || wh != texH || minecraft.getTextureManager().getTexture(TEX) != texture) {
-			texW = ww;
-			texH = wh;
-			builtVersion = -1;
-			texture = new DynamicTexture("aurora_worldmap", texW, texH, true);
-			minecraft.getTextureManager().register(TEX, texture);
+		String world = Waypoints.worldKey(minecraft);
+		if (!world.equals(tileWorld)) {
+			MapTiles.clear();
+			tileWorld = world;
 		}
 	}
 
@@ -163,70 +147,6 @@ public final class WorldMapScreen extends net.aurora.boost.gui.AuroraBaseScreen 
 		return super.keyReleased(event);
 	}
 
-	private void compose(boolean hq) {
-		int w = texW;
-		int h = texH;
-		double gs = minecraft.getWindow().getGuiScale();
-		double zs = zoom() * gs;
-		var px = texture.getPixels();
-		double x0 = cx - w / 2.0 / zs;
-		double z0 = cz - h / 2.0 / zs;
-		int s = zs >= 1 ? 1 : (int) Math.min(hq ? 4 : 2, Math.ceil(1 / zs));
-		int gx0 = (int) Math.floor(x0) >> 4;
-		int gz0 = (int) Math.floor(z0) >> 4;
-		int gx1 = (int) Math.floor(x0 + w / zs + 1) >> 4;
-		int gz1 = (int) Math.floor(z0 + h / zs + 1) >> 4;
-		int gw = gx1 - gx0 + 1;
-		int gh = gz1 - gz0 + 1;
-		int[][] grid = new int[gw * gh][];
-		for (int j = 0; j < gh; j++) for (int i = 0; i < gw; i++) grid[j * gw + i] = MapStore.chunk(gx0 + i, gz0 + j);
-		boolean lines = zs >= 4;
-		double inv = 1 / zs;
-		for (int j = 0; j < h; j++) {
-			for (int i = 0; i < w; i++) {
-				int r = 0, g = 0, b = 0, n = 0;
-				int bx = 0, bz = 0;
-				double fx = 0, fz = 0;
-				for (int sb = 0; sb < s; sb++) {
-					double wzd = z0 + (j + (sb + 0.5) / s) * inv;
-					int wz = (int) Math.floor(wzd);
-					for (int sa = 0; sa < s; sa++) {
-						double wxd = x0 + (i + (sa + 0.5) / s) * inv;
-						int wx = (int) Math.floor(wxd);
-						bx = wx;
-						bz = wz;
-						fx = wxd - wx;
-						fz = wzd - wz;
-						int[] chunk = grid[((wz >> 4) - gz0) * gw + ((wx >> 4) - gx0)];
-						int c = chunk == null ? 0 : chunk[((wz & 15) << 4) | (wx & 15)];
-						if (c == 0) continue;
-						r += (c >> 16) & 255;
-						g += (c >> 8) & 255;
-						b += c & 255;
-						n++;
-					}
-				}
-				int c;
-				if (n == 0) {
-					c = ((bx >> 4) + (bz >> 4)) % 2 == 0 ? 0xFF0B0D1A : 0xFF0D1020;
-				} else {
-					c = 0xFF000000 | (r / n << 16) | (g / n << 8) | b / n;
-					if (lines && (((bx & 15) == 0 && fx < inv) || ((bz & 15) == 0 && fz < inv))) c = darken(c);
-				}
-				px.setPixel(i, j, c);
-			}
-		}
-		texture.upload();
-		builtVersion = MapStore.version();
-		builtCx = cx;
-		builtCz = cz;
-		builtZoomVal = zoomCur;
-		builtW = width;
-		builtH = height;
-		builtHq = hq;
-		builtAt = System.nanoTime();
-	}
-
 	private static void pill(GuiGraphicsExtractor g, int x, int y, int w, int h) {
 		if (Theme.clean) {
 			net.aurora.boost.util.Glass.tile(g, x, y, x + w, y + h, 8, 0xC00B1424, 0.8F);
@@ -253,11 +173,22 @@ public final class WorldMapScreen extends net.aurora.boost.gui.AuroraBaseScreen 
 		}
 	}
 
-	private static int darken(int c) {
-		int r = ((c >> 16) & 255) * 9 / 10;
-		int g = ((c >> 8) & 255) * 9 / 10;
-		int b = (c & 255) * 9 / 10;
-		return 0xFF000000 | (r << 16) | (g << 8) | b;
+	private void grid(GuiGraphicsExtractor g, double gs, double zs) {
+		int pw = (int) Math.round(width * gs), ph = (int) Math.round(height * gs);
+		double bx0 = cx - pw / 2.0 / zs, bz0 = cz - ph / 2.0 / zs;
+		int alpha = (int) Math.min(0x30, (zs - 4) * 8 + 0x14);
+		int col = alpha << 24;
+		g.pose().pushMatrix();
+		g.pose().scale((float) (1 / gs), (float) (1 / gs));
+		for (int x = (int) Math.floor(bx0 / 16) * 16; x <= bx0 + pw / zs; x += 16) {
+			int sx = (int) Math.round((x - bx0) * zs);
+			g.fill(sx, 0, sx + 1, ph, col);
+		}
+		for (int z = (int) Math.floor(bz0 / 16) * 16; z <= bz0 + ph / zs; z += 16) {
+			int sz = (int) Math.round((z - bz0) * zs);
+			g.fill(0, sz, pw, sz + 1, col);
+		}
+		g.pose().popMatrix();
 	}
 
 	@Override
@@ -270,23 +201,11 @@ public final class WorldMapScreen extends net.aurora.boost.gui.AuroraBaseScreen 
 		animate();
 		double gsc = minecraft.getWindow().getGuiScale();
 		double zsc = zoom() * gsc;
-		if (prevCx != cx || prevCz != cz || builtZoomVal != zoomCur) lastMoveAt = System.nanoTime();
-		prevCx = cx;
-		prevCz = cz;
-		boolean zoomChanged = builtZoomVal != zoomCur || builtW != width || builtH != height;
-		int dx = (int) Math.round((cx - builtCx) * zsc);
-		int dz = (int) Math.round((cz - builtCz) * zsc);
-		boolean out = Math.abs(dx) > MARGIN - 3 || Math.abs(dz) > MARGIN - 3;
-		boolean hq = System.nanoTime() - lastMoveAt > 140_000_000L && !dragging && held.isEmpty();
-		if (zoomChanged || out || (builtVersion != MapStore.version() && System.nanoTime() - builtAt > 300_000_000L) || (hq && !builtHq)) {
-			compose(hq);
-			dx = 0;
-			dz = 0;
-		}
-		viewX = builtCx + dx / zsc;
-		viewZ = builtCz + dz / zsc;
+		viewX = cx;
+		viewZ = cz;
 		g.fill(0, 0, width, height, 0xFF05060C);
-		g.blit(RenderPipelines.GUI_TEXTURED, TEX, 0, 0, MARGIN + dx, MARGIN + dz, width, height, texW - 2 * MARGIN, texH - 2 * MARGIN, texW, texH);
+		MapTiles.draw(g, cx, cz, zoom(), width, height, gsc);
+		if (zsc >= 4) grid(g, gsc, zsc);
 
 		g.fillGradient(0, 0, width, 40, 0xB0050610, 0x00050610);
 		g.fillGradient(0, height - 46, width, height, 0x00050610, 0xB0050610);

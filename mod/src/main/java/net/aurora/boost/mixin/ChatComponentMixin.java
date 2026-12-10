@@ -46,7 +46,7 @@ abstract class ChatComponentMixin {
 			refreshTrimmedMessages();
 		}
 		aurora$count = count;
-		Component out = Comfort.decorate(message);
+		Component out = net.aurora.boost.feature.ChatTabs.withHead(Comfort.decorate(message));
 		if (count > 1) out = out.copy().append(Component.literal(" (x" + count + ")").withStyle(ChatFormatting.GRAY));
 		return out;
 	}

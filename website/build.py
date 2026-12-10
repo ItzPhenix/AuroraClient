@@ -1,7 +1,7 @@
 """Baut die zweisprachige Website: website/de (deutsche Quelle) + en.json -> website/out (DE unter /, EN unter /en/).
 Danach scripts/release/up_site.py zum Hochladen. Fehlende Uebersetzungen werden aufgelistet."""
 import json, os, re, shutil
-R = os.path.dirname(os.path.abspath(__file__)); V = '15'
+R = os.path.dirname(os.path.abspath(__file__)); V = '16'
 D = json.load(open(R + '/en.json', encoding='utf8'))
 BASE = 'https://irgendwas.net/auroraclient/'
 PAGES = ['', 'features/', 'mod/', 'download/', 'store/', 'docs/', 'faq/', 'changelog/', 'kontakt/']

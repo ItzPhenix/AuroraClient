@@ -1,0 +1,25 @@
+{
+	"required": true,
+	"package": "net.aurora.boost.compat.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"WeatherEffectRendererMixin",
+		"EntityRendererMixin",
+		"ScreenEffectRendererMixin",
+		"SkyRendererMixin",
+		"VideoSettingsMixin",
+		"GuiCrosshairMixin",
+		"BlockEntityLimitMixin",
+		"LocalTimeMixin",
+		"ScoreboardNumbersMixin",
+		"LoadingOverlayMixin",
+		"LevelLoadingScreenMixin",
+		"OverlayTextureMixin",
+		"ContainerScreenAccessor",
+		"MinecraftSessionAccessor",
+		"PanoramaMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

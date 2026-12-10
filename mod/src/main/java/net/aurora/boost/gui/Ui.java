@@ -71,9 +71,9 @@ public final class Ui {
 		return s.substring(0, end) + "…";
 	}
 
-	private static final class GlassButton extends Button {
+	private static final class GlassButton extends net.aurora.boost.compat.CompatButton {
 		GlassButton(int x, int y, int w, int h, Component label, OnPress action) {
-			super(x, y, w, h, label, action, DEFAULT_NARRATION);
+			super(x, y, w, h, label, action);
 		}
 
 		@Override
@@ -82,12 +82,12 @@ public final class Ui {
 		}
 	}
 
-	private static final class IconButton extends Button {
+	private static final class IconButton extends net.aurora.boost.compat.CompatButton {
 		private final Fonts.Icon icon;
 		private final int color;
 
 		IconButton(int x, int y, int w, int h, Component label, OnPress action, Fonts.Icon icon, int color) {
-			super(x, y, w, h, label, action, DEFAULT_NARRATION);
+			super(x, y, w, h, label, action);
 			this.icon = icon;
 			this.color = color;
 			if (!label.getString().isEmpty()) setTooltip(net.minecraft.client.gui.components.Tooltip.create(label));
@@ -101,7 +101,7 @@ public final class Ui {
 		}
 	}
 
-	public static final class GlassEditBox extends EditBox {
+	public static final class GlassEditBox extends net.aurora.boost.compat.CompatEditBox {
 		private int x0;
 		private int w0;
 		private Component placeholder;

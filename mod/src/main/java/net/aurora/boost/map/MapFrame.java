@@ -4,13 +4,12 @@ import net.aurora.boost.AuroraBoost;
 import net.aurora.boost.util.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.aurora.boost.compat.AuroraTexture;
 import net.minecraft.resources.Identifier;
 
 public final class MapFrame {
 	private static final Identifier ID = Identifier.fromNamespaceAndPath(AuroraBoost.MOD_ID, "minimap_frame");
-	private static DynamicTexture texture;
+	private static AuroraTexture texture;
 	private static long builtKey = -1;
 
 	public static final float RIM = 5.5F;
@@ -21,17 +20,17 @@ public final class MapFrame {
 	public static void draw(GuiGraphicsExtractor g, Minecraft mc, int x, int y, int total, boolean round, double pxPerGui) {
 		int d = (int) Math.max(32, Math.round(total * pxPerGui));
 		long key = ((long) d << 2) | (round ? 1 : 0) | ((long) total << 40) | (Theme.clean ? 1L << 62 : 0);
-		if (texture == null || key != builtKey || mc.getTextureManager().getTexture(ID) != texture) {
+		if (texture == null || key != builtKey || !texture.live(ID)) {
 			build(mc, d, total, round);
 			builtKey = key;
 		}
-		g.blit(RenderPipelines.GUI_TEXTURED, ID, x, y, 0, 0, total, total, d, d, d, d);
+		g.blit(net.aurora.boost.compat.Compat.GUI_TEXTURED, ID, x, y, 0, 0, total, total, d, d, d, d);
 	}
 
 	private static void build(Minecraft mc, int d, int totalGui, boolean round) {
 		if (texture == null || texture.getPixels().getWidth() != d) {
-			texture = new DynamicTexture("aurora_minimap_frame", d, d, true);
-			mc.getTextureManager().register(ID, texture);
+			texture = new AuroraTexture("aurora_minimap_frame", d, d);
+			texture.register(ID);
 		}
 		var pix = texture.getPixels();
 		double s = d / (double) totalGui;

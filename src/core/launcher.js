@@ -16,9 +16,19 @@ function formatEvent(xml) {
   return out;
 }
 
-async function launch(profile, account, progress, onLog, server = '') {
+async function launch(profile, account, progress, onLog, server = '', world = '') {
   const inst = await M.installGame(profile, progress);
   try { if (!O.readOptions(profile).lang) O.writeOptions(profile, { lang: Tx.lang === 'en' ? 'en_us' : 'de_de' }); } catch {  }
+  if (profile.autoPerf && ['fabric', 'quilt'].includes(profile.loader) && S.get().settings.autoPerf !== false) {
+    onLog(Tx('[Aurora] Neues Profil: Performance-Mods werden einmalig installiert …'));
+    try {
+      const res = await O.applyPreset(profile, { mods: 'balanced', options: null }, (slug, st) => { if (st === 'busy') progress(Tx`Performance: ${slug}`, 0, 1); });
+      const ok = res.filter((r) => r.ok).map((r) => r.slug);
+      onLog(Tx`[Aurora] Performance-Mods: ${ok.join(', ') || '-'}`);
+      delete profile.autoPerf;
+      S.save();
+    } catch (e) { onLog(Tx`[Aurora] Performance-Mods übersprungen: ${e.message}`); }
+  }
   if (S.get().settings.autoInstallMod !== false) {
     try {
       const names = await Bundled.ensure(profile, progress);
@@ -27,9 +37,11 @@ async function launch(profile, account, progress, onLog, server = '') {
   }
   progress(Tx('Starte Minecraft'), 1, 1);
   const acc = await A.forLaunch(account);
+  const restartReq = { want: false };
   try {
     let current = account;
     const bridge = await require('./authbridge').start(async () => { const f = await A.forLaunch(current, true); return { token: f.token, name: f.name, uuid: f.uuid }; }, {
+      restart: (b) => { restartReq.want = true; restartReq.world = typeof b.world === 'string' ? b.world.slice(0, 200) : ''; restartReq.server = typeof b.server === 'string' ? b.server.slice(0, 200) : ''; onLog(Tx('[Aurora] Neustart angefordert, das Spiel startet gleich wieder.')); return { ok: true }; },
       list: () => ({ current: current.id, accounts: (S.get().accounts || []).map((a) => ({ id: a.id, name: a.name, uuid: a.uuid })) }),
       switchTo: async (id) => {
         const next = (S.get().accounts || []).find((a) => a.id === id);
@@ -41,8 +53,8 @@ async function launch(profile, account, progress, onLog, server = '') {
     });
     acc.authPort = bridge.port; acc.authKey = bridge.key;
   } catch (e) { onLog(Tx`[Aurora] Sitzungs-Brücke nicht verfügbar: ${e.message}`); }
-  const { exe, args } = M.buildCommand(profile, acc, inst, server);
-  onLog(`[Aurora] Java: ${exe}`);
+  const { exe, args } = M.buildCommand(profile, acc, inst, server, world);
+  onLog(`[Aurora] Java${inst.javaMajor ? ' ' + inst.javaMajor : ''}: ${exe}${inst.javaMajor && M.bestJava(inst.v, profile).why === 'auto' ? Tx(' (automatisch gewählt, schnellste passende Version)') : ''}`);
   onLog(`[Aurora] Version: ${inst.id}, RAM: ${profile.ram} MB, Preset: ${profile.jvmPreset}`);
   const child = spawn(exe, args, { cwd: inst.gameDir, windowsHide: true, detached: true, env: gameEnv() });
   const pipe = (s) => {
@@ -68,6 +80,8 @@ async function launch(profile, account, progress, onLog, server = '') {
   pipe(child.stdout);
   pipe(child.stderr);
   child.on('error', (e) => onLog(Tx`[Aurora] Prozessfehler: ${e.message}`));
+  child.restartReq = restartReq;
+  child.javaAuto = !!inst.javaMajor && M.bestJava(inst.v, profile).why === 'auto';
   return child;
 }
 

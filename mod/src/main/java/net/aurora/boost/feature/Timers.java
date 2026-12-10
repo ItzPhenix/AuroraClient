@@ -70,7 +70,7 @@ public final class Timers {
 		if (rings > 0 && now >= nextRing) {
 			rings--;
 			nextRing = now + 450;
-			if (AuroraConfig.get().timerSound) mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL.value(), 1.0F, 1.0F));
+			if (AuroraConfig.get().timerSound) net.aurora.boost.compat.Compat.uiSound(SoundEvents.NOTE_BLOCK_BELL, 1.0F, 1.0F);
 		}
 	}
 }

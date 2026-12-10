@@ -104,6 +104,7 @@ public final class AccountSwitch {
 					u.aurora$setAccessToken(token);
 					u.aurora$setName(name);
 					u.aurora$setUuid(parse(uuid));
+					net.aurora.boost.compat.Compat.rebindSession(mc);
 					current = acc.id();
 					message = "ok";
 					AuroraBoost.LOGGER.info("Konto gewechselt zu {}", name);

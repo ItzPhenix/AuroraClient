@@ -167,7 +167,7 @@ function runtimeKey() {
 function javaExe(dir) {
   const cands = PLATFORM === 'win32'
     ? ['bin/javaw.exe', 'bin/java.exe']
-    : ['bin/java', 'jre.bundle/Contents/Home/bin/java'];
+    : ['bin/java', 'jre.bundle/Contents/Home/bin/java', 'Contents/Home/bin/java'];
   for (const c of cands) {
     const p = path.join(dir, c);
     if (fs.existsSync(p)) return p;
@@ -175,17 +175,37 @@ function javaExe(dir) {
   return null;
 }
 
+function temurinTarget() {
+  const os = PLATFORM === 'win32' ? 'windows' : PLATFORM === 'darwin' ? 'mac' : 'linux';
+  const arch = { x64: 'x64', arm64: 'aarch64', ia32: 'x32' }[PARCH] || 'x64';
+  return { os, arch, zip: PLATFORM === 'win32' };
+}
+
 async function ensureTemurin(major, dir, progress) {
   const marker = path.join(dir, `.temurin-${major}`);
   if (fs.existsSync(marker) && javaExe(dir)) return javaExe(dir);
-  const url = `https://api.adoptium.net/v3/binary/latest/${major}/ga/linux/aarch64/jre/hotspot/normal/eclipse`;
-  const tmp = path.join(P.root, 'cache', `temurin-${major}.tar.gz`);
+  const t = temurinTarget();
+  const url = `https://api.adoptium.net/v3/binary/latest/${major}/ga/${t.os}/${t.arch}/jre/hotspot/normal/eclipse`;
+  const tmp = path.join(P.root, 'cache', `temurin-${major}.${t.zip ? 'zip' : 'tar.gz'}`);
   progress(`Java ${major}`, 0, 1);
   fs.rmSync(tmp, { force: true });
   await U.download(url, tmp, {});
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
-  require('child_process').execFileSync('tar', ['-xzf', tmp, '-C', dir, '--strip-components=1']);
+  if (t.zip) {
+    const zip = new AdmZip(tmp);
+    for (const e of zip.getEntries()) {
+      if (e.isDirectory) continue;
+      const rel = e.entryName.split('/').slice(1).join('/');
+      if (!rel) continue;
+      const dest = path.join(dir, rel);
+      if (!dest.startsWith(dir)) continue;
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, e.getData());
+    }
+  } else {
+    require('child_process').execFileSync('tar', ['-xzf', tmp, '-C', dir, '--strip-components=1']);
+  }
   fs.rmSync(tmp, { force: true });
   progress(`Java ${major}`, 1, 1);
   fs.writeFileSync(marker, '1');
@@ -194,9 +214,31 @@ async function ensureTemurin(major, dir, progress) {
   return exe;
 }
 
+const COMP_MAJOR = { 'jre-legacy': 8, 'java-runtime-alpha': 16, 'java-runtime-beta': 17, 'java-runtime-gamma': 17, 'java-runtime-delta': 21, 'java-runtime-epsilon': 25 };
+
+function bestJava(v, profile) {
+  const comp = v.javaVersion?.component || 'jre-legacy';
+  const need = v.javaVersion?.majorVersion || COMP_MAJOR[comp] || 8;
+  const plain = { comp, major: need, why: 'mojang' };
+  if (profile.javaMode === 'mojang') return plain;
+  const forgeLike = ['forge', 'neoforge'].includes(profile.loader);
+  if (need <= 8) return { temurin: 8, major: 8, why: 'auto' };
+  if (need === 16) return { comp: 'java-runtime-gamma', major: 17, why: 'auto' };
+  if (need === 17 && !forgeLike) return { comp: 'java-runtime-delta', major: 21, why: 'auto' };
+  return plain;
+}
+
 async function ensureJava(v, profile, progress) {
   if (profile.javaPath && fs.existsSync(profile.javaPath)) return profile.javaPath;
-  const comp = v.javaVersion?.component || 'jre-legacy';
+  const best = bestJava(v, profile);
+  if (best.temurin) {
+    try { return await ensureTemurin(best.temurin, P.runtimeDir(`temurin-${best.temurin}`), progress); } catch {  }
+    return ensureMojangJava(v, v.javaVersion?.component || 'jre-legacy', progress);
+  }
+  return ensureMojangJava(v, best.comp, progress);
+}
+
+async function ensureMojangJava(v, comp, progress) {
   const dir = P.runtimeDir(comp);
   let all;
   try {
@@ -209,7 +251,7 @@ async function ensureJava(v, profile, progress) {
     else throw e;
   }
   const entry = all[runtimeKey()]?.[comp]?.[0];
-  if (!entry && PLATFORM === 'linux' && PARCH === 'arm64') return ensureTemurin(v.javaVersion?.majorVersion || 21, dir, progress);
+  if (!entry && PLATFORM === 'linux' && PARCH === 'arm64') return ensureTemurin(COMP_MAJOR[comp] || v.javaVersion?.majorVersion || 21, dir, progress);
   if (!entry) throw new Error(Tx`Keine Java-Runtime "${comp}" für diese Plattform. Gib bitte in den Profil-Einstellungen einen Java-Pfad an.`);
   const marker = path.join(dir, `.ok-${entry.manifest.sha1}`);
   if (fs.existsSync(marker) && javaExe(dir)) return javaExe(dir);
@@ -222,7 +264,7 @@ async function ensureJava(v, profile, progress) {
     const dest = path.join(dir, p);
     await U.download(raw.url, dest, { sha1: raw.sha1, size: raw.size });
     if (f.executable) try { fs.chmodSync(dest, 0o755); } catch {  }
-    if (++done % 10 === 0 || done === files.length) progress(`Java ${v.javaVersion?.majorVersion || ''}`.trim(), done, files.length);
+    if (++done % 10 === 0 || done === files.length) progress(`Java ${COMP_MAJOR[comp] || v.javaVersion?.majorVersion || ''}`.trim(), done, files.length);
   });
   fs.writeFileSync(marker, '1');
   const exe = javaExe(dir);
@@ -254,7 +296,8 @@ async function installGame(profile, progress) {
   const logArg = await ensureLogging(v);
   const gameAssets = await ensureAssets(v, gameDir, progress);
   const java = await ensureJava(v, profile, progress);
-  return { v, id, java, libs, nativesDir, logArg, gameAssets, gameDir };
+  const javaMajor = profile.javaPath ? 0 : bestJava(v, profile).major;
+  return { v, id, java, javaMajor, libs, nativesDir, logArg, gameAssets, gameDir };
 }
 
 const JVM_PRESETS = {
@@ -270,8 +313,8 @@ const JVM_PRESETS = {
   lowmem: ['-XX:+UseSerialGC', '-Xss1M'],
 };
 
-function buildCommand(profile, account, inst, server = '') {
-  const { v, java, libs, nativesDir, logArg, gameAssets, gameDir } = inst;
+function buildCommand(profile, account, inst, server = '', world = '') {
+  const { v, java, libs, nativesDir, logArg, gameAssets, gameDir, javaMajor } = inst;
   const sep = PLATFORM === 'win32' ? ';' : ':';
   const gameJar = ['forge', 'neoforge'].includes(profile.loader) ? P.versionJar(v.id) : P.versionJar(v.jarId);
   const cp = [...new Set([...libs.map((l) => l.abs), gameJar])].join(sep);
@@ -299,9 +342,10 @@ function buildCommand(profile, account, inst, server = '') {
     classpath_separator: sep,
     library_directory: P.libraries,
     quickPlayMultiplayer: server,
+    quickPlaySingleplayer: world,
     quickPlayPath: 'quickPlay/log.json',
   };
-  const features = { has_custom_resolution: !!(profile.width && profile.height), is_quick_play_multiplayer: !!server };
+  const features = { has_custom_resolution: !!(profile.width && profile.height), is_quick_play_multiplayer: !!server, is_quick_play_singleplayer: !!world && !server };
   const sub = (s) => s.replace(/\$\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
   const expand = (list) => {
     const out = [];
@@ -323,7 +367,7 @@ function buildCommand(profile, account, inst, server = '') {
   const args = [
     `-Xms${Math.min(ram, 1024)}M`, `-Xmx${ram}M`,
     ...(JVM_PRESETS[profile.jvmPreset] || JVM_PRESETS.default),
-    ...(profile.jvmPreset === 'performance' && (v.javaVersion?.majorVersion || 0) >= 25 && !/CompactObjectHeaders/.test(profile.jvmArgs || '') ? ['-XX:+UseCompactObjectHeaders'] : []),
+    ...(profile.jvmPreset === 'performance' && (javaMajor || v.javaVersion?.majorVersion || 0) >= 25 && !/CompactObjectHeaders/.test(profile.jvmArgs || '') ? ['-XX:+UseCompactObjectHeaders'] : []),
     ...(profile.jvmArgs || '').split(/\s+/).filter(Boolean),
     '-Daurora.launcher=1',
     `-Daurora.data=${P.root}`,
@@ -338,4 +382,4 @@ function buildCommand(profile, account, inst, server = '') {
   return { exe: java, args };
 }
 
-module.exports = { getManifest, installGame, buildCommand, readVersion, ensureJava, ruleOk, JVM_PRESETS, OS_NAME, libTasks };
+module.exports = { getManifest, installGame, buildCommand, readVersion, ensureJava, bestJava, ruleOk, JVM_PRESETS, OS_NAME, libTasks };

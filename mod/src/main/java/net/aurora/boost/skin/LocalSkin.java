@@ -6,7 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import net.aurora.boost.AuroraBoost;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.aurora.boost.compat.AuroraTexture;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerModelType;
@@ -14,7 +14,7 @@ import net.minecraft.world.entity.player.PlayerSkin;
 
 public final class LocalSkin {
 	private static final Identifier ID = Identifier.fromNamespaceAndPath(AuroraBoost.MOD_ID, "local_skin");
-	private static DynamicTexture texture;
+	private static AuroraTexture texture;
 	private static boolean failed;
 
 	private LocalSkin() {
@@ -26,7 +26,7 @@ public final class LocalSkin {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.getUser() == null || !mc.getUser().getName().equalsIgnoreCase(playerName)) return original;
 		try {
-			if (texture == null || mc.getTextureManager().getTexture(ID) != texture) {
+			if (texture == null || !texture.live(ID)) {
 				Path p = Path.of(file);
 				if (!Files.exists(p)) return original;
 				try (InputStream in = Files.newInputStream(p)) {
@@ -36,8 +36,8 @@ public final class LocalSkin {
 						AuroraBoost.LOGGER.warn("Skin hat nicht 64x64: {}x{}", img.getWidth(), img.getHeight());
 						return original;
 					}
-					texture = new DynamicTexture(() -> "aurora_local_skin", img);
-					mc.getTextureManager().register(ID, texture);
+					texture = new AuroraTexture("aurora_local_skin", img);
+					texture.register(ID);
 				}
 			}
 			boolean slim = "slim".equalsIgnoreCase(System.getProperty("aurora.skinModel", "classic"));

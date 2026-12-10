@@ -9,6 +9,7 @@ public final class VideoReplace {
 	}
 
 	public static Screen replace(Screen current, Screen screen) {
+		if (!net.aurora.boost.gui.ModConfigs.bypass) screen = AuroraMenus.replace(screen);
 		if (net.aurora.boost.gui.ModConfigs.bypass) {
 			net.aurora.boost.gui.ModConfigs.inForeignFlow = true;
 			return screen;

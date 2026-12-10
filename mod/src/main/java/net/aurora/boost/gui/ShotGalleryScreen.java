@@ -11,7 +11,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
@@ -120,7 +119,7 @@ public final class ShotGalleryScreen extends AuroraBaseScreen {
 			if (t != null) {
 				g.pose().pushMatrix();
 				g.pose().scale((float) (1 / gs), (float) (1 / gs));
-				g.blit(RenderPipelines.GUI_TEXTURED, t.id(), (int) Math.round(cx * gs), (int) Math.round(cy * gs), 0, 0, t.w(), t.h(), t.w(), t.h(), t.w(), t.h());
+				g.blit(net.aurora.boost.compat.Compat.GUI_TEXTURED, t.id(), (int) Math.round(cx * gs), (int) Math.round(cy * gs), 0, 0, t.w(), t.h(), t.w(), t.h(), t.w(), t.h());
 				g.pose().popMatrix();
 			} else g.fill(cx, cy, cx + CELL_W, cy + CELL_H, Theme.ink(0x14));
 		}
@@ -146,7 +145,7 @@ public final class ShotGalleryScreen extends AuroraBaseScreen {
 			int x = (int) Math.round((width * gs - t.w()) / 2), y = (int) Math.round(24 * gs + (boxH * gs - t.h()) / 2);
 			g.pose().pushMatrix();
 			g.pose().scale((float) (1 / gs), (float) (1 / gs));
-			g.blit(RenderPipelines.GUI_TEXTURED, t.id(), x, y, 0, 0, t.w(), t.h(), t.w(), t.h(), t.w(), t.h());
+			g.blit(net.aurora.boost.compat.Compat.GUI_TEXTURED, t.id(), x, y, 0, 0, t.w(), t.h(), t.w(), t.h(), t.w(), t.h());
 			g.pose().popMatrix();
 		}
 		g.centeredText(font, f.getName() + "  (" + (open + 1) + "/" + files.size() + ")", width / 2, 10, Theme.TEXT);

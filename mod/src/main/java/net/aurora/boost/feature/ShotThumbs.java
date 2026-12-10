@@ -15,7 +15,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import net.aurora.boost.AuroraBoost;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.aurora.boost.compat.AuroraTexture;
 import net.minecraft.resources.Identifier;
 
 public final class ShotThumbs {
@@ -114,12 +114,12 @@ public final class ShotThumbs {
 		Minecraft mc = Minecraft.getInstance();
 		try {
 			String name = "shot" + counter++;
-			DynamicTexture t = new DynamicTexture("aurora_" + name, w, h, true);
+			AuroraTexture t = new AuroraTexture("aurora_" + name, w, h);
 			var pix = t.getPixels();
 			for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) pix.setPixel(x, y, px[y * w + x]);
 			t.upload();
 			Identifier id = Identifier.fromNamespaceAndPath(AuroraBoost.MOD_ID, "shots/" + name);
-			mc.getTextureManager().register(id, t);
+			t.register(id);
 			READY.put(k, new Thumb(id, w, h));
 			while (READY.size() > MAX_CACHED) {
 				var it = READY.entrySet().iterator();

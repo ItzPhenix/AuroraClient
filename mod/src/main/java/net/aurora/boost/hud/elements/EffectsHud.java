@@ -9,7 +9,6 @@ import net.aurora.boost.hud.TextHudElement;
 import net.aurora.boost.util.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -77,7 +76,7 @@ public final class EffectsHud extends HudElement {
 		for (int i = 0; i < entries.size(); i++) {
 			Entry e = entries.get(i);
 			int y = 1 + i * ROW;
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, net.aurora.boost.compat.Compat.mobEffectSprite(e.effect), 5, y + 1, 18, 18);
+			g.blitSprite(net.aurora.boost.compat.Compat.GUI_TEXTURED, net.aurora.boost.compat.Compat.mobEffectSprite(e.effect), 5, y + 1, 18, 18);
 			g.text(net.aurora.boost.gui.Fonts.hud(), e.name, 5 + 18 + 4, y + 1, e.color, shadow);
 			g.text(net.aurora.boost.gui.Fonts.hud(), e.time, 5 + 18 + 4, y + 10, Theme.TEXT_DIM, shadow);
 		}

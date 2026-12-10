@@ -1,7 +1,6 @@
 package net.aurora.boost.feature;
 
 import net.aurora.boost.config.AuroraConfig;
-import net.aurora.boost.mixin.ContainerScreenAccessor;
 import net.aurora.boost.util.Draw;
 import net.aurora.boost.util.Theme;
 import net.minecraft.client.Minecraft;
@@ -19,7 +18,7 @@ public final class ShulkerPreview {
 
 	public static void render(GuiGraphicsExtractor g, Minecraft mc, AbstractContainerScreen<?> screen, int mx, int my) {
 		if (!AuroraConfig.get().shulkerPreview || !ServerRules.allowed("shulker_preview")) return;
-		var slot = ((ContainerScreenAccessor) screen).aurora$hoveredSlot();
+		var slot = net.aurora.boost.compat.Compat.hoveredSlot(screen);
 		if (slot == null || !slot.hasItem() || !screen.getMenu().getCarried().isEmpty()) return;
 		ItemStack stack = slot.getItem();
 		if (!stack.is(ItemTags.SHULKER_BOXES)) return;

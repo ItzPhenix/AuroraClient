@@ -49,7 +49,7 @@ public final class Alerts {
 			shown = s.copy();
 			shownPct = pct;
 			shownAt = System.currentTimeMillis();
-			if (c.durabilityAlertSound) mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 0.6F, 0.9F));
+			if (c.durabilityAlertSound) net.aurora.boost.compat.Compat.uiSound(SoundEvents.NOTE_BLOCK_PLING, 0.6F, 0.9F);
 		}
 	}
 
