@@ -316,7 +316,7 @@ async function dcOverlayStatus() {
   if (!el) return;
   try {
     const s = await api('discord:overlay-status');
-    el.textContent = !s.discordRunning ? Tx('Discord läuft nicht.') : !s.linked ? (s.hasSecret ? Tx('Noch nicht verbunden.') : Tx('Client-Secret eintragen und verbinden.')) : s.connected ? (s.channel ? Tx`Verbunden · ${s.channel} (${s.members})` : Tx('Verbunden · in keinem Sprachkanal')) : Tx('Verknüpft, warte auf Discord …');
+    el.textContent = !s.discordRunning ? Tx('Discord läuft nicht.') : !s.linked ? Tx('Noch nicht verbunden.') : s.connected ? (s.channel ? Tx`Verbunden · ${s.channel} (${s.members})` : Tx('Verbunden · in keinem Sprachkanal')) : Tx('Verknüpft, warte auf Discord …');
   } catch { el.textContent = Tx('Status nicht verfügbar.'); }
 }
 function greet() { const h = new Date().getHours(); return h < 5 ? Tx('Nachtschicht') : h < 11 ? Tx('Guten Morgen') : h < 18 ? Tx('Hallo') : Tx('Guten Abend'); }
@@ -1684,8 +1684,8 @@ function setSection(tab) {
       ${srow(Tx('Aktivität verbergen'), Tx('Freunde und Discord sehen nicht, was du spielst oder auf welchem Server du bist. Geöffnete Welten sind dann ebenfalls für Freunde unsichtbar.'), sswitch('set-hide', !!st.hideActivity))}</div>
     <div class="scard"><h2>${icon('chat', 15)} Discord-Overlay</h2>
       ${srow(Tx('Discord-Overlay im Spiel'), Tx('Zeigt im Spiel, wer mit dir im Discord-Sprachkanal ist und wer gerade spricht. Ein- und ausblenden mit einer eigenen Taste.'), sswitch('set-dcoverlay', st.discordOverlay !== false))}
-      <div class="srow"><div class="si"><b>${Tx('Verbindung')}</b><span id="dc-ov-status">${Tx('Prüfe …')}</span></div><div class="sc"><span class="row" style="flex-wrap:nowrap"><input type="password" id="dc-secret" placeholder="${Tx('Client-Secret der App')}" style="width:200px"><button class="btn sm" data-act="dc-connect">${icon('chat', 14)} ${Tx('Verbinden')}</button><button class="btn sm ghost" data-act="dc-disconnect">${Tx('Trennen')}</button></span></div></div>
-      <p class="sub" style="font-size:12px;margin-top:6px">${Tx('Funktioniert nur mit der Aurora-Discord-App. Im Developer Portal unter OAuth2 muss die Weiterleitung http://127.0.0.1 eingetragen sein.')}</p></div>
+      <div class="srow"><div class="si"><b>${Tx('Verbindung')}</b><span id="dc-ov-status">${Tx('Prüfe …')}</span></div><div class="sc"><span class="row" style="flex-wrap:nowrap"><button class="btn sm" data-act="dc-connect">${icon('chat', 14)} ${Tx('Verbinden')}</button><button class="btn sm ghost" data-act="dc-disconnect">${Tx('Trennen')}</button></span></div></div>
+      <p class="sub" style="font-size:12px;margin-top:6px">${Tx('Klick auf Verbinden und bestätige die Anfrage in Discord. Dafür musst du mit dem Aurora Hub verbunden sein.')}</p></div>
     <div class="scard"><h2>${icon('bolt', 15)} Arbeitsspeicher</h2>
       ${srow(Tx('Standard-RAM neuer Profile'), Tx('Gilt nur für neu erstellte Profile.'), `<span class="row" style="flex-wrap:nowrap"><input type="range" id="defram" min="1024" max="16384" step="512" value="${st.defaultRam}" style="width:190px"><b id="deframv" class="ramv">${gb(st.defaultRam)}</b></span>`)}</div>
     <div class="scard"><h2>${icon('refresh', 15)} Updates & Daten</h2>
@@ -2774,7 +2774,7 @@ const actions = {
   'set-lg': () => { window.LiquidGlass?.set(!window.LiquidGlass.enabled()); go('settings'); },
   'home-layout': async (el) => { await api('settings:save', { homeLayout: el.dataset.id }); await reload(); go('settings'); },
   'set-dcoverlay': async () => { await api('settings:save', { discordOverlay: S.settings.discordOverlay === false }); await reload(); go('settings'); },
-  'dc-connect': async () => { const sec = $('#dc-secret')?.value || ''; toast(Tx('Bitte die Anfrage in Discord bestätigen …'), 'info', 6000); if (await guard(() => api('discord:overlay-connect', sec))) { toast(Tx('Discord-Overlay verbunden'), 'ok'); dcOverlayStatus(); } },
+  'dc-connect': async () => { toast(Tx('Bitte die Anfrage in Discord bestätigen …'), 'info', 6000); if (await guard(() => api('discord:overlay-connect'))) { toast(Tx('Discord-Overlay verbunden'), 'ok'); dcOverlayStatus(); } },
   'dc-disconnect': async () => { await guard(() => api('discord:overlay-disconnect')); dcOverlayStatus(); },
   'set-min': async () => { await api('settings:save', { minimizeOnLaunch: !S.settings.minimizeOnLaunch }); await reload(); go('settings'); },
 };

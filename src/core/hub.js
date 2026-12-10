@@ -141,6 +141,7 @@ class Hub extends EventEmitter {
       case 'dm': return this.emit('dm', { with: m.with, message: m.message });
       case 'dm.history': return this.resolveWaiter('dm.history:' + String(m.with).toLowerCase(), m.messages);
       case 'cloud.ticket': return this.resolveWaiter('cloud.ticket:' + m.ref, m);
+      case 'discord.token': return this.resolveWaiter('discord.token:' + m.ref, m);
       case 'file.ticket': return this.resolveWaiter('file.ticket:' + m.ref, m.id);
       case 'error': this.error = m.msg || ''; this.emit('toast', m.msg); return this.publish();
       case 'tunnel.opened': {
@@ -207,6 +208,14 @@ class Hub extends EventEmitter {
     if (m.error === 'ms') throw new Error(Tx('Dafür musst du mit deinem Microsoft-Konto am Aurora Hub angemeldet sein.'));
     if (!m.ticket) throw new Error(Tx('Die AuroraCloud gibt es nur mit Aurora+.'));
     return m.ticket;
+  }
+  async discordToken(grant, value) {
+    const ref = this.nextRef++;
+    const w = this.waitFor('discord.token:' + ref);
+    this.send({ t: 'discord.token', ref, grant, value });
+    const m = await w;
+    if (m.error) throw new Error(m.error === 'nosecret' ? Tx('Der Aurora Hub kann Discord gerade nicht verbinden.') : m.error === 'rate' ? Tx('Zu viele Versuche, bitte kurz warten.') : Tx`Discord hat die Anmeldung abgelehnt: ${m.error}`);
+    return m;
   }
   setWorldAccess(names) { this.send({ t: 'world.allow', names: Array.isArray(names) ? names.map(String) : null }); }
   setHide(hide) { this.hide = !!hide; this.safeSend({ t: 'privacy.set', hide: this.hide }); }

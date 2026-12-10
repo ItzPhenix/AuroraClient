@@ -349,11 +349,18 @@ function discordRedirect() { return S.get().settings.discordRedirect || 'http://
 async function discordTokenRequest(params) {
   const st = S.get().settings;
   const secret = decSecret(st.discordSecret);
-  if (!secret) throw new Error(Tx('Für das Discord-Overlay fehlt das Client-Secret deiner App.'));
-  const body = new URLSearchParams({ client_id: st.discordClientId || DISCORD_APP_ID, client_secret: secret, redirect_uri: discordRedirect(), ...params });
-  const r = await fetch('https://discord.com/api/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.access_token) throw new Error(Tx`Discord hat die Anmeldung abgelehnt: ${j.error_description || j.error || r.status}`);
+  let j;
+  if (secret) {
+    const body = new URLSearchParams({ client_id: st.discordClientId || DISCORD_APP_ID, client_secret: secret, redirect_uri: discordRedirect(), ...params });
+    const r = await fetch('https://discord.com/api/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+    j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.access_token) throw new Error(Tx`Discord hat die Anmeldung abgelehnt: ${j.error_description || j.error || r.status}`);
+  } else {
+    if (Hub.status !== 'online') throw new Error(Tx('Für das Discord-Overlay musst du mit dem Aurora Hub verbunden sein.'));
+    const grant = params.grant_type === 'refresh_token' ? 'refresh_token' : 'authorization_code';
+    const m = await Hub.discordToken(grant, grant === 'refresh_token' ? params.refresh_token : params.code);
+    j = { access_token: m.access, refresh_token: m.refresh, expires_in: m.expires_in };
+  }
   const tok = { access: j.access_token, refresh: j.refresh_token, expires: Date.now() + (j.expires_in || 604800) * 1000 };
   st.discordVoice = encSecret(JSON.stringify(tok));
   S.save();
