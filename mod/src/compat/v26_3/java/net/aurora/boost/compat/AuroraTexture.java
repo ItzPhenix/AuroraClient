@@ -1,6 +1,8 @@
 package net.aurora.boost.compat;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -15,6 +17,21 @@ public final class AuroraTexture {
 
 	public AuroraTexture(String label, NativeImage img) {
 		tex = new DynamicTexture(() -> label, img);
+	}
+
+	private AuroraTexture(DynamicTexture t) {
+		tex = t;
+	}
+
+	public static AuroraTexture smooth(String label, NativeImage img) {
+		return new AuroraTexture(new Smooth(label, img));
+	}
+
+	private static final class Smooth extends DynamicTexture {
+		Smooth(String label, NativeImage img) {
+			super(() -> label, img);
+			sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+		}
 	}
 
 	public NativeImage getPixels() {

@@ -17,7 +17,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LevelLoadingScreen.class)
 public abstract class LevelLoadingScreenMixin {
 	@Shadow private LevelLoadTracker loadTracker;
-	@Shadow private float smoothedProgress;
 	@Shadow private LevelLoadingScreen.Reason reason;
 
 	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
@@ -38,10 +37,10 @@ public abstract class LevelLoadingScreenMixin {
 			net.aurora.boost.compat.Compat.chunkGrid(g, w / 2, cy + grid / 2, status);
 			cy += grid + 14;
 		}
-		float p = loadTracker.hasProgress() ? smoothedProgress : 0F;
+		float p = AuroraLoading.smooth(AuroraLoading.LEVEL, loadTracker.hasProgress() ? loadTracker.serverProgress() : 0F);
 		int bw = pw - 28, bx = x0 + 14;
 		Glass.fill(g, bx, cy, bx + bw, cy + 4, 2, 0x26FFFFFF);
-		int f = Math.max(4, Math.round(bw * Math.max(0F, Math.min(1F, p))));
+		float f = Math.max(4F, bw * Math.max(0F, Math.min(1F, p)));
 		Glass.fill(g, bx, cy, bx + f, cy + 4, 2, Theme.VIOLET);
 		String pct = Math.round(p * 100F) + "%";
 		g.text(Fonts.small(), pct, x0 + pw - 14 - Fonts.small().width(pct), y0 + 20, Theme.TEXT_DIM, false);

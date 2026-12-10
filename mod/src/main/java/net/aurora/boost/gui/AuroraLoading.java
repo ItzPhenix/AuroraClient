@@ -18,7 +18,34 @@ public final class AuroraLoading {
 	public static final long FADE_IN = 220L;
 	public static final long MIN_SHOW = 300L;
 	private static boolean ready;
-	private static final long START = System.currentTimeMillis();
+	private static final long START = System.nanoTime();
+	private static final float[] SHOWN = new float[2];
+	private static final long[] LAST = new long[2];
+	public static final int OVERLAY = 0;
+	public static final int LEVEL = 1;
+
+	public static float smooth(int slot, float target) {
+		long now = System.nanoTime();
+		target = Math.max(0F, Math.min(1F, target));
+		float cur = SHOWN[slot];
+		long last = LAST[slot];
+		LAST[slot] = now;
+		if (last == 0L || now - last > 2_000_000_000L || target < cur - 0.25F) {
+			SHOWN[slot] = target;
+			return target;
+		}
+		double dt = Math.min(0.25, (now - last) / 1e9);
+		double k = 1 - Math.exp(-dt / 0.16);
+		float next = (float) (cur + (target - cur) * k);
+		next = Math.max(cur, Math.min(target > cur ? target : cur, next));
+		SHOWN[slot] = next;
+		return next;
+	}
+
+	public static void reset(int slot) {
+		LAST[slot] = 0L;
+		SHOWN[slot] = 0F;
+	}
 
 	public static boolean enabled() {
 		try {
@@ -32,7 +59,7 @@ public final class AuroraLoading {
 		try (InputStream in = AuroraLoading.class.getResourceAsStream("/assets/aurora_boost/textures/gui/loading.png")) {
 			if (in == null) return;
 			NativeImage img = NativeImage.read(in);
-			new AuroraTexture("aurora_loading", img).register(tm, TEX);
+			AuroraTexture.smooth("aurora_loading", img).register(tm, TEX);
 			ready = true;
 		} catch (Exception e) {
 			AuroraBoost.LOGGER.warn("Ladebildschirm-Textur fehlt: {}", e.toString());
@@ -74,23 +101,19 @@ public final class AuroraLoading {
 		int total = logo + 10 + wordH + 2 + subH;
 		int top = h / 2 - total / 2 - h / 16;
 		int cx = w / 2;
-		long t = System.currentTimeMillis() - START;
+		double t = (System.nanoTime() - START) / 1e6;
 		float bob = (float) Math.sin(t / 650.0) * 1.5F;
-		g.blit(net.aurora.boost.compat.Compat.GUI_TEXTURED, TEX, cx - logo / 2, top + Math.round(bob), 0F, 0F, logo, logo, 192, 192, 512, 256, white);
+		g.pose().pushMatrix();
+		g.pose().translate(0F, bob);
+		g.blit(net.aurora.boost.compat.Compat.GUI_TEXTURED, TEX, cx - logo / 2, top, 0F, 0F, logo, logo, 192, 192, 512, 256, white);
+		g.pose().popMatrix();
 		int wy = top + logo + 10;
 		g.blit(net.aurora.boost.compat.Compat.GUI_TEXTURED, TEX, cx - wordW / 2, wy, 192F, 0F, wordW, wordH, 320, 64, 512, 256, white);
 		g.blit(net.aurora.boost.compat.Compat.GUI_TEXTURED, TEX, cx - wordW / 2, wy + wordH + 2, 192F, 64F, wordW, subH, 320, 32, 512, 256, a(0xFFA9B0D6, contentAlpha));
 		int barW = Math.min(Math.round(w * 0.34F), 240);
 		int barY = Math.min(h - 26, wy + wordH + subH + Math.max(18, h / 10));
 		int x0 = cx - barW / 2;
-		g.fill(x0, barY, x0 + barW, barY + 2, a(0x24FFFFFF, contentAlpha));
-		int filled = Math.round(barW * Math.max(0F, Math.min(1F, progress)));
-		int seg = Math.max(1, filled / 24);
-		for (int x = 0; x < filled; x += seg) {
-			int x1 = Math.min(filled, x + seg);
-			g.fill(x0 + x, barY, x0 + x1, barY + 2, a(mix(0xFF8B5CF6, 0xFF22D3EE, x / (float) Math.max(1, barW)), contentAlpha));
-		}
-		if (filled > 0) g.fill(x0 + filled - 1, barY - 1, x0 + filled, barY + 3, a(0xCCFFFFFF, contentAlpha));
+		bar(g, x0, barY, barW, Math.max(0F, Math.min(1F, progress)), contentAlpha);
 		String pct = Math.round(progress * 100F) + "%";
 		int dh = Math.max(7, Math.round(h * 0.022F));
 		int dw = Math.round(dh * 28F / 40F);
@@ -102,5 +125,29 @@ public final class AuroraLoading {
 			if (idx < 0 || idx > 10) continue;
 			g.blit(net.aurora.boost.compat.Compat.GUI_TEXTURED, TEX, px + i * dw, py, idx * 28F, 200F, dw, dh, 28, 40, 512, 256, a(0xFF8E94B8, contentAlpha));
 		}
+	}
+
+	private static void bar(GuiGraphicsExtractor g, int x0, int y0, int barW, float progress, float alpha) {
+		double gs = net.aurora.boost.util.Glass.scale(g);
+		int px0 = (int) Math.round(x0 * gs), py0 = (int) Math.round(y0 * gs);
+		int pw = (int) Math.round(barW * gs), ph = Math.max(2, (int) Math.round(2 * gs));
+		g.pose().pushMatrix();
+		g.pose().scale((float) (1 / gs), (float) (1 / gs));
+		g.fill(px0, py0, px0 + pw, py0 + ph, a(0x24FFFFFF, alpha));
+		double end = pw * progress;
+		int full = (int) Math.floor(end);
+		int step = Math.max(2, pw / 96);
+		for (int x = 0; x < full; x += step) {
+			int x1 = Math.min(full, x + step);
+			g.fill(px0 + x, py0, px0 + x1, py0 + ph, a(mix(0xFF8B5CF6, 0xFF22D3EE, x / (float) Math.max(1, pw)), alpha));
+		}
+		float frac = (float) (end - full);
+		if (full < pw && frac > 0.01F) g.fill(px0 + full, py0, px0 + full + 1, py0 + ph, a(mix(0xFF8B5CF6, 0xFF22D3EE, full / (float) Math.max(1, pw)), alpha * frac));
+		if (end > 1) {
+			int hx = px0 + (int) Math.round(end);
+			int glow = Math.max(1, (int) Math.round(gs * 0.75));
+			g.fill(hx - glow, py0 - glow, hx, py0 + ph + glow, a(0xCCFFFFFF, alpha));
+		}
+		g.pose().popMatrix();
 	}
 }

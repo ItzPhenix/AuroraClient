@@ -55,6 +55,8 @@ const P = require('../../src/core/paths');
   if (process.env.AURORA_DROP2) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.drop2=' + process.env.AURORA_DROP2);
   if (process.env.AURORA_COS2) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.cos2=1');
   if (process.env.AURORA_HOTLOAD) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.hotload=' + process.env.AURORA_HOTLOAD);
+  if (process.env.AURORA_SEM) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.sem=1');
+  if (process.env.AURORA_SKY) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.sky=1');
   if (process.env.AURORA_MENUS) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.menus=1');
   if (process.env.AURORA_COS) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.cos=1');
   let hub = null;

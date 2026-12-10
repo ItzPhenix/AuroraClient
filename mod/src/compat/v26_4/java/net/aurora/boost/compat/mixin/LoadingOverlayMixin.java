@@ -71,6 +71,6 @@ public abstract class LoadingOverlayMixin {
 			bg = 1F;
 		}
 		float content = out < 0F ? (fadeIn ? Math.max(0F, Math.min(1F, in)) : 1F) : 1F - Math.max(0F, Math.min(1F, out));
-		AuroraLoading.draw(g, bg, content, out >= 0F ? 1F : currentProgress);
+		AuroraLoading.draw(g, bg, content, AuroraLoading.smooth(AuroraLoading.OVERLAY, out >= 0F ? 1F : reload.getActualProgress()));
 	}
 }

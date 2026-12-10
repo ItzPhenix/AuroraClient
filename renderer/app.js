@@ -1642,6 +1642,8 @@ function dcNudge() {
 const SET = { tab: 'account' };
 const THEME_NAMES = { aurora: 'Aurora', sunset: Tx('Sonnenuntergang'), forest: Tx('Wald'), ocean: Tx('Ozean'), rose: 'Rose', gold: 'Gold', nebula: 'Nebula', inferno: 'Inferno', glacier: Tx('Gletscher'), toxic: 'Toxic', midnight: Tx('Mitternacht') };
 const SET_TABS = [['account', Tx('Konto'), 'user'], ['look', Tx('Darstellung'), 'star'], ['lang', Tx('Sprache'), 'globe'], ['launcher', 'Launcher', 'settings'], ['online', Tx('Aufnahme & Online'), 'globe'], ['creator', Tx('Creator-Modus'), 'play'], ['codes', 'Codes', 'aplus'], ['help', Tx('Hilfe & Kontakt'), 'chat'], ['about', Tx('Über Aurora'), 'shield']];
+const SKY_TIMES = () => [['auto', Tx('Automatisch')], ['morning', Tx('Morgen')], ['noon', Tx('Mittag')], ['sunset', Tx('Sonnenuntergang')], ['dusk', Tx('Dämmerung')], ['night', Tx('Nacht')], ['cycle', Tx('Zeitraffer')]];
+const SKY_CLOUDS = () => [['clear', Tx('Klar')], ['few', Tx('Wenige')], ['normal', Tx('Normal')], ['many', Tx('Viele')]];
 const SYNC_CATS = [['minecraft', Tx('Minecraft-Optionen & Tasten')], ['boost', 'Aurora Boost'], ['servers', Tx('Serverliste')], ['shaders', Tx('Shader-Optionen')], ['mods', Tx('Mod-Konfigs')]];
 const syncCatsOf = (st) => (Array.isArray(st.syncCats) ? st.syncCats : ['minecraft', 'boost', 'servers']);
 const srow = (title, desc, ctrl, extra = '') => `<div class="srow ${extra}"><div class="si"><b>${title}</b>${desc ? `<span>${desc}</span>` : ''}</div><div class="sc">${ctrl}</div></div>`;
@@ -1666,7 +1668,8 @@ function setSection(tab) {
       <p class="sub" style="margin-bottom:12px;font-size:13px">${Tx('Wie die Startseite aufgebaut ist. Alle Varianten nutzen deinen letzten Screenshot als Hintergrund.')}</p>
       <div class="hl-pick">${Object.entries(HOME_LAYOUTS).map(([k, l]) => `<button class="hl-opt ${homeLayout() === k ? 'on' : ''}" data-act="home-layout" data-id="${k}"><span class="hl-mini hl-${k}"><i></i><i></i><i></i><i></i></span><b>${l}</b></button>`).join('')}</div></div>
     <div class="scard"><h2>${icon('image', 15)} ${Tx('Hintergrund & Glas')}</h2>
-      ${srow(Tx('Animierter Hintergrund wie im Spiel'), Tx('Die Winterlandschaft aus dem Aurora-Hauptmenü mit ziehenden Wolken, auch im Launcher.'), sswitch('set-wbg', window.WinterBg?.enabled?.()))}
+      ${srow(Tx('Animierter Hintergrund wie im Spiel'), Tx('Das Winterdorf aus dem Aurora-Hauptmenü mit echtem Himmel: ziehende Wolken, Sonne, Mond, Sterne und Laternen, passend zur Tageszeit.'), sswitch('set-wbg', window.WinterBg?.enabled?.()))}
+      ${window.WinterBg?.enabled?.() ? srow(Tx('Tageszeit'), `${Tx('Automatisch folgt der Himmel deiner Uhrzeit, mit echten Sonnenauf- und -untergangszeiten. Zeitraffer zeigt einen ganzen Tag in sechs Minuten.')}<span class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px">${SKY_TIMES().map(([id, label]) => `<button class="chip ${window.WinterBg.time() === id ? 'on' : ''}" data-act="sky-time" data-id="${id}">${label}</button>`).join('')}</span>`, '') + srow(Tx('Wolken'), `<span class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px">${SKY_CLOUDS().map(([id, label]) => `<button class="chip ${window.WinterBg.clouds() === id ? 'on' : ''}" data-act="sky-clouds" data-id="${id}">${label}</button>`).join('')}</span>`, '') : ''}
       ${srow(Tx('Liquid Glass'), Tx('Knöpfe, Karten und Leisten brechen das Licht wie echtes Glas, mit hellem Rand und leichtem Farbsaum an den Kanten.'), sswitch('set-lg', window.LiquidGlass?.enabled?.()))}</div>
     <div class="scard"><h2>${icon('star', 15)} Farbthema</h2>
       <div class="swatches themes big" id="themes">${Object.entries(THEMES).map(([k, [a, b]]) => `<i data-act="theme" data-id="${k}" class="${themeOf(curTheme()) === k ? 'on' : ''} ${PLUS_THEMES[k] ? 'plus' : ''}" style="background:linear-gradient(120deg,${a},${b})" title="${THEME_NAMES[k] || k}${PLUS_THEMES[k] ? ' (Aurora+)' : ''}"><em>${THEME_NAMES[k] || k}</em>${PLUS_THEMES[k] ? `<s>${icon('aplus', 11)}</s>` : ''}</i>`).join('')}</div></div>
@@ -2803,6 +2806,8 @@ const actions = {
   'set-conwin': async () => { await api('settings:save', { consoleWindow: S.settings.consoleWindow === false }); await reload(); go('settings'); },
   'console-win': () => ConsoleSheet.open(),
   'set-wbg': () => { window.WinterBg?.set(!window.WinterBg.enabled()); go('settings'); },
+  'sky-time': (el) => { window.WinterBg?.setTime(el.dataset.id); document.querySelectorAll('[data-act="sky-time"]').forEach((b) => b.classList.toggle('on', b === el)); },
+  'sky-clouds': (el) => { window.WinterBg?.setClouds(el.dataset.id); document.querySelectorAll('[data-act="sky-clouds"]').forEach((b) => b.classList.toggle('on', b === el)); },
   'set-lg': () => { window.LiquidGlass?.set(!window.LiquidGlass.enabled()); go('settings'); },
   'home-layout': async (el) => { await api('settings:save', { homeLayout: el.dataset.id }); await reload(); go('settings'); },
   'set-dcoverlay': async () => { await api('settings:save', { discordOverlay: S.settings.discordOverlay === false }); await reload(); go('settings'); },

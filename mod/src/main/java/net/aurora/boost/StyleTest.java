@@ -1150,7 +1150,34 @@ final class StyleTest {
 		add("n_end", 2, () -> AuroraBoost.LOGGER.info("STYLETEST gleitet: {}", mc.player.isFallFlying()));
 	}
 
+	private static void semTest(Minecraft mc) {
+		Compat.chat(mc).clearMessages(false);
+		add("sem_help", 30, () -> mc.player.connection.sendCommand("sem"));
+		add("sem_status", 30, () -> mc.player.connection.sendCommand("sem status"));
+		add("sem_send", 40, () -> mc.player.connection.sendCommand("sendencryptmessage BetaMC Hallo"));
+		add("sem_link", 120, () -> mc.player.connection.sendCommand("sem link"));
+		add("sem_chat", 10, () -> Compat.setScreen(mc, new net.minecraft.client.gui.screens.ChatScreen("/sem ", false)));
+		add("sem_end", 2, () -> mc.stop());
+	}
+
 	private static void menusTitle(Minecraft mc) {
+		if (System.getProperty("aurora.boost.styletest.sky") != null) {
+			var cfg = net.aurora.boost.config.AuroraConfig.get();
+			int[][] plan = {{1, 2}, {2, 2}, {3, 2}, {4, 2}, {5, 2}, {2, 0}, {2, 3}, {5, 3}};
+			for (int[] p : plan) add("sky_" + p[0] + "_" + p[1], 50, () -> {
+				cfg.titleSkyTime = p[0];
+				cfg.titleClouds = p[1];
+			});
+			add("sky_6_2", 20, () -> {
+				cfg.titleSkyTime = 6;
+				cfg.titleClouds = 2;
+			});
+			add("sky_6_2b", 300, () -> {});
+			add("sky_end", 2, () -> {
+				cfg.titleSkyTime = 0;
+				cfg.titleClouds = 2;
+			});
+		}
 		add("m_title", 40, () -> AuroraBoost.LOGGER.info("STYLETEST Titel {}", Compat.screen(mc) == null ? "-" : Compat.screen(mc).getClass().getSimpleName()));
 		add("m_options", 15, () -> Compat.setScreen(mc, Compat.optionsScreen(mc, new TitleScreen())));
 		add("m_worlds", 20, () -> Compat.setScreen(mc, new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(new TitleScreen())));
@@ -1388,6 +1415,7 @@ final class StyleTest {
 			}
 			if (System.getProperty("aurora.boost.styletest.fps") != null) fpsBench(mc);
 			else if (System.getProperty("aurora.boost.styletest.scenery") != null) scenery(mc);
+			else if (System.getProperty("aurora.boost.styletest.sem") != null) semTest(mc);
 			else if (System.getProperty("aurora.boost.styletest.menus") != null) menusWorld(mc);
 			else if (System.getProperty("aurora.boost.styletest.hotload") != null) hotload(mc);
 			else if (System.getProperty("aurora.boost.styletest.v132") != null) v132(mc);

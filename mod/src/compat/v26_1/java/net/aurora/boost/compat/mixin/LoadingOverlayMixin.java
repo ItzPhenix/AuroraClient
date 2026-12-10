@@ -61,7 +61,7 @@ public abstract class LoadingOverlayMixin {
 		float actual = reload.getActualProgress();
 		currentProgress = Math.max(0F, Math.min(1F, currentProgress * 0.85F + actual * 0.15F));
 		float content = out < 0F ? (fadeIn ? Math.max(0F, Math.min(1F, in)) : 1F) : 1F - Math.max(0F, Math.min(1F, out));
-		AuroraLoading.draw(g, bg, content, out >= 0F ? 1F : currentProgress);
+		AuroraLoading.draw(g, bg, content, AuroraLoading.smooth(AuroraLoading.OVERLAY, out >= 0F ? 1F : reload.getActualProgress()));
 		if (out >= 2F) Compat.setOverlay(minecraft, null);
 	}
 }

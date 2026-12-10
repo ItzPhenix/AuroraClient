@@ -22,18 +22,22 @@ public final class AuroraTexture {
 	private boolean closed;
 
 	public AuroraTexture(String label, int w, int h) {
-		this(label, new NativeImage(w, h, true), false);
+		this(label, new NativeImage(w, h, true), false, false);
 	}
 
 	public AuroraTexture(String label, NativeImage img) {
-		this(label, img, true);
+		this(label, img, true, false);
 	}
 
-	private AuroraTexture(String label, NativeImage img, boolean upload) {
+	public static AuroraTexture smooth(String label, NativeImage img) {
+		return new AuroraTexture(label, img, true, true);
+	}
+
+	private AuroraTexture(String label, NativeImage img, boolean upload, boolean linear) {
 		pixels = img;
 		GpuDevice device = RenderSystem.getDevice();
 		texture = device.createTexture(() -> label, 5, GpuFormat.RGBA8_UNORM, img.getWidth(), img.getHeight(), 1, 1);
-		resources = new TextureResources(texture, device.createTextureView(texture), RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST));
+		resources = new TextureResources(texture, device.createTextureView(texture), linear ? RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR) : RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST));
 		if (upload) upload();
 	}
 

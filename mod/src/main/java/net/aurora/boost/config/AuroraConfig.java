@@ -132,6 +132,8 @@ public final class AuroraConfig {
 	public boolean auroraMenuMedia = true;
 	public boolean auroraMenuSkin = true;
 	public boolean titleImage = true;
+	public int titleSkyTime = 0;
+	public int titleClouds = 2;
 	public boolean titleFriendsPanel = true;
 	public int minimapSize = 96;
 	public int minimapRange = 48;

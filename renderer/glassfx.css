@@ -2,11 +2,16 @@
 html.wbg-on .wbg { opacity: 1; }
 html.wbg-on .bg, html.wbg-on .noise, html.wbg-on .hbg { display: none; }
 .wbg-box { position: absolute; left: 50%; top: 50%; width: max(100vw, calc(100vh * var(--wbg-arw))); height: max(100vh, calc(100vw * var(--wbg-arh))); transform: translate(-50%, -50%); overflow: hidden; }
-.wbg-sky, .wbg-ground { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.wbg-clouds { position: absolute; top: 0; left: var(--wbg-left); width: var(--wbg-width); height: var(--wbg-band); background: url("assets/bg/winter-clouds.webp") repeat-x 0 0 / 25% 100%; will-change: transform; animation: wbg-drift 170s linear infinite; }
-@keyframes wbg-drift { to { transform: translateX(-25%); } }
+.wbg-sky, .wbg-ground, .wbg-lights, .wbg-lights img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.wbg-box { background: #1a2238; }
+.wbg-ground { opacity: 0; transition: opacity 1.2s ease; }
+.wbg-lights { z-index: 4; mix-blend-mode: screen; opacity: 0; transition: opacity 1.2s ease; }
+.wbg-lights img { animation: wbg-flicker 3.7s ease-in-out infinite; }
+@keyframes wbg-flicker { 0%, 100% { opacity: .92; } 18% { opacity: .78; } 31% { opacity: 1; } 47% { opacity: .85; } 63% { opacity: .97; } 79% { opacity: .8; } }
+.wbg-nogl .wbg-sky { display: none; }
+.wbg-nogl .wbg-box { background: linear-gradient(#263a63, #6d86ad 55%, #b9c6d8); }
 .wbg-shade { position: absolute; inset: 0; background: linear-gradient(rgba(6, 8, 18, .22), rgba(6, 8, 18, .22)), linear-gradient(90deg, rgba(6, 8, 18, .55) 0, rgba(6, 8, 18, .18) 22%, rgba(6, 8, 18, 0) 45%), linear-gradient(180deg, rgba(6, 8, 18, .25) 0, rgba(6, 8, 18, 0) 18%, rgba(6, 8, 18, 0) 60%, rgba(6, 8, 18, .5) 100%); }
-@media (prefers-reduced-motion: reduce) { .wbg-clouds { animation-duration: 900s; } }
+@media (prefers-reduced-motion: reduce) { .wbg-lights img { animation: none; } }
 
 html.lg .lgx { --lg-tint: rgba(12, 16, 30, .2); --lg-blur: 0px; background-color: var(--lg-tint); border-color: rgba(255, 255, 255, .22); backdrop-filter: var(--lgf, none) blur(var(--lg-blur)) saturate(1.45) brightness(.9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 1px 0 0 rgba(255, 255, 255, .2), inset -1px 0 0 rgba(255, 255, 255, .08), inset 0 -1px 0 rgba(255, 255, 255, .14), inset 0 0 22px rgba(255, 255, 255, .06), 0 12px 32px -14px rgba(0, 0, 0, .55); }
 html.lg :is(.card, .scard, .hcard, .subnav).lgx { --lg-tint: rgba(10, 13, 26, .42); --lg-blur: .6px; }
@@ -17,3 +22,10 @@ html.lg .rail .nav.lgx:not(.on):hover { background-color: rgba(255, 255, 255, .0
 html.lg .btn.lgx:hover { --lg-tint: rgba(40, 46, 70, .38); }
 html.lg .pill.lgx { --lg-blur: 0px; }
 html.lg .home .hero { background-color: rgba(10, 13, 26, .42); backdrop-filter: var(--lgf, none) saturate(1.45) brightness(.9); border-color: rgba(255, 255, 255, .22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 1px 0 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(255, 255, 255, .14), 0 12px 32px -14px rgba(0, 0, 0, .55); }
+html.lg .view:not(.still):not(.sub), html.lg .update { animation-name: lg-enter; }
+@media (prefers-reduced-motion: no-preference) { html.lg .view.sub > :not(.subnav) { animation-name: lg-subswap; } }
+html.lg body.boot #view { animation-name: lg-boot-view; }
+html.lg body.boot .titlebar, html.lg #modal.open { animation: none; }
+@keyframes lg-enter { from { transform: translateY(14px) scale(.995); } }
+@keyframes lg-subswap { from { transform: translateX(18px); } }
+@keyframes lg-boot-view { from { transform: translateY(26px) scale(.985); } }

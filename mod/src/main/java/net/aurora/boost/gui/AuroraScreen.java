@@ -580,6 +580,14 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		toggle("menumedia", () -> c.auroraMenuMedia, v -> c.auroraMenuMedia = v);
 		toggle("menuskin", () -> c.auroraMenuSkin, v -> c.auroraMenuSkin = v);
 		toggle("titleimage", () -> c.titleImage, v -> c.titleImage = v);
+		add(new UiCycle<>(Tr.get("opt.skytime"), SKY_TIMES, () -> c.titleSkyTime, v -> {
+			c.titleSkyTime = v;
+			changed();
+		}, v -> Tr.get("skytime." + v)), "skytime");
+		add(new UiCycle<>(Tr.get("opt.skyclouds"), SKY_CLOUDS, () -> c.titleClouds, v -> {
+			c.titleClouds = v;
+			changed();
+		}, v -> Tr.get("skyclouds." + v)), "skyclouds");
 		header("branding");
 		toggle("windowtitle", () -> c.windowTitleBranding, v -> {
 			c.windowTitleBranding = v;
@@ -590,6 +598,8 @@ public final class AuroraScreen extends AuroraBaseScreen {
 
 	private static final List<Integer> HIT_COLORS = List.of(0xFF0000, 0x8B5CF6, 0x22D3EE, 0x22C55E, 0xFACC15, 0xF472B6, 0xFFFFFF);
 	private static final List<Integer> LOCAL_TIMES = List.of(-1, 0, 6000, 12000, 13000, 18000);
+	private static final List<Integer> SKY_TIMES = List.of(0, 1, 2, 3, 4, 5, 6);
+	private static final List<Integer> SKY_CLOUDS = List.of(0, 1, 2, 3);
 
 	private static final int[] WP_DIST = {100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 7500, 10_000, 15_000, 20_000, 30_000, 50_000, 75_000, 100_000, 150_000, 200_000, 300_000, 500_000, 750_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 4_000_000, 5_000_000};
 

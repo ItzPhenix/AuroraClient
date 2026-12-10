@@ -98,6 +98,8 @@ public final class AuroraBoost implements ClientModInitializer {
 		net.aurora.boost.feature.ChatAlerts.init();
 		net.aurora.boost.feature.Tooltips.init();
 		net.aurora.boost.feature.HudTweaks.init();
+		net.aurora.boost.feature.SecureChat.init();
+		ClientTickEvents.END_CLIENT_TICK.register(net.aurora.boost.feature.SecureChat::tick);
 		net.aurora.boost.compat.Compat.hud(Identifier.fromNamespaceAndPath(MOD_ID, "hud"), HudManager::render);
 		ClientTickEvents.END_CLIENT_TICK.register(AuroraBoost::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(net.aurora.boost.feature.AutoRelog::tick);
