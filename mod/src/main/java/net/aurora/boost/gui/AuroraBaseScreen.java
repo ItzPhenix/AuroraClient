@@ -53,7 +53,7 @@ public abstract class AuroraBaseScreen extends net.aurora.boost.compat.CompatScr
 	@Override
 	protected void extractBlurredBackground(GuiGraphicsExtractor g) {
 		if (!Theme.clean) super.extractBlurredBackground(g);
-		else if (glassBackground() && !Theme.mono) Glass.blur(g);
+		else if (glassBackground() && !Theme.mono && !net.aurora.boost.util.LiquidGlass.capture(g)) Glass.blur(g);
 	}
 
 	@Override

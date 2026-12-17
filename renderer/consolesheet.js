@@ -98,9 +98,8 @@
     const p = d.profile || {};
     const f = { all: Tx('Alles'), w: Tx('Warnungen'), e: Tx('Fehler'), a: 'Aurora' };
     return `<div class="cs" style="--c:${esc(p.color || '#8b5cf6')}">
-      <aside class="cs-side">
+      <aside class="cs-side cs-card">
         <div class="cs-prof"><span class="cs-tile">${esc((p.name || 'A').slice(0, 1).toUpperCase())}</span><div><b>${esc(p.name || 'Aurora')}</b><span>${esc(p.loader ? `${p.loader} ${p.mc}` : '')}</span></div></div>
-        <div class="cs-state" id="cs-state"><i></i><span></span></div>
         <div class="cs-prog" id="cs-prog"><div class="cs-pt"><b id="cs-stage"></b><span id="cs-pct"></span></div><div class="cs-bar"><i id="cs-fill"></i></div></div>
         <div class="cs-stats">
           <div><span>${Tx('Laufzeit')}</span><b id="cs-time">–</b></div>
@@ -114,11 +113,11 @@
           <button class="cs-btn" id="cs-doc">${SVG.doc}<span>${Tx('Crash-Doktor')}</span></button>
         </div>
         <span class="cs-grow"></span>
-        <button class="cs-stop" id="cs-stop">${Tx('Spiel beenden')}</button>
+        <button class="cs-stop" id="cs-stop"><span>${Tx('Spiel beenden')}</span></button>
       </aside>
-      <section class="cs-main">
+      <section class="cs-main cs-card">
         <div class="cs-head">
-          <h1>${Tx('Konsole')}</h1>
+          <h1>${Tx('Konsole')}</h1><div class="cs-state" id="cs-state"><i></i><span></span></div>
           <div class="cs-search">${SVG.search}<input id="cs-q" type="search" spellcheck="false" placeholder="${esc(Tx('Ausgabe durchsuchen …'))}"></div>
           <div class="cs-seg" id="cs-filter">${Object.entries(f).map(([k, v]) => `<button data-f="${k}"${k === C.filter ? ' class="on"' : ''}>${esc(v)}</button>`).join('')}</div>
           <button class="cs-tb on" id="cs-follow" title="${esc(Tx('Automatisch mitscrollen'))}">${SVG.down}</button>
@@ -150,7 +149,7 @@
     });
     q('#cs-folder').addEventListener('click', () => window.aurora.invoke('console:folder').catch(() => {}));
     q('#cs-doc').addEventListener('click', () => { close(); if (typeof actions !== 'undefined' && actions['crash-doc']) actions['crash-doc'](); });
-    q('#cs-stop').addEventListener('click', () => window.aurora.invoke('game:stop').catch(() => {}));
+    q('#cs-stop').addEventListener('click', (e) => { const stop = () => window.aurora.invoke('game:stop').catch(() => {}); if (typeof armStop === 'function') armStop(e.currentTarget, stop); else stop(); });
     q('#cs-x').addEventListener('click', close);
   }
 

@@ -47,8 +47,12 @@ const P = require('../../src/core/paths');
   if (process.env.AURORA_SHADER) { fs.mkdirSync(path.join(gameDir, 'config'), { recursive: true }); fs.writeFileSync(path.join(gameDir, 'config', 'iris.properties'), ['enableShaders=true', 'shaderPack=' + process.env.AURORA_SHADER, ''].join(String.fromCharCode(10))); }
   fs.writeFileSync(path.join(gameDir, 'options.txt'), 'pauseOnLostFocus:false\nlang:' + (process.env.AURORA_LANG || 'de_de') + '\nguiScale:' + (process.env.AURORA_GUI || '3') + '\ntutorialStep:none\nonboardAccessibility:false\nsoundCategory_master:0.0\n');
   if (process.env.AURORA_SITE) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.site=' + process.env.AURORA_SITE);
+  if (process.env.AURORA_SITE_POS) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.site.pos=' + process.env.AURORA_SITE_POS);
+  if (process.env.AURORA_SITE_CMD) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.site.cmd=' + process.env.AURORA_SITE_CMD);
+  if (process.env.AURORA_SITE_TIME) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.site.time=' + process.env.AURORA_SITE_TIME);
   if (process.env.AURORA_STOREICONS) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.storeicons=1');
   if (process.env.AURORA_V134) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.v134=1');
+  if (process.env.AURORA_LIQUID) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.liquid=1');
   if (process.env.AURORA_FEAT) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.feat=1');
   if (process.env.AURORA_DESIGNS) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.designs=1');
   if (process.env.AURORA_AURA) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.aura=1');

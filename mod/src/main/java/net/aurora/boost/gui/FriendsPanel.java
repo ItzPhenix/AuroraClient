@@ -13,7 +13,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 
 public final class FriendsPanel {
-	public static final int W = 104;
+	public static final int W = 96;
 	private static final int ROW = 14;
 	private static final int Y = 92;
 
@@ -65,7 +65,8 @@ public final class FriendsPanel {
 		int x = sl[0];
 		int y = sl[1];
 		int h = 16 + Math.max(1, n) * ROW + 4;
-		if (net.aurora.boost.util.Theme.clean) net.aurora.boost.util.Glass.tile(g, x, y, x + W, y + h, 8, 0xA00B1424, 0.8F);
+		if (net.aurora.boost.util.LiquidGlass.active()) net.aurora.boost.util.LiquidGlass.card(g, x, y, x + W, y + h, 8, 0x880B1424);
+		else if (net.aurora.boost.util.Theme.clean) net.aurora.boost.util.Glass.tile(g, x, y, x + W, y + h, 8, 0xA00B1424, 0.8F);
 		else g.fill(x, y, x + W, y + h, 0x99101222);
 		if (!net.aurora.boost.util.Theme.clean) g.fill(x, y, x + W, y + 1, 0xFF8B5CF6);
 		g.text(Fonts.ui(), Tr.get("panel.title", l.stream().filter(Social.Friend::online).count()), x + 6, y + 5, 0xFFFFFFFF, true);

@@ -318,7 +318,7 @@ class Cloud extends EventEmitter {
       await Zip.create(path.join(P.root, 'cloud-sicherung', `vor-wiederherstellung ${stamp()}.zip`), this.dataEntries());
       const fresh = []; const ids = new Set();
       for (const x of Array.isArray(c.profiles) ? c.profiles : []) {
-        if (!x || !/^[a-z0-9][a-z0-9-]{0,60}$/.test(String(x.id)) || typeof x.name !== 'string' || !/^[0-9A-Za-z._-]{2,32}$/.test(String(x.mc)) || !['vanilla', 'fabric', 'quilt', 'forge', 'neoforge'].includes(x.loader)) continue;
+        if (!x || !/^[a-z0-9][a-z0-9-]{0,60}$/.test(String(x.id)) || typeof x.name !== 'string' || !/^[0-9A-Za-z._-]{2,32}$/.test(String(x.mc)) || !['vanilla', 'fabric', 'quilt', 'forge', 'neoforge', 'horizon'].includes(x.loader)) continue;
         if (!cfg.profiles.some((y) => y.id === x.id)) { const n = { ...x, javaPath: '', lastPlayed: null }; cfg.profiles.push(n); fresh.push(n); }
         fs.mkdirSync(P.instance(x.id), { recursive: true }); ids.add(x.id);
       }
@@ -375,7 +375,7 @@ class Cloud extends EventEmitter {
       const zip = await this.download(await this.find(id), pr); const list = await Zip.list(zip); const get = (n) => list.find((e) => e.name === n);
       const pe = get('profile.json'); if (!pe) throw new Error(Tx('Die Sicherung enthält kein Profil.'));
       const x = JSON.parse((await Zip.read(zip, pe)).toString('utf8'));
-      if (!x || !/^[a-z0-9][a-z0-9-]{0,60}$/.test(String(x.id)) || typeof x.name !== 'string' || !/^[0-9A-Za-z._-]{2,32}$/.test(String(x.mc)) || !['vanilla', 'fabric', 'quilt', 'forge', 'neoforge'].includes(x.loader)) throw new Error(Tx('Ungültiges Profil in der Sicherung.'));
+      if (!x || !/^[a-z0-9][a-z0-9-]{0,60}$/.test(String(x.id)) || typeof x.name !== 'string' || !/^[0-9A-Za-z._-]{2,32}$/.test(String(x.mc)) || !['vanilla', 'fabric', 'quilt', 'forge', 'neoforge', 'horizon'].includes(x.loader)) throw new Error(Tx('Ungültiges Profil in der Sicherung.'));
       if (isRunning?.(x.id)) throw new Error(Tx('Beende zuerst das Spiel.'));
       this.busy.label = x.name;
       const cfg = S.get(); let p = cfg.profiles.find((y) => y.id === x.id); const fresh = !p;

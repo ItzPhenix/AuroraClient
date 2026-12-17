@@ -21,7 +21,7 @@ const saveMeta = (profile, m) => U.writeJson(metaFile(profile), m);
 const dirOf = (profile, type) => path.join(P.instance(profile.id), DIRS[type]);
 
 async function search(profile, { query = '', type = 'mod', sort = 'relevance', offset = 0, category = '' }) {
-  if (type === 'mod' && profile.loader === 'vanilla') return { hits: [], total: 0, needsLoader: true };
+  if (type === 'mod' && (profile.loader === 'vanilla' || profile.loader === 'horizon')) return { hits: [], total: 0, needsLoader: true };
   const facets = [[`project_type:${type}`]];
   if (type !== 'modpack') facets.push([`versions:${profile.mc}`]);
   const l = loaders(profile, type);
@@ -167,7 +167,7 @@ function importFiles(profile, files) {
       type = pack ? 'resourcepack' : 'shader';
     }
     if (!type) { skipped.push({ name, reason: Tx('Nur .jar (Mods) und .zip (Resourcepacks, Shader) werden unterstützt.') }); continue; }
-    if (type === 'mod' && profile.loader === 'vanilla') { skipped.push({ name, reason: Tx('Dieses Profil hat keinen Mod-Loader.') }); continue; }
+    if (type === 'mod' && (profile.loader === 'vanilla' || profile.loader === 'horizon')) { skipped.push({ name, reason: Tx('Dieses Profil hat keinen Mod-Loader.') }); continue; }
     const dir = dirOf(profile, type);
     fs.mkdirSync(dir, { recursive: true });
     const dest = path.join(dir, name);
@@ -177,7 +177,14 @@ function importFiles(profile, files) {
   return { imported: done, skipped };
 }
 
+const isBoost = (f) => /^aurora-boost(-forge|-neoforge)?-mc/.test(f);
+function boostFlag(profile, off) {
+  profile.boostOff = off;
+  require('./store').save();
+}
+
 function remove(profile, type, file) {
+  if (type === 'mod' && isBoost(file)) boostFlag(profile, true);
   const dir = dirOf(profile, type);
   for (const f of [file, file + '.disabled']) try { fs.unlinkSync(path.join(dir, f)); } catch {  }
   const meta = loadMeta(profile);
@@ -189,8 +196,8 @@ function toggle(profile, file) {
   const dir = dirOf(profile, 'mod');
   const on = path.join(dir, file);
   const off = on + '.disabled';
-  if (fs.existsSync(on)) fs.renameSync(on, off);
-  else if (fs.existsSync(off)) fs.renameSync(off, on);
+  if (fs.existsSync(on)) { fs.renameSync(on, off); if (isBoost(file)) boostFlag(profile, true); }
+  else if (fs.existsSync(off)) { fs.renameSync(off, on); if (isBoost(file)) boostFlag(profile, false); }
 }
 
 async function updateAll(profile) {

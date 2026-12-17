@@ -68,7 +68,7 @@ function unpackInner(file, outDir) {
 }
 
 function canPatch(latest, env) {
-  return !!(env.packaged && latest.payload && latest.payload.file && latest.payload.electron === process.versions.electron);
+  return !!(env.packaged && !env.appImage && latest.payload && latest.payload.file && latest.payload.electron === process.versions.electron);
 }
 
 function applyInPlace(staging, resDir) {
@@ -125,7 +125,27 @@ const alive = (p) => { try { process.kill(Number(p), 0); return true; } catch { 
 }
 
 async function install(latest, onProgress, env, onPhase = () => {}) {
-  env = { packaged: false, resourcesPath: '', execPath: process.execPath, pid: process.pid, tmp: os.tmpdir(), ...env };
+  env = { packaged: false, resourcesPath: '', execPath: process.execPath, pid: process.pid, tmp: os.tmpdir(), appImage: process.env.APPIMAGE || '', ...env };
+  if (env.appImage) {
+    const f = latest.linux && latest.linux.appimage && latest.linux.appimage[process.arch === 'arm64' ? 'arm64' : 'x64'];
+    if (!f || f.file !== path.basename(f.file)) {
+      const e = new Error(Tx('Dieses Update braucht ein neues Paket. Lade es von https://irgendwas.net/auroraclient/ herunter.'));
+      e.manualUrl = 'https://irgendwas.net/auroraclient/';
+      throw e;
+    }
+    const part = env.appImage + '.update';
+    onPhase('download');
+    try {
+      await download(BASE + encodeURIComponent(f.file), part, f.sha256, f.size, onProgress);
+      onPhase('install');
+      fs.chmodSync(part, 0o755);
+      fs.renameSync(part, env.appImage);
+    } catch (e) {
+      try { fs.rmSync(part, { force: true }); } catch {  }
+      throw e;
+    }
+    return 'patch';
+  }
   if (canPatch(latest, env)) {
     const pl = latest.payload;
     if (pl.file !== path.basename(pl.file)) throw new Error(Tx('Ungültiger Dateiname im Update'));

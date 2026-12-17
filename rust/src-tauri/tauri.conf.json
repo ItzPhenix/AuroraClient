@@ -1,0 +1,46 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Aurora Client Rust Edition",
+  "version": "0.2.0",
+  "identifier": "net.aurora.client.rust",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Aurora Client (Rust Edition)",
+        "width": 1100,
+        "height": 760,
+        "minWidth": 900,
+        "minHeight": 600,
+        "backgroundColor": "#0a0c16",
+        "theme": "Dark"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "resources": {
+      "../THIRD_PARTY_LICENSES.md": "legal/THIRD_PARTY_LICENSES.md",
+      "../LICENSE": "legal/LICENSE",
+      "../NOTICE.md": "legal/NOTICE.md"
+    },
+    "copyright": "Copyright (c) ItzPhenix. GPL-3.0-only. Not an official Minecraft product.",
+    "shortDescription": "Custom Minecraft launcher",
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}

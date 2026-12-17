@@ -1,0 +1,13 @@
+{
+  "key.category.aurora_boost.main": "Aurora Boost",
+  "aurora_boost.about.for": "Für Minecraft %s · NeoForge",
+  "aurora_boost.about.credits": "Von ItzPhenix · Aurora Client · Danke an NeoForged",
+  "aurora_boost.hot.menu_hint": "Lädt Mods herunter und legt sie in den mods-Ordner. NeoForge lädt sie beim nächsten Start.",
+  "aurora_boost.hot.intro": "Such eine NeoForge-Mod bei Modrinth oder zieh eine .jar-Datei in dieses Fenster. Aurora prüft jede Mod und legt sie in den mods-Ordner; sie läuft nach einem Neustart.",
+  "aurora_boost.hot.err.noversion": "Keine passende Version für Minecraft %s (NeoForge).",
+  "aurora_boost.hot.r.forge": "Das ist eine Forge-, Fabric- oder Quilt-Mod, sie passt nicht zu NeoForge.",
+  "aurora_boost.hot.r.nofabric": "Keine NeoForge-Mod (neoforge.mods.toml fehlt).",
+  "aurora_boost.hot.r.badjson": "Die neoforge.mods.toml ist fehlerhaft: %s",
+  "aurora_boost.hot.r.neoforge": "NeoForge lädt Mods nur beim Start. Die Mod wird für den nächsten Start installiert.",
+  "aurora_boost.hot.r.unsupported": "Diese Mod konnte nicht geprüft werden (%s)."
+}

@@ -48,9 +48,8 @@
 <h2>Weitere Plattformen</h2><div class="grid g3" id="dl-platforms"><div class="card" id="dl-pi"><h3>Raspberry Pi</h3><p>Für 64-Bit-Raspberry-Pi-OS (arm64), empfohlen Pi 5 oder Pi 4 mit mindestens 4 GB RAM. Java und die ARM-Bibliotheken lädt der Launcher beim ersten Start selbst.</p><ul class="ticks" id="dl-pi-list"><li class="muted">Lade …</li></ul><pre>tar xzf AuroraClient-*-linux-arm64.tar.gz
 cd AuroraClient-*-linux-arm64
 ./install.sh</pre><p class="muted">Minecraft läuft auf dem Pi mit niedrigen Grafikeinstellungen; der Launcher setzt dafür die nötigen Mesa-Einstellungen.</p></div>
-<div class="card" id="dl-linux"><h3>Linux (x64)</h3><p>Paket zum Entpacken für 64-Bit-Linux, kein Installer nötig. Java und die Spielbibliotheken lädt der Launcher selbst.</p><ul class="ticks" id="dl-linux-list"><li class="muted">Lade …</li></ul><pre>tar xzf AuroraClient-*-linux-x64.tar.gz
-cd AuroraClient-*-linux-x64
-./install.sh</pre><p class="muted">Prüfsumme: <code>sha256sum &lt;Datei&gt;</code></p></div>
+<div class="card" id="dl-linux"><h3>Linux (x64)</h3><p>Portables AppImage für 64-Bit-Linux: herunterladen, ausführbar machen, starten. Kein Installer nötig, Java und die Spielbibliotheken lädt der Launcher selbst. Alternativ gibt es ein Paket zum Entpacken.</p><ul class="ticks" id="dl-linux-list"><li class="muted">Lade …</li></ul><pre>chmod +x AuroraClient-*-linux-x64.AppImage
+./AuroraClient-*-linux-x64.AppImage</pre><p class="muted">Startet es nicht, probiere <code>--appimage-extract-and-run</code>.</p><p class="muted">Das tar.gz-Paket enthält ein Installationsskript (install.sh).</p><p class="muted">Prüfsumme: <code>sha256sum &lt;Datei&gt;</code></p></div>
 <div class="card" id="dl-mac"><h3>macOS</h3><p>Für Apple Silicon (M1 bis M4) und Intel-Macs. Die App ist nicht von Apple signiert, deshalb gehört ein kleines Skript dazu.</p><ul class="ticks" id="dl-mac-list"><li class="muted">Lade …</li></ul><pre>ZIP entpacken
 install-mac.command öffnen
 (Rechtsklick → Öffnen)</pre><p class="muted">Das Skript kopiert die App nach <code>~/Applications</code>, entfernt die Quarantäne und signiert sie lokal. Auf einem echten Mac habe ich das noch nicht getestet; melde dich, wenn etwas hakt.</p></div>

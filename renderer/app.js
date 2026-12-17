@@ -57,7 +57,8 @@ const icon = (n, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"
 const spinner = () => `<span class="spin" style="display:inline-flex">${icon('loader')}</span>`;
 
 const COLORS = ['#8b5cf6', '#22d3ee', '#f472b6', '#34d399', '#fbbf24', '#fb7185', '#60a5fa'];
-const LOADERS = { vanilla: 'Vanilla', fabric: 'Fabric', quilt: 'Quilt', forge: 'Forge', neoforge: 'NeoForge' };
+const LOADERS = { vanilla: 'Vanilla', fabric: 'Fabric', quilt: 'Quilt', forge: 'Forge', neoforge: 'NeoForge', horizon: 'Horizon' };
+const HORIZON_UI = false;
 const OPT_PRESETS = {
   balanced: { title: Tx('Ausgewogen'), tag: Tx('Empfohlen'), mods: 'balanced', options: 'balanced', items: ['Sodium, Lithium, FerriteCore & Co.', Tx('Ausgewogene Videoeinstellungen'), Tx('Optimierte JVM-Flags')] },
   max: { title: Tx('Maximale FPS'), tag: 'Turbo', mods: 'max', options: 'low', items: [Tx('Alles aus „Ausgewogen“ + C2ME, ScalableLux, Krypton …'), Tx('Chunks & Licht auf allen CPU-Kernen'), Tx('Minimale Renderdistanz & Partikel'), Tx('Optimierte JVM-Flags')] },
@@ -230,6 +231,17 @@ function playLabel() {
   if (g.state === 'installing') return Tx`<i class="pico">${spinner()}</i><span class="ptxt"><b>Startet …</b><em>${Math.round(g.pct || 0)} %${g.stage ? ' · ' + esc(g.stage) : ''}</em></span>`;
   return Tx`<i class="pico">${icon('play', 20)}</i><span class="ptxt"><b>Spielen</b><em>${sub}</em></span>`;
 }
+function armStop(el, fn) {
+  if (!el) return fn();
+  if (el.dataset.arm && Date.now() - Number(el.dataset.arm) < 4000) { delete el.dataset.arm; el.classList.remove('arm'); return fn(); }
+  el.dataset.arm = String(Date.now());
+  el.classList.add('arm');
+  const pin = el.querySelector('.pin') || el.querySelector('span') || el;
+  const old = pin.innerHTML;
+  pin.textContent = Tx('Nochmal klicken zum Beenden');
+  setTimeout(() => { if (!el.dataset.arm) return; delete el.dataset.arm; el.classList.remove('arm'); if (el.isConnected) pin.innerHTML = old; }, 4000);
+}
+
 function updatePlay() {
   const b = $('#playbtn');
   if (!b) return;
@@ -1733,11 +1745,16 @@ function setSection(tab) {
       ${srow(Tx('An den Discord-Server erinnern'), Tx('Zeigt ab und zu einen kleinen Hinweis, solange du noch nicht beigetreten bist.'), sswitch('dc-toggle', !dcState().off))}</div>`;
   if (tab === 'codes') return Tx`<div class="scard"><h2>${icon('aplus', 15)} Code einlösen</h2>${redeemRow()}</div>
     <div class="scard">${srow(Tx('Du suchst einen Code?'), Tx('Codes, zum Beispiel für exklusive Capes, gibt es auf unserem Discord-Server.'), dcBtn())}</div>`;
-  return `<div class="scard about"><img src="assets/logo.png" alt=""><div><h3>Aurora Client</h3><p class="sub">Version ${esc(S.appVersion || '')} · by ItzPhenix</p></div></div>
+  return `<div class="scard about"><img src="assets/logo.png" alt=""><div><h3>Aurora Client</h3><p class="sub">Version ${esc(S.appVersion || '')} · by ItzPhenix</p><p style="margin-top:10px">${ccBadge()}</p></div></div>
+    <div class="scard legal"><h2>${Tx('Rechtliches')}</h2>
+      <p class="sub">${Tx('Aurora Client ist ein inoffizielles Fan-Projekt von ItzPhenix. Kein offizielles Minecraft-Produkt, nicht von Mojang oder Microsoft genehmigt und nicht mit ihnen verbunden. „Minecraft“ ist eine Marke von Mojang AB.')}</p>
+      <p class="sub">${Tx('Spieldateien, Bibliotheken und Ressourcen lädt dein Rechner beim Start direkt von den Servern von Mojang und Microsoft. Aurora Client verteilt keine Minecraft-Dateien. Du brauchst Minecraft: Java Edition auf deinem Microsoft-Konto.')}</p>
+      <div class="links"><a class="btn sm" href="https://www.minecraft.net/eula" target="_blank">${Tx('Minecraft-EULA')}</a><a class="btn sm" href="https://www.minecraft.net/usage-guidelines" target="_blank">${Tx('Nutzungsrichtlinien')}</a><a class="btn sm" href="https://github.com/ItzPhenix/AuroraClient" target="_blank">${Tx('Quellcode & Lizenz (GPL-3.0)')}</a></div></div>
     <div class="scard"><h2>${icon('server', 15)} System</h2>
       ${srow(Tx('Arbeitsspeicher'), Tx('Gesamter Rechner-RAM.'), `<b>${gb(Math.round(S.sys.ram / 2 ** 20))}</b>`)}
       ${srow(Tx('Prozessor'), Tx('Verfügbare Threads.'), Tx`<b>${S.sys.cpus} Threads</b>`)}</div>`;
 }
+const ccBadge = () => `<span class="cc-badge"><img src="assets/logo-64.png" alt=""><span><b>CUSTOM CLIENT</b><small>${Tx('Kein offizielles Minecraft-Produkt')}</small></span></span>`;
 function vSettings() {
   return Tx`
   <div class="head"><div><h1>Einstellungen</h1><p class="sub">Accounts, Design und Launcher-Verhalten.</p></div></div>
@@ -1817,7 +1834,8 @@ async function profileDialog(id) {
         <div class="field"><label class="f">Name</label><input type="text" id="pf-name" value="${esc(st.name)}" placeholder="z. B. Survival 1.21"></div>
         <div class="grid g2"><div class="field"><label class="f">Minecraft-Version</label><select id="pf-mc"></select></div>
           <div class="field"><label class="f">&nbsp;</label><label class="row sub" style="padding:9px 0"><input type="checkbox" id="pf-snap"> Snapshots anzeigen</label></div></div>
-        <div class="field"><label class="f">Mod-Loader</label><div class="seg" id="pf-loader">${Object.entries(LOADERS).map(([k, l]) => `<button data-v="${k}" class="${st.loader === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+        <div class="field"><label class="f">Mod-Loader</label><div class="seg" id="pf-loader">${Object.entries(LOADERS).filter(([k]) => HORIZON_UI || k !== 'horizon' || st.loader === 'horizon').map(([k, l]) => `<button data-v="${k}" class="${st.loader === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+        <div class="field" id="pf-hznote" style="display:none"><p class="sub">${Tx('Horizon ist ein eigenständiges Minecraft in Rust (Open Source, MIT) und läuft nur mit Minecraft 26.3. Java-Mods von Fabric, Forge oder NeoForge laufen darin nicht. Es ist kein offizielles Minecraft-Produkt und nicht von Mojang oder Microsoft genehmigt. Du brauchst Minecraft: Java Edition auf deinem Microsoft-Konto, die Dateien holt dein Rechner direkt von Mojang.')}</p></div>
         <div class="field" id="pf-lvf"><label class="f">Loader-Version</label><select id="pf-lv"><option value="">Automatisch (empfohlen)</option></select></div>
       </section>
       <section class="pfx-sec" id="pfs-perf"><h2>Leistung</h2>
@@ -1861,8 +1879,12 @@ async function profileDialog(id) {
     const token = ++lvToken;
     const loader = st.loader;
     const mc = $('#pf-mc').value;
-    $('#pf-lvf').style.display = loader === 'vanilla' ? 'none' : '';
-    if (loader === 'vanilla') { st.loaderVersion = null; return; }
+    const hz = loader === 'horizon';
+    $('#pf-hznote').style.display = hz ? '' : 'none';
+    $('#pf-mc').disabled = hz;
+    if (hz) { if (![...$('#pf-mc').options].some((o) => o.value === '26.3')) { const o = document.createElement('option'); o.value = '26.3'; o.textContent = '26.3'; $('#pf-mc').append(o); } $('#pf-mc').value = '26.3'; st.mc = '26.3'; }
+    $('#pf-lvf').style.display = loader === 'vanilla' || hz ? 'none' : '';
+    if (loader === 'vanilla' || hz) { st.loaderVersion = null; return; }
     const keep = st.loaderVersion || '';
     sel.innerHTML = Tx('<option value="">Automatisch (empfohlen)</option>') + (keep ? `<option value="${esc(keep)}" selected>${esc(keep)}</option>` : '');
     sel.disabled = true;
@@ -1898,7 +1920,7 @@ async function profileDialog(id) {
   $('#pf-cancel').onclick = closeModal;
   summary();
   $('#pf-save').onclick = async () => {
-    const out = { ...st, loaderVersion: st.loader === 'vanilla' ? null : ($('#pf-lv').value || null), id: p.id, name: $('#pf-name').value.trim(), mc: $('#pf-mc').value, ram: +$('#pf-ram').value, jvmPreset: $('#pf-jvm').value, jvmArgs: $('#pf-args').value.trim(), width: +$('#pf-w').value || 0, height: +$('#pf-h').value || 0, javaPath: $('#pf-java').value.trim(), javaMode: $('#pf-jmode').value || '' };
+    const out = { ...st, loaderVersion: st.loader === 'vanilla' || st.loader === 'horizon' ? null : ($('#pf-lv').value || null), id: p.id, name: $('#pf-name').value.trim(), mc: $('#pf-mc').value, ram: +$('#pf-ram').value, jvmPreset: $('#pf-jvm').value, jvmArgs: $('#pf-args').value.trim(), width: +$('#pf-w').value || 0, height: +$('#pf-h').value || 0, javaPath: $('#pf-java').value.trim(), javaMode: $('#pf-jmode').value || '' };
     const nid = await guard(() => api('profile:save', out));
     if (!nid) return;
     if (!id) await api('profile:select', nid);
@@ -2504,11 +2526,17 @@ const actions = {
     { act: 'settings-import', data: { id: el.dataset.id }, icon: 'download', label: Tx('Einstellungen importieren'), sub: Tx('Aus einer .aurorasettings-Datei übernehmen') },
     { act: 'export-mrpack', data: { id: el.dataset.id }, icon: 'puzzle', label: Tx('Als Modpack exportieren'), sub: Tx('Ganze Instanz als .mrpack-Datei') },
     '-',
+    { act: 'inst-boost', data: { id: el.dataset.id }, icon: 'puzzle', label: Tx('Aurora Boost installieren'), sub: Tx('Mod wieder einsetzen, falls du ihn entfernt hast') },
     { act: 'inst-repair', data: { id: el.dataset.id }, icon: 'wrench', label: Tx('Instanz reparieren'), sub: Tx('Spieldateien prüfen und kaputte neu laden') },
   ]),
   'inst-modrinth': (el) => window.open('https://modrinth.com/project/' + encodeURIComponent(el.dataset.id), '_blank'),
   'inst-play': async (el) => { if (gameOf(el.dataset.id).state !== 'idle') return toast(Tx('Dieses Profil läuft bereits.'), 'ok'); await api('profile:select', el.dataset.id); await reload(); actions.play(); },
   'inst-repair': (el) => repairInstance(el.dataset.id),
+  'inst-boost': async (el) => {
+    try { await api('boost:install', el.dataset.id); toast(Tx('Aurora Boost ist installiert.'), 'ok'); }
+    catch (e) { toast(e.message, 'err', 7000); }
+    if (S.view === 'instance') renderInstBody(true);
+  },
   'inst-add': () => { M.type = INST.tab === 'worlds' ? 'mod' : INST.tab; M.tab = 'discover'; go('mods'); },
   'inst-versions': async (el) => {
     const projectId = el.dataset.id; const type = el.dataset.type; const title = el.dataset.title;
@@ -2576,7 +2604,7 @@ const actions = {
     const server = el?.dataset?.addr || '';
     const p = cur();
     const g = gameOf(p?.id);
-    if (g.state === 'running') return api('game:stop', p.id);
+    if (g.state === 'running') return armStop(el?.closest ? el : $('#playbtn'), () => api('game:stop', p.id));
     if (g.state === 'installing') return;
     if (!account()) {
       openModal(Tx`<h1>Anmelden</h1><p class="sub">Aurora Client benötigt ein Microsoft-Konto mit gekauftem Minecraft Java Edition.</p><div class="foot"><button class="btn" id="fn-c">Abbrechen</button><button class="btn pri" id="fn-ms">Mit Microsoft anmelden</button></div>`);

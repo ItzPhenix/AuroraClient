@@ -332,7 +332,6 @@
  "Für 64-Bit-Raspberry-Pi-OS (arm64), empfohlen Pi 5 oder Pi 4 mit mindestens 4 GB RAM. Java und die ARM-Bibliotheken lädt der Launcher beim ersten Start selbst.": "For 64-bit Raspberry Pi OS (arm64), recommended: Pi 5 or Pi 4 with at least 4 GB RAM. The launcher downloads Java and the ARM libraries itself on first start.",
  "Lade …": "Loading …",
  "Minecraft läuft auf dem Pi mit niedrigen Grafikeinstellungen; der Launcher setzt dafür die nötigen Mesa-Einstellungen.": "Minecraft runs on the Pi with low graphics settings; the launcher applies the necessary Mesa settings.",
- "Paket zum Entpacken für 64-Bit-Linux, kein Installer nötig. Java und die Spielbibliotheken lädt der Launcher selbst.": "Archive for 64-bit Linux, no installer needed. The launcher downloads Java and the game libraries itself.",
  "Prüfsumme:": "Checksum:",
  "sha256sum &lt;Datei&gt;": "sha256sum &lt;file&gt;",
  "Für Apple Silicon (M1 bis M4) und Intel-Macs. Die App ist nicht von Apple signiert, deshalb gehört ein kleines Skript dazu.": "For Apple Silicon (M1 to M4) and Intel Macs. The app is not signed by Apple, so a small script is included.",
@@ -762,5 +761,8 @@
  ". Die Server-Teile (Aurora Hub und AuroraCloud) gehören nicht zum Repository.": ". The server parts (Aurora Hub and AuroraCloud) are not part of the repository.",
  "GitHub": "GitHub",
  ", mit der du deinen Download prüfen kannst. Lade den Launcher nur von dieser Seite herunter. Der Quellcode ist öffentlich:": ", which you can use to verify your download. Only download the launcher from this site. The source code is public:",
- "Ein Open-Source-Minecraft-Launcher von ItzPhenix (GPL-3.0).": "An open-source Minecraft launcher by ItzPhenix (GPL-3.0)."
+ "Ein Open-Source-Minecraft-Launcher von ItzPhenix (GPL-3.0).": "An open-source Minecraft launcher by ItzPhenix (GPL-3.0).",
+ "Portables AppImage für 64-Bit-Linux: herunterladen, ausführbar machen, starten. Kein Installer nötig, Java und die Spielbibliotheken lädt der Launcher selbst. Alternativ gibt es ein Paket zum Entpacken.": "Portable AppImage for 64-bit Linux: download it, make it executable, run it. No installer needed, the launcher downloads Java and the game libraries itself. An archive is available as an alternative.",
+ "Startet es nicht, probiere": "If it does not start, try",
+ "Das tar.gz-Paket enthält ein Installationsskript (install.sh).": "The tar.gz archive contains an installation script (install.sh)."
 }

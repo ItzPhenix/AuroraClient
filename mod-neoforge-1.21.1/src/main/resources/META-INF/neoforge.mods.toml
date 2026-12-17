@@ -1,0 +1,34 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "GPL-3.0-only"
+
+[[mixins]]
+config = "aurora_boost.mixins.json"
+
+[[mixins]]
+config = "aurora_boost.compat.mixins.json"
+
+[[accessTransformers]]
+file = "META-INF/accesstransformer.cfg"
+
+[[mods]]
+modId = "aurora_boost"
+version = "${version}"
+displayName = "Aurora Boost"
+authors = "ItzPhenix"
+description = "FPS-Boost, HUD und Komfortfunktionen für den Aurora Client."
+logoFile = "assets/aurora_boost/icon.png"
+
+[[dependencies.aurora_boost]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.aurora_boost]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "CLIENT"

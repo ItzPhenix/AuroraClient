@@ -30,12 +30,30 @@ function getReleases(){
  }).catch(function(){return []});
 }
 function changelogList(r){var ul=el('ul');((EN&&r.changelog_en)||r.changelog||[]).forEach(function(c){ul.appendChild(el('li',null,String(c)))});return ul}
-function dlButton(r,label){var a=el('a','btn btn-primary');a.href=BASE+'/downloads/'+encodeURIComponent(r.file);a.setAttribute('download','');a.textContent=label||('Download v'+r.version);return a}
+function detectOS(){var ua=navigator.userAgent||'',pl=((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'')+' '+ua;
+ if(/Android|iPhone|iPad|iPod|CrOS/i.test(pl))return 'other';
+ if(/Mac/i.test(pl))return navigator.maxTouchPoints>1?'other':'mac';
+ if(/Win/i.test(pl))return 'win';
+ if(/Linux|X11/i.test(pl))return 'linux';
+ return 'other'}
+function archOf(os){var ua=navigator.userAgent||'',guess=os==='mac'?'arm64':(/aarch64|arm64|armv8/i.test(ua)?'arm64':'x64'),d=navigator.userAgentData;
+ return new Promise(function(res){if(d&&d.getHighEntropyValues&&os!=='other'){d.getHighEntropyValues(['architecture']).then(function(v){res(v&&v.architecture==='arm'?'arm64':v&&v.architecture==='x86'?'x64':guess)},function(){res(guess)});setTimeout(function(){res(guess)},800)}else res(guess)})}
+function assetFor(r,os,arch){
+ if(os==='win')return{file:r.file,size:r.size,sha256:r.sha256,name:'Windows'};
+ if(os==='mac'){var m=r.mac&&r.mac[arch];return m?{file:m.file,size:m.size,sha256:m.sha256,name:'macOS'}:null}
+ if(os==='linux'){var l=r.linux,a=(l&&l.appimage&&l.appimage[arch])||(l&&l[arch]);return a?{file:a.file,size:a.size,sha256:a.sha256,name:'Linux'}:null}
+ return null}
+function dlButton(r,label,asset){var a=el('a','btn btn-primary');a.href=BASE+'/downloads/'+encodeURIComponent((asset||r).file);a.setAttribute('download','');a.textContent=label||('Download v'+r.version);return a}
 
 var needs=$('#releases-latest')||$('#releases-all')||$('#changelog-releases')||$$('[data-dl-btn]').length;
-if(needs){getReleases().then(function(rels){
- var latest=rels[0];
- $$('[data-dl-btn]').forEach(function(b){if(latest){b.textContent='Download v'+latest.version;b.href=BASE+'/downloads/'+encodeURIComponent(latest.file);b.setAttribute('download','');b.removeAttribute('aria-disabled');}});
+var OS=detectOS();
+if(needs){Promise.all([getReleases(),archOf(OS)]).then(function(res){
+ var rels=res[0],arch=res[1];
+ var latest=rels[0],pick=latest?assetFor(latest,OS,arch):null;
+ $$('[data-dl-btn]').forEach(function(b){if(!latest)return;
+  if(pick){b.textContent=t('Download für ','Download for ')+pick.name+' · v'+latest.version;b.href=BASE+'/downloads/'+encodeURIComponent(pick.file);b.setAttribute('download','')}
+  else{b.textContent='Download v'+latest.version;b.href=BASE+(EN?'/en':'')+'/download/#dl-platforms';b.removeAttribute('download')}
+  b.removeAttribute('aria-disabled')});
  var box=$('#releases-latest');
  if(box&&latest){
   box.textContent='';
@@ -43,11 +61,11 @@ if(needs){getReleases().then(function(rels){
   left.appendChild(el('span','muted',t('Neueste Version','Latest version')));
   var h=el('h2',null,'Aurora Client v'+latest.version);left.appendChild(h);
   var m=el('div','meta');
-  [[t('Datum','Date'),fmtDate(latest.date)],[t('Datei','File'),latest.file],[t('Größe','Size'),fmtSize(latest.size)]].forEach(function(p){var d=el('div');d.appendChild(el('small',null,p[0]));d.appendChild(el('span',null,p[1]));m.appendChild(d)});
+  [[t('Datum','Date'),fmtDate(latest.date)],[t('Datei','File'),(pick||latest).file],[t('Größe','Size'),fmtSize((pick||latest).size)]].forEach(function(p){var d=el('div');d.appendChild(el('small',null,p[0]));d.appendChild(el('span',null,p[1]));m.appendChild(d)});
   left.appendChild(m);
-  var hd=el('div','meta');var hx=el('div');hx.appendChild(el('small',null,'SHA-256'));hx.appendChild(el('span','hash',latest.sha256||t('unbekannt','unknown')));hd.appendChild(hx);left.appendChild(hd);
+  var hd=el('div','meta');var hx=el('div');hx.appendChild(el('small',null,'SHA-256'));hx.appendChild(el('span','hash',(pick||latest).sha256||t('unbekannt','unknown')));hd.appendChild(hx);left.appendChild(hd);
   card.appendChild(left);
-  var right=el('div');right.appendChild(dlButton(latest,t('Herunterladen','Download')));card.appendChild(right);
+  var right=el('div');right.appendChild(dlButton(latest,pick?t('Herunterladen für ','Download for ')+pick.name:t('Herunterladen','Download'),pick));if(OS!=='other'){var oth=el('a','muted',t('Andere Plattform','Other platform'));oth.href='#dl-platforms';oth.style.display='block';oth.style.marginTop='.7rem';right.appendChild(oth)}card.appendChild(right);
   box.appendChild(card);
   if(latest.changelog&&latest.changelog.length){var c=el('div','card rel');c.appendChild(el('h3',null,t('Neu in v','New in v')+latest.version));c.appendChild(changelogList(latest));box.appendChild(c);}
  }

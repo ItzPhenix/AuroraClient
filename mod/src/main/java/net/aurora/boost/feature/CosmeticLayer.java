@@ -20,6 +20,7 @@ import net.minecraft.world.entity.Entity;
 public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 	private static final Identifier WHITE = Identifier.fromNamespaceAndPath(AuroraBoost.MOD_ID, "textures/cosmetic/white.png");
 	private static final int FULL_BRIGHT = 0xF000F0;
+	public static final int MENU_ID = -0x41C0;
 	public CosmeticLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
 		super(parent);
 	}
@@ -28,11 +29,17 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
 	public void submit(PoseStack ps, SubmitNodeCollector nc, int light, AvatarRenderState st, float yRot, float xRot) {
 		if (st.isInvisible || st.isSpectator) return;
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null) return;
-		Entity e = mc.level.getEntity(st.id);
-		if (!(e instanceof AbstractClientPlayer pl)) return;
 		String me = mc.getUser() == null ? "" : mc.getUser().getName();
-		String name = pl.getGameProfile().name();
+		AbstractClientPlayer pl = null;
+		String name;
+		if (st.id == MENU_ID) name = me;
+		else {
+			if (mc.level == null) return;
+			Entity e = mc.level.getEntity(st.id);
+			if (!(e instanceof AbstractClientPlayer p)) return;
+			pl = p;
+			name = pl.getGameProfile().name();
+		}
 		if (!name.equalsIgnoreCase(me) && !Social.isAurora(name)) return;
 		Cosmetics.Cosm c = Cosmetics.of(name, me);
 		boolean glider = wearsGlider(st);
@@ -40,7 +47,7 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
 		if (!c.cape().isEmpty() && !st.isFallFlying && !glider) cloth(ps, nc, st, c.cape(), light);
 		if (own && c.wing3().isEmpty()) elytra(ps, nc, st, c.cape(), light);
 		if (c.wing3().isEmpty() && c.hat().isEmpty() && c.pet().isEmpty() && c.aura().isEmpty() && c.back().isEmpty() && c.face().isEmpty()) return;
-		if (mc.player != null && pl.distanceToSqr(mc.player) > 80 * 80) return;
+		if (pl != null && mc.player != null && pl.distanceToSqr(mc.player) > 80 * 80) return;
 		PlayerModel model = getParentModel();
 		if (!c.wing3().isEmpty() && (own || !st.isFallFlying)) {
 			CosmeticModels.Model m = CosmeticModels.get("wing", c.wing3());
@@ -112,6 +119,7 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
 	}
 
 	private static float groundGap(AvatarRenderState st) {
+		if (st.id == MENU_ID) return Float.NaN;
 		if (st.pose != net.minecraft.world.entity.Pose.STANDING && st.pose != net.minecraft.world.entity.Pose.CROUCHING) return Float.NaN;
 		net.minecraft.client.multiplayer.ClientLevel lv = Minecraft.getInstance().level;
 		if (lv == null) return Float.NaN;

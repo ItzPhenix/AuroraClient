@@ -1144,6 +1144,8 @@
   "aurora_boost.discord.hint": "Connect in the launcher under Setup → Launcher. Toggle key: %s",
   "aurora_boost.opt.titleimage": "Winter village on the title screen",
   "aurora_boost.opt.titleimage.tip": "A real sky behind all menus: drifting clouds, sun, moon, stars and glowing lanterns, matching the time of day.",
+  "aurora_boost.opt.liquidglass": "Liquid Glass",
+  "aurora_boost.opt.liquidglass.tip": "Real liquid glass for the title screen, pause menu and cards: the edges bend the picture behind them like a glass lens. Runs on the GPU.",
   "aurora_boost.opt.skytime": "Menu time of day",
   "aurora_boost.opt.skytime.tip": "Automatic follows your clock with real sunrise and sunset times. Time-lapse shows a whole day in six minutes.",
   "aurora_boost.skytime.0": "Automatic",

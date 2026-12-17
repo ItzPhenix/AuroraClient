@@ -132,6 +132,7 @@ public final class AuroraConfig {
 	public boolean auroraMenuMedia = true;
 	public boolean auroraMenuSkin = true;
 	public boolean titleImage = true;
+	public boolean liquidGlass = true;
 	public int titleSkyTime = 0;
 	public int titleClouds = 2;
 	public boolean titleFriendsPanel = true;

@@ -1,5 +1,6 @@
 (function(){var EN=document.documentElement.lang==='en';function n(b){return (b/1048576).toFixed(0)+' MB'}function item(label,f,v){return f?'<li><a href="/auroraclient/downloads/'+encodeURIComponent(f.file)+'">'+label+'</a> <span class="muted">· '+n(f.size)+'</span><details><summary>'+(EN?'Show checksum':'Prüfsumme anzeigen')+'</summary><code>'+f.sha256+'</code></details></li>':'<li class="muted">'+(EN?'Not available yet':'Noch nicht verfügbar')+'</li>'}
 fetch('/auroraclient/downloads/releases.json?t='+Date.now()).then(function(r){return r.json()}).then(function(j){var rs=j.releases||[];var l=rs.filter(function(x){return x.linux})[0],m=rs.filter(function(x){return x.mac})[0];
-document.getElementById('dl-pi-list').innerHTML=item('Raspberry Pi / ARM ('+(EN?'64-bit':'64 Bit')+')',l&&l.linux.arm64,l&&l.version);
-document.getElementById('dl-linux-list').innerHTML=item('Linux (x64)',l&&l.linux.x64,l&&l.version);
+var la=(rs.filter(function(x){return x.linux&&x.linux.appimage})[0]||{}).linux;la=la&&la.appimage||{};
+document.getElementById('dl-pi-list').innerHTML=item('AppImage · Raspberry Pi / ARM ('+(EN?'64-bit':'64 Bit')+')',la.arm64)+item('tar.gz · Raspberry Pi / ARM ('+(EN?'64-bit':'64 Bit')+')',l&&l.linux.arm64);
+document.getElementById('dl-linux-list').innerHTML=item('AppImage · Linux (x64)',la.x64)+item('tar.gz · Linux (x64)',l&&l.linux.x64);
 document.getElementById('dl-mac-list').innerHTML=item('macOS · Apple Silicon (arm64)',m&&m.mac.arm64,m&&m.version)+item('macOS · Intel (x64)',m&&m.mac.x64,m&&m.version)}).catch(function(){})})()

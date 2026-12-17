@@ -25,6 +25,7 @@
 		"LivingEntityRendererInvoker",
 		"FontAccessor",
 		"GlassBlurMixin",
+		"GuiFrameMixin",
 		"WingsLayerMixin",
 		"PlayerModelEmoteMixin",
 		"BlockOutlineMixin",

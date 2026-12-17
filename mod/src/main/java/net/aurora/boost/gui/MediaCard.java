@@ -9,8 +9,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class MediaCard {
-	public static final int W = 232;
-	public static final int H = 66;
+	public static final int W = 212;
+	public static final int H = 56;
 	private int x;
 	private int y;
 	private int w = W;
@@ -33,8 +33,8 @@ public final class MediaCard {
 
 	private int[] btn(int i) {
 		int size = 16;
-		int bx = x + 66 + i * 22;
-		return new int[] {bx, y + H - size - 9, size, size};
+		int bx = x + H + i * 20;
+		return new int[] {bx, y + H - size - 5, size, size};
 	}
 
 	private static boolean in(int[] r, double mx, double my) {
@@ -54,11 +54,14 @@ public final class MediaCard {
 		MediaInfo.Track t = MediaInfo.track();
 		if (t == null || t.title().isBlank()) return;
 		shown = true;
-		Glass.shadow(g, x, y, x + w, y + H, 14, 12, 0x60000814);
-		if (glass) TitleBackdrop.glass(g, x, y, x + w, y + H, 14);
-		Glass.fill(g, x, y, x + w, y + H, 14, glass ? 0x700B1020 : 0xB00B1020);
-		Glass.sheen(g, x, y, x + w, y + H, 14, glass ? 1.0F : 0.7F);
-		Glass.ring(g, x, y, x + w, y + H, 14, glass ? 0x40FFFFFF : 0x22FFFFFF);
+		if (net.aurora.boost.util.LiquidGlass.active()) net.aurora.boost.util.LiquidGlass.card(g, x, y, x + w, y + H, 14, 0x780B1020);
+		else {
+			Glass.shadow(g, x, y, x + w, y + H, 14, 12, 0x60000814);
+			if (glass) TitleBackdrop.glass(g, x, y, x + w, y + H, 14);
+			Glass.fill(g, x, y, x + w, y + H, 14, glass ? 0x700B1020 : 0xB00B1020);
+			Glass.sheen(g, x, y, x + w, y + H, 14, glass ? 1.0F : 0.7F);
+			Glass.ring(g, x, y, x + w, y + H, 14, glass ? 0x40FFFFFF : 0x22FFFFFF);
+		}
 		int cs = H - 16;
 		var cover = MediaInfo.cover();
 		if (cover != null) {
@@ -72,16 +75,16 @@ public final class MediaCard {
 		Font f = Fonts.small();
 		int tx = x + 16 + cs;
 		int tw = w - (tx - x) - 10;
-		g.text(b, fit(b, t.title(), tw), tx, y + 9, Theme.TEXT, false);
+		g.text(b, fit(b, t.title(), tw), tx, y + 8, Theme.TEXT, false);
 		String sub = t.artist().isBlank() ? app(t.app()) : t.artist();
-		g.text(f, fit(f, sub, tw), tx, y + 21, Theme.TEXT_DIM, false);
+		g.text(f, fit(f, sub, tw), tx, y + 19, Theme.TEXT_DIM, false);
 		if (t.dur() > 1) {
 			double p = Math.max(0, Math.min(1, t.position() / t.dur()));
-			int by = y + 33;
+			int by = y + 30;
 			Glass.fill(g, tx, by, tx + tw, by + 3, 1.5F, 0x30FFFFFF);
 			Glass.fill(g, tx, by, tx + Math.max(3, (int) Math.round(tw * p)), by + 3, 1.5F, Theme.VIOLET);
 			String time = clock(t.position()) + " / " + clock(t.dur());
-			g.text(f, time, x + w - 10 - f.width(time), y + H - 19, Theme.TEXT_DIM, false);
+			g.text(f, time, x + w - 10 - f.width(time), y + H - 15, Theme.TEXT_DIM, false);
 		}
 		for (int i = 0; i < 3; i++) {
 			int[] r = btn(i);

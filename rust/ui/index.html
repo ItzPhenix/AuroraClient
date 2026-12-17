@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Aurora Client</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/logo-64.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="splash" aria-hidden="true">
+  <canvas id="sp-cv"></canvas>
+  <div class="sp-line"></div>
+  <div class="sp-flash"></div>
+  <div class="sp-core">
+    <div class="sp-logo-wrap">
+      <i class="sp-ghost g1"></i>
+      <i class="sp-ghost g2"></i>
+      <div class="sp-main">
+        <img class="sp-st s1" src="assets/logo-s1.png" alt="">
+        <img class="sp-st s2" src="assets/logo-s2.png" alt="">
+        <img class="sp-st s3" src="assets/logo-s3.png" alt="">
+      </div>
+    </div>
+    <div class="sp-word">AURORA</div>
+    <div class="sp-glint"></div>
+    <div class="sp-rule"></div>
+    <div class="sp-sub">CLIENT</div>
+  </div>
+  <div class="sp-edge"></div>
+  <div class="sp-badge"><span class="cc-badge"><img src="assets/logo-64.png" alt=""><span><b>CUSTOM CLIENT</b><small>Unofficial &middot; not affiliated with Mojang or Microsoft</small></span></span></div>
+</div>
+<div class="bg"><i></i><i></i><i></i></div>
+<div class="noise"></div>
+<div class="titlebar"></div>
+<div class="app">
+  <aside class="rail" id="side"></aside>
+  <main id="view"></main>
+</div>
+<div id="modal"></div>
+<div id="toasts"></div>
+<script src="bridge.js"></script>
+<script src="splash.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

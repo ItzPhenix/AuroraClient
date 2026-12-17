@@ -580,6 +580,7 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		toggle("menumedia", () -> c.auroraMenuMedia, v -> c.auroraMenuMedia = v);
 		toggle("menuskin", () -> c.auroraMenuSkin, v -> c.auroraMenuSkin = v);
 		toggle("titleimage", () -> c.titleImage, v -> c.titleImage = v);
+		toggle("liquidglass", () -> c.liquidGlass, v -> c.liquidGlass = v);
 		add(new UiCycle<>(Tr.get("opt.skytime"), SKY_TIMES, () -> c.titleSkyTime, v -> {
 			c.titleSkyTime = v;
 			changed();

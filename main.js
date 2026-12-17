@@ -571,7 +571,7 @@ const launchGame = async (id, server = '', world = '') => {
   try {
     const child = await serial(async () => {
       emit('progress', { profileId: id, stage: Tx('Mods prüfen'), done: 0, total: 1 });
-      try {
+      if (profile.loader !== 'horizon') try {
         const r = await Mod.fixCompat(profile, log);
         for (const t of r.remaining) log(Tx`[Aurora] Mod-Konflikt (nicht automatisch lösbar): ${t.text}`);
         if (r.fixed.length) emit('hub-toast', Tx('Mods angepasst: ') + r.fixed.join(', '));
@@ -623,6 +623,7 @@ const launchGame = async (id, server = '', world = '') => {
         return;
       }
       if (!games.size && win && win.isMinimized()) win.restore();
+      quitWhenIdle();
     });
   } catch (e) {
     starting.delete(id);
@@ -633,6 +634,9 @@ const launchGame = async (id, server = '', world = '') => {
     starting.delete(id);
   }
 };
+const idle = () => !games.size && !starting.size;
+let cloudJobs = 0;
+const quitWhenIdle = () => { if (win || !idle()) return; setTimeout(() => { if (win || !idle()) return; if (cloudJobs) return quitWhenIdle(); app.quit(); }, 8000); };
 const stopGame = (child) => { if (!child) return; child.stoppedByUser = true; child.kill(); };
 handle('game:launch', launchGame);
 
@@ -681,6 +685,7 @@ function adoptRunningGame() {
       cloudAuto(profile, info.startedAt);
       emit('log', Tx('[Aurora] Spiel beendet'));
       gameState(profile.id, 'idle');
+      quitWhenIdle();
     }, 2000);
   }
   saveRuns();
@@ -722,7 +727,7 @@ function startApi() {
   Api.start(apiOps);
 }
 function writeCliShims() {
-  if (!app.isPackaged) return;
+  if (!app.isPackaged || process.env.APPIMAGE) return;
   try {
     const dir = path.join(P.root, 'bin'); fs.mkdirSync(dir, { recursive: true });
     const exe = process.execPath; const cli = path.join(process.resourcesPath, 'app.asar', 'cli.js');
@@ -885,6 +890,12 @@ handle('mods:importPaths', (pid, paths) => {
   const files = paths.map(String).filter((f) => { try { return path.isAbsolute(f) && fs.statSync(f).isFile(); } catch { return false; } }).slice(0, 200);
   return Mod.importFiles(profileById(pid), files);
 });
+handle('boost:install', async (pid) => {
+  const profile = profileById(pid);
+  const names = await require('./src/core/bundled').ensure(profile, () => {}, true);
+  if (!names.length) throw new Error(Tx('Für dieses Profil gibt es keinen Aurora Boost.'));
+  return names;
+});
 handle('mods:remove', (pid, type, file) => Mod.remove(profileById(pid), type, file));
 handle('mods:toggle', (pid, file) => Mod.toggle(profileById(pid), file));
 handle('mods:versions', (pid, projectId, type) => Mod.versionChoices(profileById(pid), String(projectId), String(type || 'mod')));
@@ -1013,11 +1024,13 @@ function cloudAuto(profile, since = 0) {
   setTimeout(() => {
     if (games.has(profile.id)) return;
     const shots = since ? X.screenshots(profile.id, 100).filter((s) => s.mtime >= since).map((s) => path.join(P.instance(profile.id), 'screenshots', s.name)) : [];
+    cloudJobs++;
     Cloud.auto(profile, shots).then((r) => {
       if (r && (r.worlds || r.data)) emit('hub-toast', r.worlds ? Tx`AuroraCloud: ${r.worlds} ${r.worlds === 1 ? Tx('Welt') : Tx('Welten')} gesichert` : Tx('AuroraCloud: Launcher-Daten gesichert'));
       if (r?.shots) emit('hub-toast', Tx`AuroraCloud: ${r.shots} Screenshots hochgeladen`);
     })
-      .catch((e) => { if (e.code !== 'cancelled') emit('log', Tx`[Aurora] AuroraCloud: ${e.message}`); if (e.code === 'quota') emit('toast-main', e.message); });
+      .catch((e) => { if (e.code !== 'cancelled') emit('log', Tx`[Aurora] AuroraCloud: ${e.message}`); if (e.code === 'quota') emit('toast-main', e.message); })
+      .finally(() => { cloudJobs--; });
   }, 4000);
 }
 handle('worlds:names', (pid) => X.worldNames(pid));
@@ -1104,7 +1117,17 @@ function createWindow() {
 }
 
 if (process.env.AURORA_FAKE_MEDIA) { app.commandLine.appendSwitch('use-fake-device-for-media-stream'); app.commandLine.appendSwitch('use-fake-ui-for-media-stream'); }
-app.whenReady().then(async () => { await Lang.init(); adoptRunningGame(); createWindow(); startApi(); writeCliShims(); startHub(); startDiscord(); if (app.isPackaged) Upd.cleanup(process.resourcesPath); });
+const soloLock = !app.isPackaged || process.env.AURORA_HOME || process.env.AURORA_SHOT || process.env.AURORA_EVAL ? true : app.requestSingleInstanceLock();
+if (!soloLock) app.quit();
+app.on('second-instance', () => {
+  if (!app.isReady()) return;
+  if (!win || win.isDestroyed()) { createWindow(); return; }
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+});
+app.whenReady().then(async () => {
+  if (!soloLock) return; await Lang.init(); adoptRunningGame(); createWindow(); startApi(); writeCliShims(); startHub(); startDiscord(); if (app.isPackaged) Upd.cleanup(process.resourcesPath); });
 if (process.env.AURORA_AUTOUPDATE) {
   app.whenReady().then(async () => {
     await new Promise((r) => setTimeout(r, 5000));
@@ -1119,4 +1142,4 @@ if (process.env.AURORA_AUTOUPDATE) {
   });
 }
 app.on('before-quit', () => { Api.stop(); Hub.stop(); Discord.stop(); try { globalShortcut.unregisterAll(); } catch {  } });
-app.on('window-all-closed', () => { app.quit(); });
+app.on('window-all-closed', () => { if (idle()) app.quit(); });

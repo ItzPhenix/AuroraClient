@@ -19,6 +19,7 @@ function formatEvent(xml) {
 }
 
 async function launch(profile, account, progress, onLog, server = '', world = '') {
+  if (profile.loader === 'horizon') return require('./horizon').launch(profile, account, progress, onLog, server, world);
   const inst = await M.installGame(profile, progress);
   try { if (!O.readOptions(profile).lang) O.writeOptions(profile, { lang: Tx.lang === 'en' ? 'en_us' : 'de_de' }); } catch {  }
   if (profile.autoPerf && ['fabric', 'quilt'].includes(profile.loader) && S.get().settings.autoPerf !== false) {

@@ -1144,6 +1144,8 @@
   "aurora_boost.discord.hint": "Verbinden im Launcher unter Setup → Launcher. Taste zum Ein-/Ausblenden: %s",
   "aurora_boost.opt.titleimage": "Winterdorf im Hauptmenü",
   "aurora_boost.opt.titleimage.tip": "Echter Himmel hinter allen Menüs: ziehende Wolken, Sonne, Mond, Sterne und leuchtende Laternen, passend zur Tageszeit.",
+  "aurora_boost.opt.liquidglass": "Liquid Glass",
+  "aurora_boost.opt.liquidglass.tip": "Echtes Liquid Glass für Hauptmenü, Pausenmenü und Karten: Der Rand bricht das Bild dahinter wie eine Glaslinse. Läuft auf der Grafikkarte.",
   "aurora_boost.opt.skytime": "Tageszeit im Menü",
   "aurora_boost.opt.skytime.tip": "Automatisch folgt deiner Uhrzeit mit echten Sonnenauf- und -untergangszeiten. Zeitraffer zeigt einen ganzen Tag in sechs Minuten.",
   "aurora_boost.skytime.0": "Automatisch",

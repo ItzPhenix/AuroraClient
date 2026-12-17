@@ -48,6 +48,7 @@ public final class Glass {
 
 
 	public static void blur(GuiGraphicsExtractor g) {
+		if (LiquidGlass.active()) return;
 		blurWanted = true;
 		g.blurBeforeThisStratum();
 	}
@@ -150,6 +151,10 @@ public final class Glass {
 			fill(g, x0, y0, x1, y1, radius, 0xD6F5F7FB);
 			sheen(g, x0, y0, x1, y1, radius, 0.9F);
 			ring(g, x0, y0, x1, y1, radius, 0x80FFFFFF);
+			return;
+		}
+		if (LiquidGlass.active()) {
+			LiquidGlass.card(g, x0, y0, x1, y1, radius, 0xB40A1322);
 			return;
 		}
 		shadow(g, x0, y0, x1, y1, radius, 14, 0x70000814);

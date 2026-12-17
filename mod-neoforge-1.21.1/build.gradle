@@ -1,0 +1,80 @@
+plugins {
+	id 'java'
+	id 'net.neoforged.moddev' version '2.0.150'
+}
+
+version = project.mod_version
+group = 'net.aurora.boost'
+base { archivesName = 'aurora-boost-neoforge-mc1.21.1' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+	version = project.neoforge_version
+	accessTransformers.from('src/main/resources/META-INF/accesstransformer.cfg')
+	runs {
+		client {
+			client()
+			programArguments.addAll('--width', '1280', '--height', '720')
+			systemProperty 'neoforge.enabledGameTestNamespaces', 'aurora_boost'
+			if (project.hasProperty('neotest')) systemProperty 'aurora.neotest', '1'
+		}
+	}
+	mods {
+		aurora_boost {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+def langOut = layout.buildDirectory.dir('generated-lang')
+def mergeLang = tasks.register('mergeLang') {
+	def shared = layout.projectDirectory.dir('../mod/src/main/resources/assets/aurora_boost/lang')
+	def over = layout.projectDirectory.dir('src/main/lang-overrides')
+	inputs.dir(shared)
+	inputs.dir(over)
+	outputs.dir(langOut)
+	doLast {
+		def out = langOut.get().dir('assets/aurora_boost/lang').asFile
+		out.mkdirs()
+		shared.asFile.listFiles().findAll { it.name.endsWith('.json') }.each { f ->
+			def m = new LinkedHashMap(new JsonSlurper().parse(f, 'UTF-8'))
+			def o = new File(over.asFile, f.name)
+			if (o.exists()) m.putAll(new JsonSlurper().parse(o, 'UTF-8'))
+			new File(out, f.name).setText(JsonOutput.prettyPrint(JsonOutput.toJson(m)), 'UTF-8')
+		}
+	}
+}
+
+sourceSets.main.resources.srcDir(langOut)
+
+processResources {
+	dependsOn mergeLang
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+	from(layout.projectDirectory.dir('../mod/src/main/resources')) {
+		exclude 'fabric.mod.json', 'aurora_boost*.mixins.json', 'resourcepacks/aurora_ui/pack.mcmeta'
+	}
+	def v = project.version
+	inputs.property 'version', v
+	filesMatching('META-INF/neoforge.mods.toml') { expand 'version': v }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 21
+}
+
+jar {
+	from("LICENSE") { rename { "${it}_aurora_boost" } }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.compilerArgs += ['-Xmaxerrs', '100000']
+}

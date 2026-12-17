@@ -27,6 +27,7 @@ final class StyleTest {
 	private static boolean menusGo;
 	private static int loadTicks;
 	private static int worldLoadTicks;
+	private static int worldOutroTicks;
 
 	private StyleTest() {
 	}
@@ -274,7 +275,7 @@ final class StyleTest {
 		boolean de = "de".equals(System.getProperty("aurora.boost.styletest.site"));
 		var srv = mc.getSingleplayerServer();
 		srv.execute(() -> {
-			for (String cmd : new String[] {"time set 4000", "weather clear", "gamemode creative @a", "tp @a ~ ~25 ~ 130 20", "kill @e[type=item]"}) {
+			for (String cmd : new String[] {"time set " + System.getProperty("aurora.boost.styletest.site.time", "4000"), "gamerule advance_time false", "weather clear", "gamemode creative @a", System.getProperty("aurora.boost.styletest.site.cmd", "say -"), "tp @a " + System.getProperty("aurora.boost.styletest.site.pos", "~ ~25 ~") + " 130 20", "kill @e[type=item]"}) {
 				var p = srv.getPlayerList().getPlayers().get(0);
 				srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withEntity(p).withPosition(p.position()).withSuppressedOutput(), cmd);
 			}
@@ -289,7 +290,14 @@ final class StyleTest {
 		c.cosTitle = "";
 		mc.player.getInventory().setSelectedSlot(8);
 		c.waypointScale = 170;
+		String sitePos = System.getProperty("aurora.boost.styletest.site.pos");
 		add("site_prep", 60, () -> {
+			if (sitePos != null) srv.execute(() -> {
+				var p = srv.getPlayerList().getPlayers().get(0);
+				for (String k : new String[] {System.getProperty("aurora.boost.styletest.site.cmd", "say -"), "tp @a " + sitePos + " 128 16"}) srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withEntity(p).withPosition(p.position()).withSuppressedOutput(), k);
+			});
+			mc.player.getAbilities().flying = true;
+			mc.player.onUpdateAbilities();
 			mc.player.setYRot(128F);
 			mc.player.setXRot(16F);
 			String[] names = de ? new String[] {"Zuhause", "Mine", "Dorf", "Burg", "Farm"} : new String[] {"Home", "Mine", "Village", "Castle", "Farm"};
@@ -298,6 +306,11 @@ final class StyleTest {
 			for (int i = 0; i < names.length; i++) net.aurora.boost.map.Waypoints.add(mc, names[i], pos[i][0], pos[i][1], pos[i][2]).icon = new int[] {1, 5, 8, 4, 9}[i];
 		});
 		add("site_hud", 60, () -> {
+			if (sitePos != null) srv.execute(() -> {
+				var p = srv.getPlayerList().getPlayers().get(0);
+				srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withEntity(p).withPosition(p.position()).withSuppressedOutput(), "tp @a " + sitePos);
+			});
+			mc.player.getAbilities().flying = true;
 			var w = net.aurora.boost.map.Waypoints.list(mc).get(2);
 			double dx = w.x + 0.5 - mc.player.getX(), dz = w.z + 0.5 - mc.player.getZ(), dy = w.y + 1.4 - mc.player.getEyeY();
 			mc.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));
@@ -1178,6 +1191,15 @@ final class StyleTest {
 				cfg.titleClouds = 2;
 			});
 		}
+		if (System.getProperty("aurora.boost.styletest.liquid") != null) {
+			var cfg = net.aurora.boost.config.AuroraConfig.get();
+			add("lq_title_off", 40, () -> cfg.liquidGlass = false);
+			add("lq_title_on", 20, () -> cfg.liquidGlass = true);
+			add("lq_aurora_on", 25, () -> Compat.setScreen(mc, new net.aurora.boost.gui.AuroraScreen(new TitleScreen())));
+			add("lq_title_back", 15, () -> Compat.setScreen(mc, new TitleScreen()));
+			add("m_go", 2, () -> menusGo = true);
+			return;
+		}
 		add("m_title", 40, () -> AuroraBoost.LOGGER.info("STYLETEST Titel {}", Compat.screen(mc) == null ? "-" : Compat.screen(mc).getClass().getSimpleName()));
 		add("m_options", 15, () -> Compat.setScreen(mc, Compat.optionsScreen(mc, new TitleScreen())));
 		add("m_worlds", 20, () -> Compat.setScreen(mc, new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(new TitleScreen())));
@@ -1233,6 +1255,17 @@ final class StyleTest {
 	}
 
 	private static void menusWorld(Minecraft mc) {
+		if (System.getProperty("aurora.boost.styletest.liquid") != null) {
+			var cfg = net.aurora.boost.config.AuroraConfig.get();
+			add("lq_pause_off", 40, () -> {
+				cfg.liquidGlass = false;
+				mc.pauseGame(false);
+			});
+			add("lq_pause_on", 20, () -> cfg.liquidGlass = true);
+			add("lq_aurora_world", 25, () -> Compat.setScreen(mc, new net.aurora.boost.gui.AuroraScreen(null)));
+			add("lq_end", 5, () -> mc.stop());
+			return;
+		}
 		add("m_hud", 20, () -> {
 			Compat.setScreen(mc, null);
 			var before = mc.getProfileKeyPairManager();
@@ -1328,7 +1361,22 @@ final class StyleTest {
 			if (Compat.overlay(mc) instanceof net.minecraft.client.gui.screens.LoadingOverlay) {
 				if (++loadTicks == 12) Screenshot.grab(mc.gameDirectory, "style_m_loading.png", Compat.mainTarget(mc), 1, x -> AuroraBoost.LOGGER.info("STYLETEST screenshot loading"));
 			}
-			if (Compat.screen(mc) instanceof net.minecraft.client.gui.screens.LevelLoadingScreen && ++worldLoadTicks == 4) Screenshot.grab(mc.gameDirectory, "style_m_worldload.png", Compat.mainTarget(mc), 1, x -> AuroraBoost.LOGGER.info("STYLETEST screenshot worldload"));
+			if (Compat.screen(mc) instanceof net.minecraft.client.gui.screens.LevelLoadingScreen) {
+				worldLoadTicks++;
+				if (worldLoadTicks == 4 || worldLoadTicks == 20 || worldLoadTicks == 40) Screenshot.grab(mc.gameDirectory, "style_m_worldload" + worldLoadTicks + ".png", Compat.mainTarget(mc), 1, x -> AuroraBoost.LOGGER.info("STYLETEST screenshot worldload"));
+				if (worldLoadTicks % 5 == 0) {
+					int n = Math.max(1, net.aurora.boost.gui.WorldLoadingFx.statFrames);
+					AuroraBoost.LOGGER.info("STYLETEST worldload fps {} frames {} avgGap {} ms avgCost {} ms", mc.getFps(), n, net.aurora.boost.gui.WorldLoadingFx.statGap / n / 1e6, net.aurora.boost.gui.WorldLoadingFx.statCost / n / 1e6);
+					net.aurora.boost.gui.WorldLoadingFx.statFrames = 0;
+					net.aurora.boost.gui.WorldLoadingFx.statGap = 0;
+					net.aurora.boost.gui.WorldLoadingFx.statCost = 0;
+				}
+			} else if (worldLoadTicks > 0 && worldLoadTicks < 1000) {
+				worldOutroTicks++;
+				if (worldOutroTicks == 2 || worldOutroTicks == 8 || worldOutroTicks == 14 || worldOutroTicks == 20) Screenshot.grab(mc.gameDirectory, "style_m_worldout" + worldOutroTicks + ".png", Compat.mainTarget(mc), 1, x -> AuroraBoost.LOGGER.info("STYLETEST screenshot worldout"));
+				if (worldOutroTicks % 5 == 0) AuroraBoost.LOGGER.info("STYLETEST worldout fps {}", mc.getFps());
+				if (worldOutroTicks > 30) worldLoadTicks = 1000;
+			}
 			if (menusGo) {
 				menusGo = false;
 				STEPS.clear();

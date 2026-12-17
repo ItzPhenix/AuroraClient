@@ -14,6 +14,8 @@ hub/data/
 mod/run/
 mod-1.20.1/run/
 mod-forge-1.20.1/run/
+mod-neoforge-1.21.1/run/
+mod-neoforge-1.21.1/.gradle/
 __pycache__/
 *.pyc
 promo/

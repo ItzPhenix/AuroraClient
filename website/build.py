@@ -1,7 +1,7 @@
 """Baut die zweisprachige Website: website/de (deutsche Quelle) + en.json -> website/out (DE unter /, EN unter /en/).
 Danach scripts/release/up_site.py zum Hochladen. Fehlende Uebersetzungen werden aufgelistet."""
 import json, os, re, shutil
-R = os.path.dirname(os.path.abspath(__file__)); V = '16'
+R = os.path.dirname(os.path.abspath(__file__)); V = '18'
 D = json.load(open(R + '/en.json', encoding='utf8'))
 BASE = 'https://irgendwas.net/auroraclient/'
 PAGES = ['', 'features/', 'mod/', 'download/', 'store/', 'docs/', 'faq/', 'changelog/', 'kontakt/']
@@ -45,6 +45,7 @@ def finish(h, page, en):
     else: h = h.replace('<html lang="de">', '<html lang="de" data-nolang>')
     for f in ('boot', 'main', 'platforms', 'store'): h = re.sub(rf'/assets/js/{f}\.js(\?v=\d+)?"', f'/assets/js/{f}.js?v={V}"', h)
     h = re.sub(r'(/assets/img/(?:launcher|game)-[a-z-]+[.]webp)([?]v=[0-9]+)?', lambda m: m[1] + '?v=' + V, h)
+    h = h.replace('</body>', ''.join(f'<script src="/auroraclient/assets/js/{f}.js?v={V}" defer></script>\n' for f in ('sky', 'skybg', 'liquidglass')) + '</body>', 1)
     return re.sub(r'style\.css(\?v=\d+)?"', f'style.css?v={V}"', h)
 O = R + '/out'; shutil.rmtree(O, ignore_errors=True)
 def put(p, s):
@@ -53,7 +54,7 @@ for pg in PAGES:
     h = open(f'{R}/de/{pg}index.html', encoding='utf8').read()
     put(pg + 'index.html', finish(h, pg, False)); put('en/' + pg + 'index.html', finish(english(h), pg, True))
 put('404.html', finish(open(R + '/de/404.html', encoding='utf8').read(), None, False))
-for f in ('boot.js', 'main.js', 'platforms.js', 'store.js'): put('assets/js/' + f, open(f'{R}/assets/{f}', encoding='utf8').read())
+for f in ('boot.js', 'main.js', 'platforms.js', 'store.js', 'sky.js', 'skybg.js', 'liquidglass.js'): put('assets/js/' + f, open(f'{R}/assets/{f}', encoding='utf8').read())
 put('assets/store-items.json', open(R + '/assets/store-items.json', encoding='utf8').read())
 put('assets/css/style.css', open(R + '/assets/style.css', encoding='utf8').read())
 for d in ('fonts', 'img'): shutil.copytree(f'{R}/assets/{d}', f'{O}/assets/{d}')

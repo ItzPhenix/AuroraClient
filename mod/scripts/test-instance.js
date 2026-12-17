@@ -47,6 +47,7 @@ async function prepare({ withSodium = false, extra = (process.env.AURORA_EXTRA |
     const COS = eval('(' + /const COS = (\{[\s\S]*?\n\});/.exec(m)[1] + ')');
     fs.writeFileSync(path.join(data, 'cosmetics.json'), JSON.stringify({ owned: Object.entries(COS).flatMap(([k, l]) => l.filter(Boolean).map((v) => k + ':' + v)) }));
   }
+  if (process.env.AURORA_COSFILE) fs.copyFileSync(process.env.AURORA_COSFILE, path.join(data, 'cosmetics.json'));
   const di = args.findIndex((x) => x.startsWith('-Daurora.data='));
   if (di >= 0) args[di] = '-Daurora.data=' + data;
   args.splice(args.indexOf('-Daurora.launcher=1') + 1, 0, ...jvm);
