@@ -58,5 +58,6 @@ for f in ('boot.js', 'main.js', 'platforms.js', 'store.js', 'sky.js', 'skybg.js'
 put('assets/store-items.json', open(R + '/assets/store-items.json', encoding='utf8').read())
 put('assets/css/style.css', open(R + '/assets/style.css', encoding='utf8').read())
 for d in ('fonts', 'img'): shutil.copytree(f'{R}/assets/{d}', f'{O}/assets/{d}')
+put('favicon.ico', open(R + '/favicon.ico', 'rb').read()) if False else shutil.copy(f'{R}/favicon.ico', f'{O}/favicon.ico')
 put('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{BASE}{l}{p}</loc></url>\n' for p in PAGES for l in ('', 'en/')) + '</urlset>\n')
 print('ohne Uebersetzung (gewollt: Namen/Code):'); [print(' ', m) for m in sorted(miss)]
