@@ -15,6 +15,7 @@
 		"FramerateLimitTrackerMixin",
 		"LightmapMixin",
 		"MinecraftMixin",
+		"ClientBrandMixin",
 		"NameBadgeMixin",
 		"MouseHandlerMixin",
 		"PlayerInfoSkinMixin",

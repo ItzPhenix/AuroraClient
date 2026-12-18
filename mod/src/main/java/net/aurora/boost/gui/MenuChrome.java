@@ -138,9 +138,9 @@ public final class MenuChrome {
 		int ty = l.titleY();
 		int th = l.y() - TITLE_GAP + 2 - ty;
 		if (th >= 20) {
-			Glass.logo(g, l.x() + 2, ty + 1, 20);
-			g.text(Fonts.title(), title, l.x() + 27, ty + 2, Theme.TEXT, true);
-			if (sub != null && !sub.isEmpty()) g.text(Fonts.small(), fit(sub, l.w() - 30), l.x() + 27, ty + 14, 0xD8FFFFFF, true);
+			Glass.logo(g, l.x() + 1, ty - 1, 25);
+			g.text(Fonts.title(), title, l.x() + 31, ty + 2, Theme.TEXT, true);
+			if (sub != null && !sub.isEmpty()) g.text(Fonts.small(), fit(sub, l.w() - 34), l.x() + 31, ty + 14, 0xD8FFFFFF, true);
 		} else {
 			Glass.logo(g, l.x() + 2, ty, 13);
 			g.text(Fonts.bold(), title, l.x() + 19, ty + 3, Theme.TEXT, true);

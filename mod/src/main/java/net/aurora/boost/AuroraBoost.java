@@ -113,7 +113,7 @@ public final class AuroraBoost implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
 			AuroraConfig.saveNow();
 			net.aurora.boost.map.Waypoints.saveNow();
-			net.aurora.boost.map.MapStore.saveNow();
+			net.aurora.boost.map.MapStore.flush();
 		});
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			net.aurora.boost.gui.ChatTabBar.install(mc, screen);

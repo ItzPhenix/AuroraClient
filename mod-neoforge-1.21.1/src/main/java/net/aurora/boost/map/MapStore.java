@@ -1,5 +1,7 @@
 package net.aurora.boost.map;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -7,6 +9,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 import net.aurora.boost.AuroraBoost;
@@ -41,6 +49,21 @@ public final class MapStore {
 	private static long lastSave;
 	private static int tickCounter;
 	private static int version;
+	private static final Map<String, Snapshot> pending = new ConcurrentHashMap<>();
+	private static final ExecutorService writer = Executors.newSingleThreadExecutor(r -> {
+		Thread t = new Thread(r, "aurora-map-save");
+		t.setDaemon(true);
+		t.setPriority(Thread.NORM_PRIORITY - 1);
+		return t;
+	});
+
+	private static final class Snapshot {
+		final Map<Long, int[]> chunks;
+
+		Snapshot(Map<Long, int[]> chunks) {
+			this.chunks = chunks;
+		}
+	}
 
 	private MapStore() {
 	}
@@ -229,11 +252,14 @@ public final class MapStore {
 	private static java.util.List<String> variants(String base) {
 		java.util.List<String> list = new java.util.ArrayList<>();
 		list.add(base);
+		java.util.Set<String> found = new java.util.TreeSet<>();
+		for (String id : pending.keySet()) if (id.startsWith(base + "~")) found.add(id);
 		try (var st = Files.list(DIR)) {
 			st.map(p -> p.getFileName().toString()).filter(n -> n.startsWith(base + "~") && n.endsWith(".bin"))
-				.map(n -> n.substring(0, n.length() - 4)).sorted().forEach(list::add);
+				.map(n -> n.substring(0, n.length() - 4)).forEach(found::add);
 		} catch (IOException | RuntimeException ignored) {
 		}
+		list.addAll(found);
 		return list;
 	}
 
@@ -289,10 +315,12 @@ public final class MapStore {
 	}
 
 	private static Map<Long, int[]> read(String id) {
+		Snapshot queued = pending.get(id);
+		if (queued != null) return new HashMap<>(queued.chunks);
 		Path f = DIR.resolve(id + ".bin");
 		if (!Files.exists(f)) return null;
 		Map<Long, int[]> out = new HashMap<>();
-		try (DataInputStream in = new DataInputStream(new GZIPInputStream(Files.newInputStream(f)))) {
+		try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(Files.newInputStream(f), 65536), 65536))) {
 			int n = in.readInt();
 			for (int i = 0; i < n && i < MAX_CHUNKS; i++) {
 				int cx = in.readInt();
@@ -317,12 +345,32 @@ public final class MapStore {
 		if (current.isEmpty() || !dirty) return;
 		dirty = false;
 		lastSave = System.currentTimeMillis();
+		String id = current;
+		Snapshot snapshot = new Snapshot(new HashMap<>(chunks));
+		pending.put(id, snapshot);
+		writer.execute(() -> write(id, snapshot));
+	}
+
+	public static void flush() {
+		saveNow();
+		try {
+			writer.submit(() -> {
+			}).get(15, TimeUnit.SECONDS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		} catch (ExecutionException | TimeoutException e) {
+			AuroraBoost.LOGGER.warn("Kartendaten nicht fertig gespeichert: {}", e.toString());
+		}
+	}
+
+	private static void write(String id, Snapshot snapshot) {
+		if (pending.get(id) != snapshot) return;
 		try {
 			Files.createDirectories(DIR);
-			Path tmp = DIR.resolve(current + ".tmp");
-			try (DataOutputStream out = new DataOutputStream(new GZIPOutputStream(Files.newOutputStream(tmp)))) {
-				out.writeInt(chunks.size());
-				for (Map.Entry<Long, int[]> e : chunks.entrySet()) {
+			Path tmp = DIR.resolve(id + ".tmp");
+			try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(Files.newOutputStream(tmp), 65536), 65536))) {
+				out.writeInt(snapshot.chunks.size());
+				for (Map.Entry<Long, int[]> e : snapshot.chunks.entrySet()) {
 					long k = e.getKey();
 					out.writeInt((int) (k >> 32));
 					out.writeInt((int) k);
@@ -333,9 +381,13 @@ public final class MapStore {
 					}
 				}
 			}
-			Files.move(tmp, DIR.resolve(current + ".bin"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-		} catch (IOException e) {
+			Files.move(tmp, DIR.resolve(id + ".bin"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			pending.remove(id, snapshot);
+		} catch (IOException | RuntimeException e) {
 			AuroraBoost.LOGGER.warn("Kartendaten nicht speicherbar: {}", e.toString());
+			synchronized (MapStore.class) {
+				if (id.equals(current)) dirty = true;
+			}
 		}
 	}
 }

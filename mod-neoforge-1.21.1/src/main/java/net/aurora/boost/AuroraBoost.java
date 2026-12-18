@@ -120,7 +120,7 @@ public final class AuroraBoost {
 		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
 			AuroraConfig.saveNow();
 			net.aurora.boost.map.Waypoints.saveNow();
-			net.aurora.boost.map.MapStore.saveNow();
+			net.aurora.boost.map.MapStore.flush();
 		}, "aurora-boost-save"));
 		Bridge.onScreenInit(ev -> {
 			Minecraft mc = Minecraft.getInstance();

@@ -1062,7 +1062,7 @@ function createWindow() {
     width: ww, height: wh, minWidth: Math.min(980, ww), minHeight: Math.min(600, wh),
     backgroundColor: '#0a0c16',
     title: 'Aurora Client',
-    icon: path.join(__dirname, 'renderer', 'assets', 'logo-256.png'),
+    icon: nativeImage.createFromPath(path.join(__dirname, 'renderer', 'assets', 'app-icon.png')),
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#00000000', symbolColor: '#e6e8ff', height: 40 },
     show: false,
@@ -1126,8 +1126,39 @@ app.on('second-instance', () => {
   win.show();
   win.focus();
 });
+function refreshShortcuts() {
+  if (process.platform !== 'win32' || !app.isPackaged) return;
+  try {
+    const dir = path.join(app.getPath('userData'), 'icons');
+    fs.mkdirSync(dir, { recursive: true });
+    const src = fs.readFileSync(path.join(__dirname, 'renderer', 'assets', 'app-icon.ico'));
+    const ico = path.join(dir, 'app-icon-' + require('crypto').createHash('sha1').update(src).digest('hex').slice(0, 8) + '.ico');
+    if (!fs.existsSync(ico)) fs.writeFileSync(ico, src);
+    const roots = [
+      app.getPath('desktop'),
+      path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs'),
+      path.join(app.getPath('appData'), 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar'),
+    ];
+    const exe = path.resolve(process.execPath).toLowerCase();
+    let changed = false;
+    for (const root of roots) {
+      let names = [];
+      try { names = fs.readdirSync(root).filter((n) => /\.lnk$/i.test(n) && /aurora/i.test(n)); } catch {}
+      for (const n of names) {
+        const f = path.join(root, n);
+        try {
+          const l = shell.readShortcutLink(f);
+          if (path.resolve(l.target || '').toLowerCase() !== exe) continue;
+          if (path.resolve(l.icon || '').toLowerCase() === ico.toLowerCase()) continue;
+          if (shell.writeShortcutLink(f, 'update', { icon: ico, iconIndex: 0 })) changed = true;
+        } catch {}
+      }
+    }
+    if (changed) require('child_process').execFile('ie4uinit.exe', ['-show'], { windowsHide: true }, () => {});
+  } catch {}
+}
 app.whenReady().then(async () => {
-  if (!soloLock) return; await Lang.init(); adoptRunningGame(); createWindow(); startApi(); writeCliShims(); startHub(); startDiscord(); if (app.isPackaged) Upd.cleanup(process.resourcesPath); });
+  if (!soloLock) return; app.setAppUserModelId('net.aurora.client'); refreshShortcuts(); await Lang.init(); adoptRunningGame(); createWindow(); startApi(); writeCliShims(); startHub(); startDiscord(); if (app.isPackaged) Upd.cleanup(process.resourcesPath); });
 if (process.env.AURORA_AUTOUPDATE) {
   app.whenReady().then(async () => {
     await new Promise((r) => setTimeout(r, 5000));

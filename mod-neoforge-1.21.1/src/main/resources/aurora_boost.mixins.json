@@ -23,6 +23,7 @@
 		"KeyboardInputMixin",
 		"LevelWeatherMixin",
 		"MinecraftMixin",
+		"ClientBrandMixin",
 		"MouseHandlerMixin",
 		"OptionsPacksMixin",
 		"ParticleEngineMixin",
