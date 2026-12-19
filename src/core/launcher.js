@@ -6,7 +6,7 @@ const Bundled = require('./bundled');
 const S = require('./store');
 const O = require('./optimize');
 
-const VIA_MC = ['26.4'];
+const VIA_MC = ['26.4', '26.4.1'];
 
 function formatEvent(xml) {
   const attr = (n) => (xml.match(new RegExp(`${n}="([^"]*)"`)) || [])[1] || '';

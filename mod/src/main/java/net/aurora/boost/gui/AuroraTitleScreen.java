@@ -11,7 +11,6 @@ import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
@@ -30,6 +29,7 @@ public class AuroraTitleScreen extends net.aurora.boost.compat.CompatTitleScreen
 	private int skinX1;
 	private int skinTop;
 	private int skinLow;
+	private int essential;
 
 	public AuroraTitleScreen() {
 		super();
@@ -64,12 +64,17 @@ public class AuroraTitleScreen extends net.aurora.boost.compat.CompatTitleScreen
 			plan();
 			dirty = false;
 		}
+		int column = EssentialMenu.arrange(this, layout);
+		if (column != essential) {
+			essential = column;
+			plan();
+		}
 		Minecraft mc = Minecraft.getInstance();
 		boolean glass = AuroraConfig.get().titleImage && TitleBackdrop.available();
 		media.glass = glass;
 		MenuChrome.panel(g, layout, "Aurora Client", Tr.get("menu.welcome", mc.getUser().getName()), glass);
 		if (avatar != null) drawAvatar(g, mc, mouseX, mouseY);
-		for (Renderable r : ((net.aurora.boost.mixin.ScreenAccessor) this).aurora$renderables()) Compat.render(r, g, mouseX, mouseY, a);
+		renderWidgets(g, mouseX, mouseY, a);
 		if (mediaW > 0) media.draw(g, mediaX, mediaY, mediaW, mouseX, mouseY);
 		else media.hide();
 		if (layout.y() + layout.h() <= height - 16) {
@@ -101,12 +106,12 @@ public class AuroraTitleScreen extends net.aurora.boost.compat.CompatTitleScreen
 
 	private void plan() {
 		boolean compact = height < 330 || width < 600;
-		int rx0 = width / 2 + 4;
+		int rx0 = essential > 0 ? essential + 6 : width / 2 + 4;
 		int rx1 = width - 8;
 		int bottom = compact ? 10 : 16;
 		mediaOn = media.active();
 		int mw = Math.min(MediaCard.W - 32, rx1 - rx0);
-		mediaW = mediaOn && mw >= 160 ? mw : 0;
+		mediaW = mediaOn && mw >= (essential > 0 ? 128 : 160) ? mw : 0;
 		mediaX = rx1 - mediaW;
 		mediaY = height - MediaCard.H - bottom;
 		int top = 8;

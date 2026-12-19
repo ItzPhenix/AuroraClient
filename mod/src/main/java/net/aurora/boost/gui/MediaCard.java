@@ -84,7 +84,7 @@ public final class MediaCard {
 			Glass.fill(g, tx, by, tx + tw, by + 3, 1.5F, 0x30FFFFFF);
 			Glass.fill(g, tx, by, tx + Math.max(3, (int) Math.round(tw * p)), by + 3, 1.5F, Theme.VIOLET);
 			String time = clock(t.position()) + " / " + clock(t.dur());
-			g.text(f, time, x + w - 10 - f.width(time), y + H - 15, Theme.TEXT_DIM, false);
+			if (w >= 160) g.text(f, time, x + w - 10 - f.width(time), y + H - 15, Theme.TEXT_DIM, false);
 		}
 		for (int i = 0; i < 3; i++) {
 			int[] r = btn(i);

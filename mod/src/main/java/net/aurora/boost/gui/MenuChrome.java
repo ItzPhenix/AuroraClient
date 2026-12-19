@@ -35,8 +35,12 @@ public final class MenuChrome {
 		return c != null && c.getContents() instanceof TranslatableContents t ? t.getKey() : "";
 	}
 
+	static boolean essential(AbstractWidget w) {
+		return w.getClass().getName().startsWith("gg.essential.");
+	}
+
 	static boolean ours(AbstractWidget w) {
-		return w instanceof PlayerSkinWidget || w instanceof StringWidget || w instanceof PlainTextButton;
+		return w instanceof PlayerSkinWidget || w instanceof StringWidget || w instanceof PlainTextButton || essential(w);
 	}
 
 	public static Layout layout(Screen s) {

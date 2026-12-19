@@ -1173,7 +1173,20 @@ final class StyleTest {
 		add("sem_end", 2, () -> mc.stop());
 	}
 
+	private static void dumpWidgets(Minecraft mc) {
+		var sc = Compat.screen(mc);
+		if (sc == null) return;
+		AuroraBoost.LOGGER.info("STYLETEST Schirm {} {}x{}", sc.getClass().getName(), sc.width, sc.height);
+		for (var e : sc.children()) if (e instanceof net.minecraft.client.gui.components.AbstractWidget w) AuroraBoost.LOGGER.info("STYLETEST   {} [{},{} {}x{}] sichtbar={} {}", w.getClass().getName(), w.getX(), w.getY(), w.getWidth(), w.getHeight(), Compat.visible(w), w.getMessage().getString());
+	}
+
 	private static void menusTitle(Minecraft mc) {
+		if (System.getProperty("aurora.boost.styletest.ess") != null) {
+			add("ess_title", 200, () -> {});
+			add("ess_title2", 5, () -> dumpWidgets(mc));
+			add("m_go", 2, () -> menusGo = true);
+			return;
+		}
 		if (System.getProperty("aurora.boost.styletest.sky") != null) {
 			var cfg = net.aurora.boost.config.AuroraConfig.get();
 			int[][] plan = {{1, 2}, {2, 2}, {3, 2}, {4, 2}, {5, 2}, {2, 0}, {2, 3}, {5, 3}};
@@ -1255,6 +1268,15 @@ final class StyleTest {
 	}
 
 	private static void menusWorld(Minecraft mc) {
+		if (System.getProperty("aurora.boost.styletest.ess") != null) {
+			add("ess_pause", 100, () -> mc.pauseGame(false));
+			add("ess_pause2", 5, () -> dumpWidgets(mc));
+			add("ess_leave", 10, () -> mc.disconnectFromWorld(net.minecraft.client.multiplayer.ClientLevel.DEFAULT_QUIT_MESSAGE));
+			add("ess_back", 80, () -> Compat.setScreen(mc, new TitleScreen()));
+			add("ess_back2", 5, () -> dumpWidgets(mc));
+			add("ess_end", 5, () -> mc.stop());
+			return;
+		}
 		if (System.getProperty("aurora.boost.styletest.liquid") != null) {
 			var cfg = net.aurora.boost.config.AuroraConfig.get();
 			add("lq_pause_off", 40, () -> {

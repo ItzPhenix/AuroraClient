@@ -40,6 +40,11 @@ const P = require('../../src/core/paths');
     fs.copyFileSync(findJar(), path.join(gameDir, 'mods', 'aurora-boost-test.jar'));
     console.log('Mods:', fs.readdirSync(path.join(gameDir, 'mods')).join(', '));
   }
+  if (process.env.AURORA_ESSENTIAL) {
+    fs.rmSync(path.join(gameDir, 'essential'), { recursive: true, force: true });
+    fs.cpSync(path.join(P.instance(pid), 'essential'), path.join(gameDir, 'essential'), { recursive: true, filter: (f) => !/screenshot|cosmetic-cache/i.test(path.basename(f)) });
+    args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.ess=1');
+  }
   if (process.env.AURORA_CONFIG) {
     fs.mkdirSync(path.join(gameDir, 'config'), { recursive: true });
     fs.writeFileSync(path.join(gameDir, 'config', 'aurora_boost.json'), process.env.AURORA_CONFIG);

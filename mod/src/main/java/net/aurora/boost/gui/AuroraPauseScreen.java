@@ -4,7 +4,6 @@ import net.aurora.boost.util.LiquidGlass;
 import net.aurora.boost.util.Tr;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -63,13 +62,14 @@ public class AuroraPauseScreen extends net.aurora.boost.compat.CompatPauseScreen
 		else if (mc.getCurrentServer() != null) sub = mc.getCurrentServer().name;
 		else sub = "";
 		MenuChrome.panel(g, layout, Tr.get("menu.paused"), sub);
-		int rx0 = width / 2 + 4, rx1 = width - 8;
+		int essential = EssentialMenu.arrange(this, layout);
+		int rx0 = essential > 0 ? essential + 6 : width / 2 + 4, rx1 = width - 8;
 		int free = rx1 - rx0;
-		boolean showMedia = free >= 160 && media.active();
+		boolean showMedia = free >= (essential > 0 ? 128 : 160) && media.active();
 		int mw = Math.min(MediaCard.W - 32, free);
 		int my0 = height - MediaCard.H - (height < 330 ? 10 : 16);
 		if (avatar != null) AuroraTitleScreen.avatarBlock(g, mc, avatar, rx0, 10, rx1, showMedia ? my0 - 6 : height - 10, mouseX, mouseY);
-		for (Renderable r : ((net.aurora.boost.mixin.ScreenAccessor) this).aurora$renderables()) net.aurora.boost.compat.Compat.render(r, g, mouseX, mouseY, a);
+		renderWidgets(g, mouseX, mouseY, a);
 		if (showMedia) media.draw(g, rx1 - mw, my0, mw, mouseX, mouseY);
 		else media.hide();
 	}
