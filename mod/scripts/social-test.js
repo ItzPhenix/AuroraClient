@@ -90,7 +90,7 @@ function statusPing(port) {
       const m = JSON.parse(d.toString());
       if (m.t === 'welcome') fake.send(JSON.stringify({ t: 'friend.add', name: 'Tester' }));
       if (m.t === 'state' && !started && (m.friends || []).some((x) => x.name === 'Tester')) {
-        started = true; fake.send(JSON.stringify({ t: 'host.start', world: 'FakeWelt', max: 8 }));
+        started = true; fake.send(JSON.stringify({ t: 'host.start', world: 'FakeWelt', max: 8, allow: ['Tester'] }));
         setTimeout(() => fake.send(JSON.stringify({ t: 'dm.send', to: 'Tester', text: 'Hey! Kommst du auf meine Welt?' })), 500);
         setTimeout(() => fake.send(JSON.stringify({ t: 'dm.send', to: 'Tester', text: 'Ich habe gerade ein neues Haus gebaut.' })), 900);
       }
@@ -113,6 +113,7 @@ function statusPing(port) {
   check('Direktnachricht im Mod angekommen', /SOCIALTEST chat Host_Fake: \[.*Kommst du auf meine Welt/.test(log));
   check('Hub online im Mod', /SOCIALTEST hub online/.test(log));
   check('Badge: Logo-Zeichen mit aurora-Schrift', /SOCIALTEST badge: text=' Tester' siblings=\d font=\S*aurora/.test(log) || /SOCIALTEST badge:.*aurora/.test(log));
+  check('ohne Haken kein Öffnen', /auswahl leer: .*aktiv=false/.test(log));
   check('Welt geöffnet', /startHosting -> null hosting=true published=true/.test(log));
   check('Hosting danach beendet', /hosting nach stop=false/.test(log));
   check('Test komplett', /SOCIALTEST DONE/.test(log));

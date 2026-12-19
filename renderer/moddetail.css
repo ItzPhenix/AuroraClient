@@ -1,0 +1,55 @@
+.dialog.mdv { display: flex; flex-direction: column; position: relative; }
+.mdv-load { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 30px; }
+.mdv-head { display: flex; gap: 18px; align-items: flex-start; padding: 24px 28px 14px; }
+.mdv-icon { width: 88px; height: 88px; border-radius: 20px; flex: none; object-fit: cover; }
+.mdv-title { flex: 1; min-width: 0; }
+.dialog .mdv-title h1 { margin: 0 0 4px; font-size: 24px; }
+.mdv-title p { margin: 0 0 8px; color: var(--muted); }
+.mdv-stats { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
+.mdv-stats span { display: inline-flex; align-items: center; gap: 5px; }
+.mdv-act { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.dialog .mdv-tabs { align-self: flex-start; margin: 0 28px 12px; }
+.mdv-cols { display: grid; grid-template-columns: minmax(0, 1fr) 250px; grid-template-rows: minmax(0, 1fr); flex: 1; min-height: 0; border-top: 1px solid var(--line); }
+.mdv-main { overflow: auto; padding: 20px 28px 32px; }
+.mdv-side { overflow: auto; padding: 20px; border-left: 1px solid var(--line); font-size: 13.5px; }
+.mdv-block { margin-bottom: 20px; }
+.dialog .mdv-block h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; }
+.mdv-block .mtag { display: inline-block; margin: 0 6px 6px 0; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--glass-2); }
+.mdv-block a { display: flex; align-items: center; gap: 7px; padding: 4px 0; color: var(--text); text-decoration: none; }
+.mdv-block a:hover { text-decoration: underline; }
+.mdv-block small { color: var(--muted); }
+.mdv-md { line-height: 1.6; overflow-wrap: anywhere; user-select: text; max-width: 900px; }
+.mdv-md img { max-width: 100%; height: auto; border-radius: 8px; vertical-align: middle; }
+.mdv-md a { color: #9aa8ff; }
+.mdv-md h1, .mdv-md h2, .mdv-md h3 { margin: 22px 0 10px; line-height: 1.3; }
+.dialog .mdv-md h1 { font-size: 22px; }
+.mdv-md h2 { font-size: 19px; }
+.mdv-md h3 { font-size: 16px; }
+.mdv-md p, .mdv-md ul, .mdv-md ol, .mdv-md pre, .mdv-md table, .mdv-md blockquote { margin: 0 0 12px; }
+.mdv-md ul, .mdv-md ol { padding-left: 22px; }
+.mdv-md code { background: var(--glass-2); border-radius: 6px; padding: 1px 6px; font-size: 13px; }
+.mdv-md pre { background: rgba(0, 0, 0, .35); border-radius: 12px; padding: 12px 14px; overflow: auto; }
+.mdv-md pre code { background: none; padding: 0; }
+.mdv-md table { border-collapse: collapse; display: block; overflow: auto; }
+.mdv-md td, .mdv-md th { border: 1px solid var(--line); padding: 6px 10px; }
+.mdv-md blockquote { border-left: 3px solid var(--line); padding-left: 14px; color: var(--muted); }
+.mdv-md hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
+.mdv-md summary { cursor: pointer; font-weight: 600; }
+.mdv-md .mdv-center { text-align: center; }
+.mdv-md .mdv-video { display: inline-flex; flex-direction: column; gap: 4px; max-width: 420px; }
+.mdv-gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.mdv-gal figure { margin: 0; cursor: zoom-in; }
+.mdv-gal img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; }
+.mdv-gal figcaption { display: flex; flex-direction: column; font-size: 13px; margin-top: 6px; }
+.mdv-gal figcaption span { color: var(--muted); }
+.mdv-light { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(4, 5, 12, .92); cursor: zoom-out; padding: 24px; }
+.mdv-light img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.mdv-filter { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+.mdv-filter label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 600; }
+.mdv-ver { padding: 12px 14px; margin-bottom: 8px; }
+.mdv-vrow { display: flex; align-items: center; gap: 12px; }
+.mdv-vrow .info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mdv-vrow .info span { color: var(--muted); font-size: 12.5px; }
+.mdv-log { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13.5px; }
+.mitem, .mlink { cursor: pointer; }
+@media (max-width: 1100px) { .mdv-cols { grid-template-columns: minmax(0, 1fr); } .mdv-side { display: none; } .mdv-head { flex-wrap: wrap; } }

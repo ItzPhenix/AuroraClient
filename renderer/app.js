@@ -174,7 +174,7 @@ function renderSide() {
     <img class="logo-mark" src="assets/logo.png" alt="Aurora">
     ${navGroups().map((g, ix) => { const n = g.views.reduce((a, [v]) => a + navBadge(v), 0); const on = groupOf(S.view)?.id === g.id; return `<div style="--i:${ix}" class="nav ${on ? 'on' : ''}" data-act="navg" data-id="${g.id}">${icon(g.icon, 22)}<span>${g.label}</span>${n ? `<i class="badge">${n}</i>` : ''}</div>`; }).join('')}
     <div class="spacer"></div>
-    <div class="avatar" data-act="nav" data-id="settings" title="${esc(a?.name || Tx('Kein Account'))}">${esc((a?.name || '?')[0].toUpperCase())}${a ? `<img src="https://minotar.net/helm/${encodeURIComponent(a.name)}/64" alt="">` : ''}</div>`;
+    <div class="avatar${a ? '' : ' none'}" data-act="nav" data-id="settings" title="${esc(a?.name || Tx('Kein Account'))}">${a ? esc(a.name[0].toUpperCase()) : icon('user', 18)}${a ? `<img src="https://minotar.net/helm/${encodeURIComponent(a.name)}/64" alt="">` : ''}</div>`;
   window.EventPacks?.afterSide();
   fitRail();
 }
@@ -195,7 +195,12 @@ new ResizeObserver(() => fitRail()).observe($('#side'));
 const VIEWS = { stats: vStats, servers: () => window.ServerBrowser.view(), cloud: () => window.AuroraCloud.view(), calendar: () => window.AdventCalendar.view(), plus: vPlus, cosmetics: vCosmetics, skins: vSkins, instance: vInstance, home: vHome, profiles: vProfiles, mods: vMods, friends: vFriends, optimize: vOptimize, worlds: vWorlds, gallery: vGallery, console: vConsole, settings: vSettings };
 
 let lastView = null;
+const cleanOn = (k) => (k === 'calm' ? lsGet('aurora-clean-calm') === 'on' : lsGet('aurora-clean-' + k) !== 'off');
+function applyClean() { for (const k of ['thin', 'calm']) document.documentElement.classList.toggle(k, cleanOn(k)); }
+
 async function go(view, fresh = false) {
+  applyClean();
+  document.documentElement.dataset.view = view;
   const same = !fresh && lastView === view;
   const g0 = lastView && groupOf(lastView), g1 = groupOf(view);
   const sub = !same && !!g0 && !!g1 && g0.id === g1.id;
@@ -209,6 +214,7 @@ async function go(view, fresh = false) {
   v.innerHTML = `<div class="view${same ? ' still' : ''}${sub ? ' sub' : ''}">${subnavHtml(view)}${html}</div>`;
   v.scrollTop = same ? top : 0;
   if (view === 'mods') afterMods();
+  if (view === 'friends') afterFriends();
   if (view === 'instance') afterInstance();
   if (view === 'skins') afterSkins();
   if (view === 'cosmetics') afterCosmetics();
@@ -365,7 +371,7 @@ async function vHome() {
   const play = `<button id="playbtn" data-act="play"></button>`;
   const join = smp ? `<button class="btn" data-act="join" data-addr="${esc(smp.address)}">${icon('server', 17)} ${esc(smp.name)}</button>` : '';
   const edit = Tx`<button class="btn ghost" data-act="edit-profile" data-id="${p.id}">${icon('edit')} Bearbeiten</button>`;
-  const pills = Tx`<div class="row hpills"><span class="pill acc">${esc(pLabel(p))}</span><span class="pill">zuletzt ${ago(p.lastPlayed)}</span><button class="pill pill-btn" data-act="nav" data-id="stats">${icon('bolt', 12)} Statistik</button></div>`;
+  const pills = Tx`<div class="row hpills"><span class="pill acc">${esc(pLabel(p))}</span><span class="pill">zuletzt ${ago(p.lastPlayed)}</span></div>`;
   const title = `<h1 class="row hname"><span class="ptile">${profGlyph(p, 22)}</span>${esc(p.name)}</h1>`;
   const stats = Tx`<div class="hst"><b>${fmtTime(p.playtime)}</b><span>Spielzeit</span></div><div class="hst"><b>${gb(p.ram)}</b><span>Arbeitsspeicher</span></div><div class="hst"><b>${mods}</b><span>Aktive Mods</span></div>`;
   const servers = Tx`<div class="hcard hsrv"><h2>${icon('server', 15)} Server<span class="hc-act"><button class="btn sm ghost" data-act="server-packs" title="Server-Pakete">${icon('star', 14)}</button><button class="btn sm ghost" data-act="add-server" title="Hinzufügen">${icon('plus', 14)}</button></span></h2>
@@ -537,10 +543,8 @@ async function vProfiles() {
       <div class="row"><span class="pill acc">${esc(pLabel(p))}</span><span class="pill">${gb(p.ram)}</span></div>
       <div class="sub">${ago(p.lastPlayed)}</div>
       <div class="acts">
-        <button class="btn sm" data-act="edit-profile" data-id="${p.id}">${icon('edit', 15)}</button>
-        <button class="btn sm" data-act="dup-profile" data-id="${p.id}" title="Duplizieren">${icon('copy', 15)}</button>
-        <button class="btn sm" data-act="folder" data-id="${p.id}" title="Ordner">${icon('folder', 15)}</button>
-        <button class="btn sm danger" data-act="del-profile" data-id="${p.id}" title="Löschen">${icon('trash', 15)}</button>
+        <button class="btn sm pri" data-act="card-play" data-id="${p.id}">${icon('play', 14)} Spielen</button>
+        <button class="btn sm ghost" data-act="card-more" data-id="${p.id}" title="Weitere Aktionen">⋯</button>
       </div>
     </div>`).join('')}</div>`;
 }
@@ -870,7 +874,7 @@ async function vPlus() {
     ['bolt', Tx('Farbthemen und eigene Farben'), Tx('Fünf Themen und freie Wahl der beiden Akzentfarben des Launchers.')],
   ];
   const c1 = lsGet('aurora-custom-a1') || '#8b5cf6'; const c2 = lsGet('aurora-custom-a2') || '#22d3ee';
-  return Tx`<div class="head"><div><h1>Aurora+</h1><p class="sub">Aktiv bis ${fmtDate(pr.until)} · noch ${left} ${left === 1 ? Tx('Tag') : Tx('Tage')}</p></div></div>
+  return Tx`<div class="head"><div><h1>Aurora+</h1><p class="sub keep">Aktiv bis ${fmtDate(pr.until)} · noch ${left} ${left === 1 ? Tx('Tag') : Tx('Tage')}</p></div></div>
   <div class="grid g2">${perks.map(([ic, t, d]) => `<div class="card plus-perk"><div class="pk">${icon(ic === 'coins' ? 'star' : ic, 18)}</div><div><b>${t}</b><p class="sub" style="margin:4px 0 0">${d}</p></div></div>`).join('')}</div>
   <div class="card" style="margin-top:16px"><h2>Eigene Akzentfarben</h2>
     <div class="row" style="flex-wrap:nowrap;gap:14px"><label class="sub">Farbe 1 <input type="color" id="cc1" value="${esc(c1)}"></label><label class="sub">Farbe 2 <input type="color" id="cc2" value="${esc(c2)}"></label><button class="btn sm" data-act="custom-theme">Übernehmen</button><button class="btn sm ghost" data-act="custom-theme-reset">Zurücksetzen</button></div></div>
@@ -1047,7 +1051,7 @@ async function vSkins() {
   const r = await api('skins:list').catch(() => ({ skins: [], active: null }));
   SK.list = r.skins; SK.active = r.active;
   const a = account();
-  return Tx`<div class="head"><div><h1>Skins</h1><p class="sub">${a ? (a.type === 'msa' ? Tx('Dein Skin wird bei Mojang hochgeladen und ist für alle sichtbar.') : Tx('Melde dich mit Microsoft an.')) : Tx('Lege zuerst einen Account an.')}</p></div>
+  return Tx`<div class="head"><div><h1>Skins</h1><p class="sub keep">${a ? (a.type === 'msa' ? Tx('Dein Skin wird bei Mojang hochgeladen und ist für alle sichtbar.') : Tx('Melde dich mit Microsoft an.')) : Tx('Lege zuerst einen Account an.')}</p></div>
     <div class="row"><input type="file" id="skinpick" accept="image/png" hidden><button class="btn" data-act="skin-file">${icon('image', 15)} PNG hinzufügen</button><button class="btn pri" data-act="skin-user">${icon('user', 15)} Von Spielername</button></div></div>
     ${SK.list.length ? `<div class="grid gp" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${SK.list.map((s) => Tx`
       <div class="card lift skcard ${SK.active === s.id ? 'sel' : ''}">
@@ -1262,7 +1266,7 @@ async function renderInstBody(reload) {
       <div class="ip-info"><b title="${esc(m.file)}">${esc(m.title)}</b><span>${esc(m.version || Tx('Version unbekannt'))}${tags.map((x) => `<i class="ip-tag">${x}</i>`).join('')}${isMod && !m.enabled ? `<i class="ip-tag">${Tx('Deaktiviert')}</i>` : ''}</span></div>
       <div class="ip-ra">
         <div class="ip-hov">
-          ${m.projectId ? Tx`<button class="btn sm ghost" data-act="inst-versions" data-id="${esc(m.projectId)}" data-type="${m.type}" data-title="${esc(m.title)}" title="Version wechseln">${icon('layers', 15)}</button><button class="btn sm ghost" data-act="inst-modrinth" data-id="${esc(m.projectId)}" title="Auf Modrinth ansehen">${icon('globe', 15)}</button>` : ''}
+          ${m.projectId ? Tx`<button class="btn sm ghost" data-act="inst-versions" data-id="${esc(m.projectId)}" data-type="${m.type}" data-title="${esc(m.title)}" title="Version wechseln">${icon('layers', 15)}</button><button class="btn sm ghost" data-act="inst-modrinth" data-id="${esc(m.projectId)}" title="Details ansehen">${icon('globe', 15)}</button>` : ''}
           <button class="btn sm ghost rm" data-act="inst-remove" data-file="${esc(m.file)}" data-type="${m.type}" title="${Tx('Entfernen')}">${icon('trash', 15)}</button>
         </div>
         ${upd(m) ? Tx`<button class="btn sm pri ip-upd" data-act="inst-update" data-id="${esc(m.projectId)}" data-type="${m.type}" title="Auf Version ${esc(upd(m))} aktualisieren">${icon('download', 13)} ${esc(upd(m))}</button>` : ''}
@@ -1340,11 +1344,12 @@ async function renderModBody() {
     body.innerHTML = Tx`
       <div class="row" style="margin-bottom:14px">
         <div class="search">${icon('search', 16)}<input type="search" id="mq" placeholder="${TYPES[M.type]} durchsuchen …" value="${esc(M.q)}"></div>
+        ${modCats()}
         <select id="msort"><option value="relevance">Relevanz</option><option value="downloads">Beliebteste</option><option value="updated">Zuletzt aktualisiert</option><option value="newest">Neueste</option></select>
       </div>
-      ${modCats()}
       <div class="list mlist" id="results"></div>`;
     $('#msort').value = M.sort;
+    $('#mcat')?.addEventListener('change', (e) => { M.cat = e.target.value; searchMods(); });
     $('#mq').addEventListener('input', debounce((e) => { M.q = e.target.value; searchMods(); }, 350));
     $('#msort').addEventListener('change', (e) => { M.sort = e.target.value; searchMods(); });
     await refreshInstalled();
@@ -1355,7 +1360,7 @@ async function renderModBody() {
     const items = M.installed.filter((m) => m.type === M.type);
     $('#results').innerHTML = (M.type === 'mod' ? Tx`<div class="row" style="margin-bottom:6px"><button class="btn" data-act="update-all">${icon('refresh')} Alle aktualisieren</button><button class="btn" data-act="mods-import">${icon('plus')} Datei importieren</button><button class="btn" data-act="folder" data-id="${p.id}" data-sub="mods">${icon('folder')} Ordner</button></div>` : Tx`<div class="row" style="margin-bottom:6px"><button class="btn" data-act="mods-import">${icon('plus')} Datei importieren</button><button class="btn" data-act="folder" data-id="${p.id}" data-sub="${M.type === 'shader' ? 'shaderpacks' : 'resourcepacks'}">${icon('folder')} Ordner</button></div>`) +
       (items.length ? items.map((m) => `
-        <div class="card mrow" style="${m.enabled ? '' : 'opacity:.55'}">
+        <div class="card mrow${m.projectId ? ' mlink' : ''}" style="${m.enabled ? '' : 'opacity:.55'}"${m.projectId ? ` data-act="mod-open" data-id="${esc(m.projectId)}"` : ''}>
           ${m.icon ? `<img src="${esc(m.icon)}" loading="lazy" alt="">` : `<div class="noimg">${icon('puzzle')}</div>`}
           <div class="info"><b>${esc(m.title)}</b><span>${esc(m.version || Tx('manuell hinzugefügt'))}${m.auto ? Tx(' · Abhängigkeit') : ''}</span></div>
           ${m.type === 'mod' ? `<div class="sw ${m.enabled ? 'on' : ''}" data-act="toggle-mod" data-file="${esc(m.file)}" title="${m.enabled ? Tx('Deaktivieren') : Tx('Aktivieren')}"></div>` : ''}
@@ -1385,21 +1390,20 @@ const MOD_CATS = {
   resourcepack: { decoration: Tx('Deko'), equipment: Tx('Ausrüstung'), fonts: Tx('Schriften'), gui: 'GUI', realistic: Tx('Realistisch'), simplistic: Tx('Schlicht'), themed: Tx('Thematisch'), tweaks: Tx('Anpassungen'), 'vanilla-like': Tx('Vanilla-artig') },
   shader: { atmosphere: Tx('Atmosphäre'), bloom: 'Bloom', cartoon: Tx('Cartoon'), fantasy: Tx('Fantasy'), realistic: Tx('Realistisch'), reflections: Tx('Spiegelungen'), shadows: Tx('Schatten'), 'semi-realistic': Tx('Halbrealistisch'), 'vanilla-like': Tx('Vanilla-artig') },
 };
-const modCats = () => { const c = MOD_CATS[M.type]; return c ? `<div class="mcats">${[['', Tx('Alle')], ...Object.entries(c).filter(([, l]) => l)].map(([k, l]) => `<button class="chip ${M.cat === k ? 'on' : ''}" data-act="mcat" data-id="${k}">${esc(l)}</button>`).join('')}</div>` : ''; };
+const modCats = () => { const c = MOD_CATS[M.type]; return c ? `<select id="mcat">${[['', Tx('Alle Kategorien')], ...Object.entries(c).filter(([, l]) => l)].map(([k, l]) => `<option value="${k}" ${M.cat === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''; };
 const LOADER_CATS = new Set(['fabric', 'forge', 'neoforge', 'quilt', 'iris', 'optifine', 'canvas', 'vanilla', 'minecraft', 'datapack']);
 const nfmt = (n) => Intl.NumberFormat(Tx.locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n || 0);
 const modCard = (h, ids) => {
   const cats = (h.categories || []).filter((c) => !LOADER_CATS.has(c)).slice(0, 4);
   const lbl = (c) => MOD_CATS[M.type]?.[c] || MOD_CATS.mod[c] || c.replace(/-/g, ' ');
-  const url = `https://modrinth.com/${M.type}/${encodeURIComponent(h.slug || h.id)}`;
   const inst = ids.has(h.id);
   const tint = h.color != null ? '#' + (h.color >>> 0).toString(16).padStart(6, '0').slice(-6) : '';
   return `
-      <div class="card mrow mitem lift${h.gallery ? ' hasban' : ''}"${tint ? ` style="--mc:${tint}"` : ''}>
+      <div class="card mrow mitem lift${h.gallery ? ' hasban' : ''}" data-act="mod-open" data-id="${h.id}"${tint ? ` style="--mc:${tint}"` : ''}>
         ${h.gallery ? `<div class="mban"><img src="${esc(h.gallery)}" loading="lazy" alt="" onerror="this.parentNode.remove()"></div>` : ''}
-        <a class="mic" href="${url}" target="_blank" title="${Tx('Auf Modrinth öffnen')}">${h.icon ? `<img src="${esc(h.icon)}" loading="lazy" alt="">` : `<div class="noimg">${icon('puzzle', 30)}</div>`}</a>
+        <div class="mic">${h.icon ? `<img src="${esc(h.icon)}" loading="lazy" alt="">` : `<div class="noimg">${icon('puzzle', 30)}</div>`}</div>
         <div class="mmain">
-          <div class="mtitle"><a href="${url}" target="_blank"><b>${esc(h.title)}</b></a><span class="mby">${Tx`von ${esc(h.author)}`}</span></div>
+          <div class="mtitle"><b>${esc(h.title)}</b><span class="mby">${Tx`von ${esc(h.author)}`}</span></div>
           <p class="mdesc">${esc(h.description)}</p>
           ${cats.length ? `<div class="mtags">${cats.map((c) => `<span class="mtag" data-act="mcat" data-id="${esc(c)}">${icon('layers', 12)} ${esc(lbl(c))}</span>`).join('')}</div>` : ''}
         </div>
@@ -1479,6 +1483,8 @@ async function loadMore(seq) {
 
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
+const presetText = (k) => [OPT_PRESETS[k].tag, ...OPT_PRESETS[k].items].join(' · ');
+
 async function vOptimize() {
   const p = cur();
   if (!p) return Tx`<div class="empty">Erstelle zuerst ein Profil.</div>`;
@@ -1491,15 +1497,13 @@ async function vOptimize() {
   return Tx`
   <div class="head"><div><h1>FPS-Optimierung</h1><p class="sub">Mehr FPS und weniger Ruckler mit einem Klick. Aurora kümmert sich um Mods, Videoeinstellungen und Java-Speicher.</p></div>${profileSelect()}</div>
   <div class="card score" id="score" style="margin-bottom:16px"></div>
-  <div class="grid g3" id="presets">${Object.entries(OPT_PRESETS).map(([k, o]) => `
-    <div class="card lift preset ${OP.preset === k ? 'on' : ''}" data-act="opreset" data-id="${k}">
-      <span class="pill ${k === 'balanced' ? 'acc' : ''}" style="align-self:flex-start">${o.tag}</span>
-      <div class="big">${o.title}</div><ul>${o.items.map((i) => `<li>${i}</li>`).join('')}</ul>
-    </div>`).join('')}</div>
+  <div class="seg" id="presets">${Object.entries(OPT_PRESETS).map(([k, o]) => `<button class="${OP.preset === k ? 'on' : ''}" data-act="opreset" data-id="${k}">${o.title}</button>`).join('')}</div>
+  <p class="sub" id="preset-desc">${presetText(OP.preset)}</p>
   <div class="row" style="margin:18px 0 6px"><button class="btn pri" id="oapply" data-act="oapply">${icon('bolt')} Optimierung anwenden</button>
     <span class="sub">${p.loader === 'vanilla' ? Tx('Hinweis: Das Profil wird dafür auf Fabric umgestellt.') : Tx`Profil: ${esc(p.name)}`}</span></div>
   <div class="steps" id="osteps"></div>
-  <div class="grid g2" style="margin-top:22px">
+  <details class="adv" id="oadv" ${OP.adv ? 'open' : ''}><summary class="btn">${icon('settings', 15)} Erweitert</summary>
+  <div class="grid g2">
     <div class="card"><h2>${icon('settings')} Speicher & JVM</h2>
       <div class="kv"><span>Arbeitsspeicher</span><span class="row"><input type="range" id="oram" min="1024" max="${Math.max(4096, Math.floor(S.sys.ram / 2 ** 20 * .75 / 512) * 512)}" step="512" value="${p.ram}"><b id="oramv">${gb(p.ram)}</b></span></div>
       <div class="kv"><span>Empfehlung für dieses System</span><button class="btn sm" data-act="ram-rec">${gb(S.sys.recommendedRam)} setzen</button></div>
@@ -1509,13 +1513,14 @@ async function vOptimize() {
     <div class="card"><h2>${icon('layers')} Videoeinstellungen</h2><div id="ovideo"></div>
       <div class="row" style="margin-top:12px"><button class="btn sm" data-act="vpreset" data-id="low">Niedrig</button><button class="btn sm" data-act="vpreset" data-id="balanced">Ausgewogen</button><button class="btn sm" data-act="vpreset" data-id="quality">Qualität</button></div>
     </div>
-  </div>`;
+  </div></details>`;
 }
 
 async function afterOptimize() {
   const p = cur();
   if (!p) return;
   $('#ojvm').value = p.jvmPreset || 'performance';
+  $('#oadv').addEventListener('toggle', (e) => { OP.adv = e.target.open; });
   $('#oram').addEventListener('input', (e) => { $('#oramv').textContent = gb(+e.target.value); });
   $('#oram').addEventListener('change', (e) => saveProfilePatch({ ram: +e.target.value }));
   $('#ojvm').addEventListener('change', (e) => saveProfilePatch({ jvmPreset: e.target.value }));
@@ -1682,7 +1687,10 @@ function setSection(tab) {
     <div class="scard"><h2>${icon('image', 15)} ${Tx('Hintergrund & Glas')}</h2>
       ${srow(Tx('Animierter Hintergrund wie im Spiel'), Tx('Das Winterdorf aus dem Aurora-Hauptmenü mit echtem Himmel: ziehende Wolken, Sonne, Mond, Sterne und Laternen, passend zur Tageszeit.'), sswitch('set-wbg', window.WinterBg?.enabled?.()))}
       ${window.WinterBg?.enabled?.() ? srow(Tx('Tageszeit'), `${Tx('Automatisch folgt der Himmel deiner Uhrzeit, mit echten Sonnenauf- und -untergangszeiten. Zeitraffer zeigt einen ganzen Tag in sechs Minuten.')}<span class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px">${SKY_TIMES().map(([id, label]) => `<button class="chip ${window.WinterBg.time() === id ? 'on' : ''}" data-act="sky-time" data-id="${id}">${label}</button>`).join('')}</span>`, '') + srow(Tx('Wolken'), `<span class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px">${SKY_CLOUDS().map(([id, label]) => `<button class="chip ${window.WinterBg.clouds() === id ? 'on' : ''}" data-act="sky-clouds" data-id="${id}">${label}</button>`).join('')}</span>`, '') : ''}
+      ${srow(Tx('Hintergrund weichzeichnen'), Tx('Auf allen Seiten außer Start wird die Landschaft weichgezeichnet und abgedunkelt.'), sswitch('set-calm', cleanOn('calm')))}
       ${srow(Tx('Liquid Glass'), Tx('Knöpfe, Karten und Leisten brechen das Licht wie echtes Glas, mit hellem Rand und leichtem Farbsaum an den Kanten.'), sswitch('set-lg', window.LiquidGlass?.enabled?.()))}</div>
+    <div class="scard"><h2>${icon('layers', 15)} Ruhigeres Design (Test)</h2>
+      ${srow(Tx('Feinere Ränder'), Tx('Dünnere, schwächere Rahmen um Karten, Knöpfe und Leisten.'), sswitch('set-thin', cleanOn('thin')))}</div>
     <div class="scard"><h2>${icon('star', 15)} Farbthema</h2>
       <div class="swatches themes big" id="themes">${Object.entries(THEMES).map(([k, [a, b]]) => `<i data-act="theme" data-id="${k}" class="${themeOf(curTheme()) === k ? 'on' : ''} ${PLUS_THEMES[k] ? 'plus' : ''}" style="background:linear-gradient(120deg,${a},${b})" title="${THEME_NAMES[k] || k}${PLUS_THEMES[k] ? ' (Aurora+)' : ''}"><em>${THEME_NAMES[k] || k}</em>${PLUS_THEMES[k] ? `<s>${icon('aplus', 11)}</s>` : ''}</i>`).join('')}</div></div>
     <div class="scard"><h2>${icon('user', 15)} Skin auf der Startseite</h2>
@@ -1980,45 +1988,59 @@ function friendActivity(f) {
   if (f.online) return Tx`<span class="dot on"></span>Im Launcher`;
   return `<span class="dot"></span>Offline`;
 }
+const FR = { q: '' };
+const frHead = (name, size = 48) => `<img class="fhead" src="https://minotar.net/helm/${encodeURIComponent(name)}/${size}" alt="">`;
+const frReady = () => !!account() && S.settings.hub !== false;
+const frRank = (f) => (f.hosting ? 0 : f.ingame ? 1 : f.online ? 2 : 3);
+function friendRow(f) {
+  const joined = S.hub.joined.find((j) => j.key === f.name.toLowerCase());
+  const state = f.hosting || f.ingame ? 'play' : f.online ? 'on' : '';
+  return Tx`<div class="fr-row ${f.online ? '' : 'off'}"><div class="fwrap">${frHead(f.name)}<i class="fdot ${state}"></i></div>
+    <div class="info"><b>${esc(f.name)}</b><span>${friendActivity(f)}</span></div>
+    ${joined ? Tx`<span class="pill acc" title="Lokaler Eingang">127.0.0.1:${joined.port}</span>` : ''}
+    ${f.hosting ? Tx`<button class="btn sm pri" data-act="fr-join" data-name="${esc(f.name)}">${icon('globe', 15)} Welt beitreten</button>` : ''}
+    ${f.server && !f.hosting ? Tx`<button class="btn sm" data-act="play" data-addr="${esc(f.server)}">${icon('play', 14)} Nachspielen</button>` : ''}
+    <button class="btn sm fr-icon ${f.unread ? 'pri' : 'ghost'}" data-act="fr-chat" data-name="${esc(f.name)}" title="Chat">${icon('chat', 16)}${f.unread ? `<b class="badge">${f.unread}</b>` : ''}</button>
+    <button class="btn sm fr-icon ghost" data-act="fr-more" data-name="${esc(f.name)}" title="Weitere Aktionen">⋯</button></div>`;
+}
 function friendsBody() {
   const h = S.hub;
   if (!account()) return Tx`<div class="empty">${icon('user', 40)}<p>Lege unter Setup einen Account an, um Freunde zu nutzen.</p></div>`;
   if (S.settings.hub === false) return Tx`<div class="empty">${icon('users', 40)}<p>Freunde sind in den Einstellungen ausgeschaltet.</p></div>`;
-  const req = h.incoming.map((n) => Tx`<div class="card mrow"><img class="fhead" src="https://minotar.net/helm/${encodeURIComponent(n)}/48" alt=""><div class="info"><b>${esc(n)}</b><span>möchte dein Freund sein</span></div><button class="btn sm pri" data-act="fr-accept" data-name="${esc(n)}">${icon('check', 15)} Annehmen</button><button class="btn sm" data-act="fr-decline" data-name="${esc(n)}">${icon('x', 15)}</button></div>`).join('');
-  const wo = !!h.worldOnly;
-  const list = h.friends.map((f) => {
-    const joined = h.joined.find((j) => j.key === f.name.toLowerCase());
-    return Tx`<div class="card mrow lift"><div class="fwrap"><img class="fhead" src="https://minotar.net/helm/${encodeURIComponent(f.name)}/48" alt=""><i class="fdot ${f.online ? 'on' : ''}"></i></div>
-      <div class="info"><b>${esc(f.name)}</b><span>${friendActivity(f)}</span></div>
-      ${wo ? Tx`<button class="btn sm ${f.worldShared ? 'ok' : 'ghost'}" data-act="fr-world-toggle" data-name="${esc(f.name)}" title="Darf in deine Welt">${icon(f.worldShared ? 'check' : 'x', 14)} Welt</button>` : ''}
-      ${f.hosting ? Tx`<button class="btn sm pri" data-act="fr-join" data-name="${esc(f.name)}">${icon('globe', 15)} Welt beitreten</button>` : ''}
-      ${f.server && !f.hosting ? Tx`<button class="btn sm" data-act="play" data-addr="${esc(f.server)}">${icon('play', 14)} Nachspielen</button>` : ''}
-      ${joined ? Tx`<span class="pill acc" title="Lokaler Eingang">127.0.0.1:${joined.port}</span>` : ''}
-      ${f.online ? Tx`<button class="btn sm" data-act="party-invite" data-name="${esc(f.name)}" title="In die Party einladen">${icon('users', 14)}</button>` : ''}
-      <button class="btn sm ${f.unread ? 'pri' : ''}" data-act="fr-chat" data-name="${esc(f.name)}">${icon('chat', 15)} Chat${f.unread ? ` <b class="badge" style="position:static">${f.unread}</b>` : ''}</button>
-      <button class="btn sm ghost" data-act="fr-remove" data-name="${esc(f.name)}" title="Entfernen">${icon('trash', 15)}</button></div>`;
-  }).join('');
-  const access = h.friends.length ? Tx`<div class="card" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><div><b>${icon('globe', 16)} Wer darf in deine Welt?</b><div class="sub" style="font-size:12.5px;margin-top:4px">${wo ? Tx('Nur die Freunde mit Häkchen sehen und betreten deine geöffnete Welt.') : Tx('Alle deine Freunde sehen und betreten deine geöffnete Welt.')}</div></div>
-    <div class="seg"><button class="${wo ? '' : 'on'}" data-act="fr-world-all">Alle Freunde</button><button class="${wo ? 'on' : ''}" data-act="fr-world-only">Nur ausgewählte</button></div></div></div>` : '';
-  return Tx`${access}${req ? Tx`<h2>${icon('user', 15)} Anfragen (${h.incoming.length})</h2><div class="list">${req}</div>` : ''}
-    <h2 style="margin-top:${req ? 26 : 0}px">${icon('users', 15)} Freunde (${h.friends.length})</h2>
-    <div class="list">${list || Tx`<div class="empty">${icon('users', 40)}<p>Noch keine Freunde. Gib oben einen Namen ein.</p></div>`}</div>
-    ${h.outgoing.length ? Tx`<p class="sub" style="margin-top:18px">Offene Anfragen: ${h.outgoing.map((n) => `<span class="pill">${esc(n)}</span>`).join(' ')}</p>` : ''}`;
+  const req = h.incoming.map((n) => Tx`<div class="fr-row">${frHead(n)}<div class="info"><b>${esc(n)}</b><span>möchte dein Freund sein</span></div><button class="btn sm pri" data-act="fr-accept" data-name="${esc(n)}">${icon('check', 15)} Annehmen</button><button class="btn sm fr-icon ghost" data-act="fr-decline" data-name="${esc(n)}" title="Ablehnen">${icon('x', 15)}</button></div>`).join('');
+  const q = FR.q.trim().toLowerCase();
+  const all = h.friends.filter((f) => !q || f.name.toLowerCase().includes(q)).sort((a, b) => frRank(a) - frRank(b) || a.name.localeCompare(b.name));
+  const group = (title, list) => (list.length ? `<h2>${title} <span class="fr-count">${list.length}</span></h2><div class="card fr-list">${list.map(friendRow).join('')}</div>` : '');
+  const empty = h.friends.length ? Tx`<div class="empty">${icon('search', 40)}<p>Kein Freund passt zur Suche.</p></div>` : Tx`<div class="empty">${icon('users', 40)}<p>Noch keine Freunde. Gib oben einen Namen ein.</p></div>`;
+  return `${req ? `<h2>${Tx('Anfragen')} <span class="fr-count">${h.incoming.length}</span></h2><div class="card fr-list">${req}</div>` : ''}
+    ${group('Online', all.filter((f) => f.online))}${group('Offline', all.filter((f) => !f.online))}${all.length ? '' : empty}
+    ${h.outgoing.length ? Tx`<p class="sub keep fr-out">Offene Anfragen: ${h.outgoing.map((n) => `<span class="pill">${esc(n)}</span>`).join(' ')}</p>` : ''}`;
 }
 async function vFriends() {
   try { S.hub = await api('hub:state'); } catch {  }
-  return Tx`<div class="head"><div><h1>Freunde</h1><p class="sub">Spiele zusammen: Freunde sehen, wer online ist, und tritt ihren Welten bei, überall auf der Welt.</p></div><div class="row" id="frstatus">${hubStatusPill()}</div></div>
-  <div class="card" style="margin-bottom:22px"><div class="row" style="flex-wrap:nowrap"><input type="text" id="friendname" placeholder="Spielername deines Freundes" maxlength="16" style="flex:1"><button class="btn pri" data-act="fr-add">${icon('plus', 16)} Anfrage senden</button></div>
-  <p class="sub" style="font-size:12px;margin-top:8px">Dein Freund braucht den Aurora Client mit Freunde-Funktion. Offene Welten sehen nur deine Freunde. Im Chat kannst du Nachrichten, Screenshots, Clips und Modpacks schicken.</p></div>
-  <div id="partybox">${partyHtml()}</div>
-  <div id="frbody">${friendsBody()}</div>`;
+  return Tx`<div class="head"><div><h1>Freunde</h1></div><div class="row" id="frstatus">${hubStatusPill()}</div></div>
+  <div class="fr-layout">
+    <div class="fr-main">
+      <div class="fr-tools">
+        <div class="search">${icon('search', 16)}<input type="search" id="frsearch" placeholder="Freunde durchsuchen …" value="${esc(FR.q)}"></div>
+        <div class="fr-add"><input type="text" id="friendname" placeholder="Spielername hinzufügen" maxlength="16"><button class="btn pri" data-act="fr-add" title="Anfrage senden">${icon('plus', 16)}</button></div>
+      </div>
+      <div id="frbody">${friendsBody()}</div>
+    </div>
+    <aside class="fr-side"><div id="partybox">${partyHtml()}</div></aside>
+  </div>`;
+}
+function afterFriends() {
+  $('#frsearch')?.addEventListener('input', (e) => { FR.q = e.target.value; $('#frbody').innerHTML = friendsBody(); });
+  $('#friendname')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') actions['fr-add'](); });
+  loadMics();
 }
 function refreshFriends() {
   renderSide();
   if (S.view !== 'friends') return;
   const b = $('#frbody'); if (b) b.innerHTML = friendsBody();
   const st = $('#frstatus'); if (st) st.innerHTML = hubStatusPill();
-  const pb = $('#partybox'); if (pb) pb.innerHTML = partyHtml();
+  refreshParty();
 }
 
 function pickFriend(title, text) {
@@ -2033,18 +2055,46 @@ function pickFriend(title, text) {
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 const PARTY = { state: null, invite: null, voice: false, muted: false, deaf: false, stream: null, peers: new Map(), speaking: new Set(), ctx: null, timer: null };
 const me = () => (account()?.name || S.hub?.name || '').toLowerCase();
+const MICS = { list: [] };
+const volumeOf = (key) => { const v = Number(lsGet('aurora-vol-' + key) ?? 100); return Number.isFinite(v) ? v : 100; };
+async function loadMics() {
+  try { MICS.list = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications' && d.label); } catch { MICS.list = []; }
+  refreshParty();
+}
 function partyHtml() {
   const p = PARTY.state;
-  const inv = PARTY.invite ? Tx`<div class="card mrow" style="margin-bottom:12px;border-color:var(--a1)"><div class="info"><b>${esc(PARTY.invite.from)} lädt dich in eine Party ein</b><span>Sprachchat und gemeinsam spielen</span></div><button class="btn sm pri" data-act="party-accept">Annehmen</button><button class="btn sm" data-act="party-decline">Ablehnen</button></div>` : '';
-  if (!p || !p.id) return Tx`${inv}<div class="card" style="margin-bottom:22px"><div class="row" style="justify-content:space-between"><div><b>${icon('users', 16)} Party</b><div class="sub" style="font-size:12.5px;margin-top:4px">Spielt zusammen und redet per Sprachchat. Lade Freunde mit dem Personen-Symbol bei ihnen ein.</div></div><button class="btn pri" data-act="party-create">Party erstellen</button></div></div>`;
+  if (!frReady()) return '';
+  const inv = PARTY.invite ? Tx`<div class="card fr-side-card fr-invite"><b>${esc(PARTY.invite.from)} lädt dich in eine Party ein</b><p class="sub keep fr-hint">Sprachchat und gemeinsam spielen</p><div class="fr-bar"><button class="btn sm pri" data-act="party-accept">Annehmen</button><button class="btn sm" data-act="party-decline">Ablehnen</button></div></div>` : '';
+  if (!p || !p.id) return Tx`${inv}<div class="card fr-side-card fr-empty"><div class="fr-mark">${icon('users', 26)}</div><b>Party &amp; Sprachchat</b><p class="sub keep fr-hint">Redet miteinander und geht zusammen auf einen Server oder in eine Welt.</p><button class="btn pri" data-act="party-create">${icon('plus', 15)} Party erstellen</button></div>`;
   const leader = (p.leader || '').toLowerCase() === me();
-  const rows = p.members.map((m) => `<div class="pm ${PARTY.speaking.has(m.name.toLowerCase()) ? 'talk' : ''}" data-pm="${esc(m.name.toLowerCase())}"><img class="fhead" src="https://minotar.net/helm/${encodeURIComponent(m.name)}/48" alt=""><span>${esc(m.name)}${m.name === p.leader ? Tx(' <small>Leiter</small>') : ''}</span>${m.voice ? `<span class="vstate">${m.voice.deaf ? Tx`<i class="off" title="Ton aus">${icon('headphones-off', 15)}</i>` : ''}${m.voice.muted ? Tx`<i class="off" title="Mikrofon aus">${icon('mic-off', 15)}</i>` : Tx`<i class="on" title="Im Sprachchat">${icon('mic', 15)}</i>`}</span>` : ''}${leader && m.name.toLowerCase() !== me() ? Tx`<button class="btn sm ghost" data-act="party-kick" data-name="${esc(m.name)}" title="Entfernen">${icon('x', 12)}</button>` : ''}</div>`).join('');
-  return Tx`${inv}<div class="card" style="margin-bottom:22px"><div class="row" style="justify-content:space-between;margin-bottom:12px"><b>${icon('users', 16)} Party (${p.members.length})</b>
-    <div class="row">${PARTY.voice ? Tx`<button class="btn sm vbtn ${PARTY.muted ? 'danger' : 'ok'}" data-act="party-mute" title="Mikrofon an/aus">${icon(PARTY.muted ? 'mic-off' : 'mic', 16)}<span>${PARTY.muted ? Tx('Stumm') : Tx('Mikro')}</span></button><button class="btn sm vbtn ${PARTY.deaf ? 'danger' : 'ok'}" data-act="party-deaf" title="Ton an/aus">${icon(PARTY.deaf ? 'headphones-off' : 'headphones', 16)}<span>${PARTY.deaf ? Tx('Ton aus') : Tx('Ton')}</span></button><button class="btn sm vbtn danger" data-act="party-voice" title="Sprachchat verlassen">${icon('phone-off', 16)}<span>Verlassen</span></button>` : Tx`<button class="btn sm pri" data-act="party-voice">${icon('mic', 15)} Sprachchat beitreten</button>`}
-    ${leader ? Tx`<button class="btn sm" data-act="party-go">Alle rufen</button>` : ''}<button class="btn sm danger" data-act="party-leave">Verlassen</button></div></div>
-    <div class="pmlist">${rows}</div></div>`;
+  const rows = p.members.map((m) => {
+    const key = m.name.toLowerCase();
+    const self = key === me();
+    const state = m.voice ? (m.voice.deaf ? Tx('Ton aus') : m.voice.muted ? Tx('Stumm') : Tx('Im Sprachchat')) : Tx('Nicht im Sprachchat');
+    const mic = m.voice ? `<span class="vstate">${m.voice.deaf ? `<i class="off">${icon('headphones-off', 15)}</i>` : ''}<i class="${m.voice.muted ? 'off' : 'on'}">${icon(m.voice.muted ? 'mic-off' : 'mic', 15)}</i></span>` : '';
+    const vol = PARTY.voice && m.voice && !self ? `<input type="range" class="pm-vol" data-vol="${esc(key)}" min="0" max="200" step="5" value="${volumeOf(key)}" title="${Tx('Lautstärke')}">` : '';
+    return `<div class="pm ${m.voice ? '' : 'idle'}" data-pm="${esc(key)}">${frHead(m.name)}<div class="info"><b>${esc(m.name)}${m.name === p.leader ? ` <small>${Tx('Leiter')}</small>` : ''}</b><span>${state}</span></div>${mic}${leader && !self ? `<button class="btn sm ghost fr-icon" data-act="party-kick" data-name="${esc(m.name)}" title="${Tx('Entfernen')}">${icon('x', 12)}</button>` : ''}${vol}</div>`;
+  }).join('');
+  const voice = PARTY.voice ? Tx`<div class="fr-voice on">
+      <div class="fr-vhead"><i></i><b>Sprachchat verbunden</b></div>
+      <div class="fr-level"><i id="fr-level"></i></div>
+      <div class="fr-controls"><button class="fr-ctl ${PARTY.muted ? 'off' : ''}" data-act="party-mute" title="Mikrofon an/aus">${icon(PARTY.muted ? 'mic-off' : 'mic', 19)}</button><button class="fr-ctl ${PARTY.deaf ? 'off' : ''}" data-act="party-deaf" title="Ton an/aus">${icon(PARTY.deaf ? 'headphones-off' : 'headphones', 19)}</button><button class="fr-ctl hang" data-act="party-voice" title="Sprachchat verlassen">${icon('phone-off', 19)}</button></div>
+    </div>` : Tx`<div class="fr-voice"><button class="btn pri" data-act="party-voice">${icon('mic', 15)} Sprachchat beitreten</button></div>`;
+  const chosen = lsGet('aurora-mic') || '';
+  const mics = MICS.list.length ? `<label class="fr-mic">${icon('mic', 14)}<select id="fr-mic"><option value="">${Tx('Standardmikrofon')}</option>${MICS.list.map((d) => `<option value="${esc(d.deviceId)}" ${d.deviceId === chosen ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}</select></label>` : '';
+  return Tx`${inv}<div class="card fr-side-card"><h2>${icon('users', 15)} Party <span class="fr-count">${p.members.length}</span></h2>
+    ${voice}${mics}
+    <div class="pmlist">${rows}</div>
+    <div class="fr-bar"><button class="btn sm" data-act="party-add">${icon('plus', 14)} Einladen</button>${leader ? Tx`<button class="btn sm" data-act="party-go">Alle rufen</button>` : ''}<button class="btn sm ghost fr-leave" data-act="party-leave">Party verlassen</button></div></div>`;
 }
-function refreshParty() { const b = $('#partybox'); if (b) b.innerHTML = partyHtml(); }
+let partyLast = '';
+function refreshParty() {
+  const b = $('#partybox');
+  if (!b) return;
+  const next = partyHtml();
+  if (next !== partyLast || !b.children.length) { b.innerHTML = next; partyLast = next; }
+  applyTalk();
+}
 
 const VOICE = { enc: null, reader: null, ctx: null, out: null, an: null, iv: null, dec: new Map(), lastVoice: 0, selfTalk: false, last: '' };
 const voiceSupported = () => typeof AudioEncoder !== 'undefined' && typeof AudioDecoder !== 'undefined' && typeof MediaStreamTrackProcessor !== 'undefined';
@@ -2059,14 +2109,16 @@ function pushVoiceState() {
 function remoteDecoder(key) {
   let d = VOICE.dec.get(key);
   if (d) return d;
-  d = { next: 0, last: 0, dec: null };
+  d = { next: 0, last: 0, dec: null, gain: VOICE.ctx.createGain() };
+  d.gain.gain.value = volumeOf(key) / 100;
+  d.gain.connect(VOICE.out);
   d.dec = new AudioDecoder({
     output: (ad) => {
       try {
         const n = ad.numberOfFrames; const f = new Float32Array(n);
         ad.copyTo(f, { planeIndex: 0, format: 'f32-planar' });
         const buf = VOICE.ctx.createBuffer(1, n, 48000); buf.copyToChannel(f, 0);
-        const src = VOICE.ctx.createBufferSource(); src.buffer = buf; src.connect(VOICE.out);
+        const src = VOICE.ctx.createBufferSource(); src.buffer = buf; src.connect(d.gain);
         const now = VOICE.ctx.currentTime;
         let t = d.next;
         if (t < now + 0.015 || t > now + 0.5) t = now + 0.07;
@@ -2090,7 +2142,10 @@ aurora.on('voice-frame', ({ name, data }) => {
 async function joinVoice() {
   if (!PARTY.state?.id) return;
   if (!voiceSupported()) return toast(Tx('Sprachchat wird von dieser Electron-Version nicht unterstützt.'), 'err', 7000);
-  try { PARTY.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, sampleRate: 48000, echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
+  const audio = { channelCount: 1, sampleRate: 48000, echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  const chosen = lsGet('aurora-mic');
+  const grab = (extra) => navigator.mediaDevices.getUserMedia({ audio: { ...audio, ...extra }, video: false });
+  try { PARTY.stream = chosen ? await grab({ deviceId: { exact: chosen } }).catch(() => grab({})) : await grab({}); }
   catch (e) { return toast(Tx('Mikrofon nicht verfügbar: ') + e.message, 'err', 7000); }
   PARTY.voice = true; PARTY.muted = false; PARTY.deaf = false;
   VOICE.ctx = new AudioContext({ sampleRate: 48000 });
@@ -2102,7 +2157,9 @@ async function joinVoice() {
   VOICE.iv = setInterval(() => {
     VOICE.an.getByteTimeDomainData(buf);
     let sum = 0; for (const v of buf) sum += (v - 128) ** 2;
-    if (Math.sqrt(sum / buf.length) > 3) VOICE.lastVoice = Date.now();
+    const rms = Math.sqrt(sum / buf.length);
+    if (rms > 3) VOICE.lastVoice = Date.now();
+    const bar = $('#fr-level'); if (bar) bar.style.width = (PARTY.muted ? 0 : Math.min(100, rms * 4)) + '%';
     const talk = Date.now() - VOICE.lastVoice < 350;
     if (talk !== VOICE.selfTalk) { VOICE.selfTalk = talk; const k = me(); const show = talk && !PARTY.muted; if (show !== PARTY.speaking.has(k)) { show ? PARTY.speaking.add(k) : PARTY.speaking.delete(k); applyTalk(); } pushVoiceState(); }
     for (const [k, d] of VOICE.dec) if (Date.now() - d.last > 450 && PARTY.speaking.has(k)) { PARTY.speaking.delete(k); applyTalk(); }
@@ -2129,6 +2186,7 @@ async function joinVoice() {
   })();
   pushVoiceState();
   refreshParty();
+  loadMics();
 }
 function leaveVoice() {
   const was = PARTY.voice;
@@ -2361,6 +2419,19 @@ const actions = {
     await guard(() => api('clips:share', to, el.dataset.name), Tx`Clip an ${to} gesendet`);
   },
   'party-create': () => guard(() => api('party:op', 'create')),
+  'party-add': async () => {
+    const to = await pickFriend(Tx('In die Party einladen'), Tx('An welchen Freund?'));
+    if (to) guard(() => api('party:op', 'invite', { name: to }), Tx`Einladung an ${to} gesendet`);
+  },
+  'fr-more': (el) => {
+    const f = (S.hub.friends || []).find((x) => x.name === el.dataset.name);
+    if (!f) return;
+    const data = { name: f.name };
+    popMenu(el, [
+      ...(f.online ? [{ act: 'party-invite', data, icon: 'users', label: Tx('In die Party einladen') }] : []),
+      { act: 'fr-remove', data, icon: 'trash', label: Tx('Freund entfernen') },
+    ]);
+  },
   'party-invite': (el) => guard(() => api('party:op', 'invite', { name: el.dataset.name })),
   'party-accept': async () => { PARTY.invite = null; await guard(() => api('party:op', 'accept')); refreshParty(); },
   'party-decline': async () => { PARTY.invite = null; await guard(() => api('party:op', 'decline')); refreshParty(); },
@@ -2412,13 +2483,6 @@ const actions = {
     toast(Tx`Profil angelegt: ${r.installed} Mods installiert${r.failed.length ? Tx`, ${r.failed.length} fehlgeschlagen` : ''}`, r.failed.length ? 'err' : 'ok', 8000);
     r.failed.slice(0, 3).forEach((f) => toast(f, 'err', 8000));
     S.chat = null; closeModal(); go('profiles');
-  },
-  'fr-world-all': () => guard(() => api('hub:worldAccess', null)),
-  'fr-world-only': () => guard(() => api('hub:worldAccess', (S.hub.friends || []).filter((f) => f.worldShared).map((f) => f.name))),
-  'fr-world-toggle': (el) => {
-    const cur = new Set((S.hub.friends || []).filter((f) => f.worldShared).map((f) => f.name));
-    if (cur.has(el.dataset.name)) cur.delete(el.dataset.name); else cur.add(el.dataset.name);
-    return guard(() => api('hub:worldAccess', [...cur]));
   },
   'fr-accept': (el) => guard(() => api('hub:friend', 'accept', el.dataset.name)),
   'fr-decline': (el) => guard(() => api('hub:friend', 'decline', el.dataset.name)),
@@ -2521,6 +2585,18 @@ const actions = {
     else toast(op === 'rm' ? Tx('Entfernt') : op === 'on' ? Tx('Aktiviert') : Tx('Deaktiviert'), 'ok');
     renderInstBody(true);
   },
+  'card-play': async (el) => {
+    const id = el.dataset.id;
+    if (gameOf(id).state !== 'idle') return toast(Tx('Dieses Profil läuft bereits.'), 'ok');
+    await api('profile:select', id); await reload(); await go('home'); actions.play();
+  },
+  'card-more': (el) => popMenu(el, [
+    { act: 'edit-profile', data: { id: el.dataset.id }, icon: 'edit', label: Tx('Bearbeiten') },
+    { act: 'dup-profile', data: { id: el.dataset.id }, icon: 'copy', label: Tx('Duplizieren') },
+    { act: 'folder', data: { id: el.dataset.id }, icon: 'folder', label: Tx('Ordner öffnen') },
+    '-',
+    { act: 'del-profile', data: { id: el.dataset.id }, icon: 'trash', label: Tx('Löschen') },
+  ]),
   'inst-more': (el) => popMenu(el, [
     { act: 'settings-export', data: { id: el.dataset.id }, icon: 'upload', label: Tx('Einstellungen exportieren'), sub: Tx('Minecraft- und Mod-Einstellungen als Datei') },
     { act: 'settings-import', data: { id: el.dataset.id }, icon: 'download', label: Tx('Einstellungen importieren'), sub: Tx('Aus einer .aurorasettings-Datei übernehmen') },
@@ -2529,7 +2605,8 @@ const actions = {
     { act: 'inst-boost', data: { id: el.dataset.id }, icon: 'puzzle', label: Tx('Aurora Boost installieren'), sub: Tx('Mod wieder einsetzen, falls du ihn entfernt hast') },
     { act: 'inst-repair', data: { id: el.dataset.id }, icon: 'wrench', label: Tx('Instanz reparieren'), sub: Tx('Spieldateien prüfen und kaputte neu laden') },
   ]),
-  'inst-modrinth': (el) => window.open('https://modrinth.com/project/' + encodeURIComponent(el.dataset.id), '_blank'),
+  'inst-modrinth': (el) => ModDetail.open(el.dataset.id, { profileId: INST.id }),
+  'mod-open': (el) => ModDetail.open(el.dataset.id, { profileId: cur()?.id }),
   'inst-play': async (el) => { if (gameOf(el.dataset.id).state !== 'idle') return toast(Tx('Dieses Profil läuft bereits.'), 'ok'); await api('profile:select', el.dataset.id); await reload(); actions.play(); },
   'inst-repair': (el) => repairInstance(el.dataset.id),
   'inst-boost': async (el) => {
@@ -2618,7 +2695,7 @@ const actions = {
     if (ok === undefined && gameOf(p.id).state !== 'running') { S.games[p.id] = { state: 'idle', stage: '', pct: 0 }; updatePlay(); }
   },
   mtype: (el) => { M.type = el.dataset.id; M.cat = ''; go('mods'); },
-  mcat: (el) => { M.cat = M.cat === el.dataset.id ? '' : el.dataset.id; document.querySelectorAll('.mcats .chip').forEach((b) => b.classList.toggle('on', b.dataset.id === M.cat)); searchMods(); },
+  mcat: (el) => { M.cat = M.cat === el.dataset.id ? '' : el.dataset.id; if ($('#mcat')) $('#mcat').value = M.cat; searchMods(); },
   mtab: (el) => { M.tab = el.dataset.id; go('mods'); },
   'st-range': (el) => { ST.range = Number(el.dataset.id); document.querySelectorAll('#st-range button').forEach((b) => b.classList.toggle('on', b === el)); drawStatsChart(); },
   srv: (el) => window.ServerBrowser.act(el),
@@ -2628,8 +2705,9 @@ const actions = {
     el.disabled = true;
     el.innerHTML = Tx`${spinner()} Lädt …`;
     if (M.type === 'modpack') {
-      const pid = await guard(() => api('mods:installPack', id));
-      if (pid) { toast(Tx('Modpack installiert, dein neues Profil ist fertig.'), 'ok'); await reload(); go('home'); } else searchMods();
+      el.disabled = false;
+      el.innerHTML = Tx`${icon('download', 15)} Installieren`;
+      ModDetail.open(id, { tab: 'versions' });
       return;
     }
     const r = await guard(() => api('mods:install', cur().id, id, M.type));
@@ -2655,7 +2733,7 @@ const actions = {
     if (r) { toast(r.updated ? Tx`${r.updated} Mod(s) aktualisiert` : Tx('Alles aktuell'), 'ok'); r.warnings.forEach((w) => toast(w, 'err', 7000)); }
     renderModBody();
   },
-  opreset: (el) => { OP.preset = el.dataset.id; $$('#presets .preset').forEach((c) => c.classList.toggle('on', c === el)); },
+  opreset: (el) => { OP.preset = el.dataset.id; $$('#presets button').forEach((c) => c.classList.toggle('on', c === el)); $('#preset-desc').textContent = presetText(OP.preset); },
   oapply: async (el) => {
     if (OP.running) return;
     const p = cur();
@@ -2833,6 +2911,8 @@ const actions = {
   'set-automod': async () => { await api('settings:save', { autoInstallMod: S.settings.autoInstallMod === false }); await reload(); go('settings'); },
   'set-conwin': async () => { await api('settings:save', { consoleWindow: S.settings.consoleWindow === false }); await reload(); go('settings'); },
   'console-win': () => ConsoleSheet.open(),
+  'set-thin': () => { lsSet('aurora-clean-thin', cleanOn('thin') ? 'off' : 'on'); applyClean(); go('settings'); },
+  'set-calm': () => { lsSet('aurora-clean-calm', cleanOn('calm') ? 'off' : 'on'); applyClean(); go('settings'); },
   'set-wbg': () => { window.WinterBg?.set(!window.WinterBg.enabled()); go('settings'); },
   'sky-time': (el) => { window.WinterBg?.setTime(el.dataset.id); document.querySelectorAll('[data-act="sky-time"]').forEach((b) => b.classList.toggle('on', b === el)); },
   'sky-clouds': (el) => { window.WinterBg?.setClouds(el.dataset.id); document.querySelectorAll('[data-act="sky-clouds"]').forEach((b) => b.classList.toggle('on', b === el)); },
@@ -2865,12 +2945,21 @@ document.addEventListener('change', async (e) => {
     r.readAsDataURL(f);
   }
   if (e.target.matches('select[data-act]')) actions[e.target.dataset.act]?.(e.target, e);
+  if (e.target.id === 'fr-mic') {
+    lsSet('aurora-mic', e.target.value || null);
+    if (PARTY.voice) { leaveVoice(); await joinVoice(); }
+  }
   if (e.target.id === 'defram') api('settings:save', { defaultRam: +e.target.value }).then(reload);
   if (['st-ch', 'st-cd', 'st-iv'].includes(e.target.id)) streamSave({});
   if (e.target.dataset.optsel) { OP.opts[e.target.dataset.optsel] = e.target.value; api('opt:set', cur().id, { [e.target.dataset.optsel]: e.target.value }); }
   if (e.target.dataset.opt) api('opt:set', cur().id, { [e.target.dataset.opt]: e.target.value });
 });
 document.addEventListener('input', (e) => {
+  if (e.target.dataset.vol) {
+    const key = e.target.dataset.vol;
+    lsSet('aurora-vol-' + key, e.target.value);
+    const d = VOICE.dec.get(key); if (d) d.gain.gain.value = +e.target.value / 100;
+  }
   if (e.target.id === 'gq') { G.q = e.target.value; drawGallery(); }
   if (e.target.id === 'defram') $('#deframv').textContent = gb(+e.target.value);
   if (e.target.dataset.opt) {
@@ -2965,6 +3054,17 @@ function askEventDesign() {
   $('#evq-no').onclick = () => done(false);
 }
 
+function askCalm() {
+  if (lsGet('aurora-calm-asked')) return;
+  if ($('#modal').classList.contains('open')) return setTimeout(askCalm, 1500);
+  lsSet('aurora-calm-asked', '1');
+  openModal(Tx`<h1>Hintergrund weichzeichnen?</h1>
+    <p class="sub">Die Landschaft kann auf allen Seiten außer Start weich und dunkler werden, dann lässt sich alles ruhiger lesen.</p>
+    <div class="calm-pick"><button data-calm="off"><span></span><b>Scharf lassen</b></button><button data-calm="on"><span class="blur"></span><b>Weichzeichnen</b></button></div>
+    <p class="sub keep fr-hint">Du kannst das jederzeit ändern: Setup → Darstellung. Diese Frage kommt nur einmal.</p>`);
+  document.querySelectorAll('[data-calm]').forEach((b) => { b.onclick = () => { lsSet('aurora-clean-calm', b.dataset.calm); applyClean(); closeModal(); }; });
+}
+
 const EV_KEYS = ['aurora-eventpacks', 'aurora-eventpacks-asked', 'aurora-ev-deko'];
 function evSnapshot() { const o = {}; for (const k of EV_KEYS) { const v = lsGet(k); if (v != null) o[k] = v; } return o; }
 async function evRestore() {
@@ -2998,6 +3098,7 @@ if (window.EventPacks) {
   { const q = new URLSearchParams(location.search); if (q.get('tab')) SET.tab = q.get('tab'); go(q.get('view') || 'home'); }
   checkUpdate(false);
   setTimeout(askEventDesign, 1200);
+  if (!/nosplash/.test(location.search)) setTimeout(askCalm, 1600);
   if (!/view=/.test(location.search)) dcSave({ starts: (dcState().starts || 0) + 1 });
   setTimeout(dcNudge, 25000);
   setInterval(dcNudge, 20 * 60000);

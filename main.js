@@ -440,7 +440,6 @@ Hub.on('calendar', (m) => emit('calendar', m));
 Hub.on('coins', (m) => { cosWriteOwned(m.owned, !!m.premium?.active); emit('coins', m); try { if (Hub.account?.name) fs.writeFileSync(coinsCacheFile(), JSON.stringify({ name: Hub.account.name, at: Date.now(), m })); } catch {  } });
 handle('hub:state', () => Hub.snapshot());
 handle('hub:friend', (op, name) => { if (!['add', 'accept', 'decline', 'remove'].includes(op)) throw new Error(Tx('Ungültig')); Hub.friend(op, String(name || '').trim()); });
-handle('hub:worldAccess', (names) => Hub.setWorldAccess(names));
 handle('hub:join', (name) => Hub.join(name));
 handle('hub:leave', (name) => Hub.leave(name));
 Hub.on('dm', (d) => { emit('hub-dm', d); if (win && !win.isDestroyed() && !win.isFocused() && d.message.from.toLowerCase() !== (Hub.account?.name || '').toLowerCase()) win.flashFrame(true); });
@@ -1038,7 +1037,10 @@ handle('worlds:list', (pid) => ({ worlds: X.worlds(pid), backups: X.backups(pid)
 handle('worlds:backup', (pid, name) => X.backupWorld(pid, name));
 handle('worlds:restore', (pid, file) => X.restoreBackup(pid, file));
 handle('worlds:deleteBackup', (pid, file) => X.deleteBackup(pid, file));
-handle('mods:installPack', async (projectId) => {
+handle('project:get', (id) => Mod.details(String(id)));
+handle('project:versions', (id) => Mod.allVersions(String(id)));
+handle('project:changelog', (versionId) => Mod.changelog(String(versionId)));
+handle('mods:installPack', async (projectId, versionId) => {
   emit('game-state', { state: 'installing' });
   try {
     const p = await Mod.installModpack(projectId, (info) => {
@@ -1048,7 +1050,7 @@ handle('mods:installPack', async (projectId) => {
       cfg.selectedProfile = prof.id;
       S.save();
       return prof;
-    }, (done, total) => emit('progress', { stage: 'Modpack', done, total }));
+    }, (done, total) => emit('progress', { stage: 'Modpack', done, total }), versionId ? String(versionId) : null);
     return p.id;
   } finally { emit('game-state', { state: 'idle' }); }
 });

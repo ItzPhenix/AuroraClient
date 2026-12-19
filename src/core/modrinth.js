@@ -217,12 +217,52 @@ async function updateAll(profile) {
   return { updated, warnings };
 }
 
-async function installModpack(projectId, createProfile, progress) {
+const projectUrl = (id) => `${API}/project/${encodeURIComponent(id)}`;
+
+function markdown(text) {
+  const { marked } = require('marked');
+  return marked.parse(String(text || ''), { gfm: true, breaks: false });
+}
+
+async function details(projectId) {
+  const p = await U.getJson(projectUrl(projectId));
+  const members = await U.getJson(projectUrl(projectId) + '/members').catch(() => []);
+  return {
+    id: p.id, slug: p.slug, type: p.project_type, title: p.title, description: p.description, body: markdown(p.body),
+    icon: p.icon_url, downloads: p.downloads, follows: p.followers || 0, categories: [...(p.categories || []), ...(p.additional_categories || [])],
+    loaders: p.loaders || [], license: p.license?.id?.replace(/^LicenseRef-/, '') || '', published: p.published, updated: p.updated,
+    client: p.client_side, server: p.server_side,
+    links: { source: p.source_url, issues: p.issues_url, wiki: p.wiki_url, discord: p.discord_url, donations: (p.donation_urls || []).map((d) => ({ name: d.platform, url: d.url })) },
+    gallery: (p.gallery || []).sort((a, b) => (b.featured - a.featured) || ((a.ordering || 0) - (b.ordering || 0))).map((g) => ({ url: g.url, full: g.raw_url || g.url, title: g.title || '', description: g.description || '' })),
+    authors: (members || []).sort((a, b) => (a.ordering || 0) - (b.ordering || 0)).map((m) => ({ name: m.user?.username || '', role: m.role || '' })).filter((m) => m.name),
+  };
+}
+
+async function allVersions(projectId) {
+  const vs = await U.getJson(projectUrl(projectId) + '/version?include_changelog=false');
+  return vs.map((v) => ({
+    id: v.id, number: v.version_number, name: v.name, channel: v.version_type, date: v.date_published,
+    mc: v.game_versions || [], loaders: v.loaders || [], downloads: v.downloads || 0,
+  }));
+}
+
+async function changelog(versionId) {
+  const v = await getVersion(versionId);
+  return markdown(v.changelog);
+}
+
+async function installModpack(projectId, createProfile, progress, versionId = null) {
   const AdmZip = require('adm-zip');
   const os = require('os');
   const info = await U.getJson(`${API}/project/${projectId}`);
-  const vs = await U.getJson(`${API}/project/${projectId}/version`);
-  const ver = vs.find((v) => v.version_type === 'release') || vs[0];
+  let ver;
+  if (versionId) {
+    ver = await getVersion(versionId);
+    if (ver && ver.project_id !== info.id) throw new Error(Tx('Diese Version gehoert nicht zu dem Inhalt.'));
+  } else {
+    const vs = await U.getJson(`${API}/project/${projectId}/version`);
+    ver = vs.find((v) => v.version_type === 'release') || vs[0];
+  }
   if (!ver) throw new Error(Tx('Keine Modpack-Version gefunden'));
   const f = ver.files.find((x) => x.primary) || ver.files[0];
   const tmp = path.join(os.tmpdir(), `aurora-${Date.now()}.mrpack`);
@@ -311,4 +351,4 @@ async function fixCompat(profile, log) {
   }, log);
 }
 
-module.exports = { getVersion, versionChoices, installVersion, listVersions, fixCompat, checkUpdates, installModpack, search, installProject, installBySlug, listInstalled, importFiles, remove, toggle, updateAll, dirOf };
+module.exports = { details, allVersions, changelog, getVersion, versionChoices, installVersion, listVersions, fixCompat, checkUpdates, installModpack, search, installProject, installBySlug, listInstalled, importFiles, remove, toggle, updateAll, dirOf };

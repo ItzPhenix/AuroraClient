@@ -121,7 +121,7 @@ class Hub extends EventEmitter {
         if (this.hide !== undefined && this.hide !== !!m.hide) this.safeSend({ t: 'privacy.set', hide: this.hide });
         return this.publish();
       case 'state':
-        this.data = { friends: m.friends || [], incoming: m.incoming || [], outgoing: m.outgoing || [], worldOnly: !!m.worldOnly };
+        this.data = { friends: m.friends || [], incoming: m.incoming || [], outgoing: m.outgoing || [] };
         for (const [k, l] of [...this.listeners]) {
           const f = this.data.friends.find((x) => x.name.toLowerCase() === k);
           if (!f || !f.hosting) this.leave(k);
@@ -217,7 +217,6 @@ class Hub extends EventEmitter {
     if (m.error) throw new Error(m.error === 'nosecret' ? Tx('Der Aurora Hub kann Discord gerade nicht verbinden.') : m.error === 'rate' ? Tx('Zu viele Versuche, bitte kurz warten.') : Tx`Discord hat die Anmeldung abgelehnt: ${m.error}`);
     return m;
   }
-  setWorldAccess(names) { this.send({ t: 'world.allow', names: Array.isArray(names) ? names.map(String) : null }); }
   setHide(hide) { this.hide = !!hide; this.safeSend({ t: 'privacy.set', hide: this.hide }); }
   getCoins() { this.safeSend({ t: 'coins.get' }); }
   redeemCode(code) { this.send({ t: 'code.redeem', code }); }

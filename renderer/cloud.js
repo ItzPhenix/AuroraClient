@@ -56,7 +56,7 @@
   const daysSel = (id) => `<select id="${id}"><option value="1">${Tx('1 Tag')}</option><option value="7" selected>${Tx('7 Tage')}</option><option value="30">${Tx('30 Tage')}</option></select>`;
   function main(st) {
     const s = st.settings; const sw = (k, on) => `<div class="sw ${on ? 'on' : ''}" data-act="cloud" data-do="set" data-k="${k}"></div>`;
-    return Tx`<div class="head"><div><h1>AuroraCloud</h1><p class="sub">Verbunden als <b>${esc(st.account)}</b></p></div><div class="row">${b('web', Tx`${icon('globe', 15)} Im Browser öffnen`)}${b('disconnect', Tx('Trennen'), 'ghost')}</div></div>
+    return Tx`<div class="head"><div><h1>AuroraCloud</h1><p class="sub keep">Verbunden als <b>${esc(st.account)}</b></p></div><div class="row">${b('web', Tx`${icon('globe', 15)} Im Browser öffnen`)}${b('disconnect', Tx('Trennen'), 'ghost')}</div></div>
     <div class="card">${meter(st)}<div id="cl-busy"></div></div>
     <div class="grid g2 cl-cols">
       <div class="card"><div class="row cl-h"><h2>Welten auf diesem PC</h2>${b('all', Tx`${icon('cloudup', 15)} Alle geänderten sichern`, 'sm pri')}</div>${worldsHtml()}</div>

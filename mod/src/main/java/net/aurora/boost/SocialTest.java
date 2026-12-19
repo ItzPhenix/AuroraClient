@@ -124,6 +124,7 @@ final class SocialTest {
 			case 4 -> {
 				net.aurora.boost.compat.Compat.setScreen(mc, new net.minecraft.client.gui.screens.options.VideoSettingsScreen(null, mc, mc.options));
 				log("videosettings -> {}", net.aurora.boost.compat.Compat.screen(mc));
+				net.aurora.boost.compat.Compat.setScreen(mc, new net.aurora.boost.gui.AuroraScreen(null));
 				((net.aurora.boost.gui.AuroraScreen) net.aurora.boost.compat.Compat.screen(mc)).setTab(net.aurora.boost.gui.AuroraScreen.Tab.PERFORMANCE);
 				wait = 30;
 				shotPhase++;
@@ -239,6 +240,8 @@ final class SocialTest {
 		}
 	}
 
+	private static int picker;
+
 	private static void run(Minecraft mc) throws Exception {
 		switch (step) {
 			case 0 -> {
@@ -273,7 +276,7 @@ final class SocialTest {
 						}
 					}
 				}
-				if (mc.level == null || mc.player == null || net.aurora.boost.compat.Compat.screen(mc) != null) {
+				if (mc.level == null || mc.player == null || picker == 0 && net.aurora.boost.compat.Compat.screen(mc) != null) {
 					if (++waited % 100 == 1) log("warte auf Welt, screen={}", net.aurora.boost.compat.Compat.screen(mc));
 					return;
 				}
@@ -283,8 +286,35 @@ final class SocialTest {
 				log("hub online, verifiziert={}", Social.verified());
 				Component c = Social.decorate(Component.literal("Tester"), "Tester");
 				log("badge: text='{}' siblings={} font={}", c.getString(), c.getSiblings().size(), c.getSiblings().isEmpty() ? "-" : c.getSiblings().get(0).getStyle().getFont());
-				String err = Social.startHosting(mc);
-				log("startHosting -> {} hosting={} published={}", err, Social.hosting(), mc.getSingleplayerServer().isPublished());
+				for (String n : Social.incoming()) Social.friendOp("accept", n);
+				if (Social.friends().isEmpty()) return;
+				if (picker == 0) {
+					net.aurora.boost.compat.Compat.setScreen(mc, new net.aurora.boost.gui.HostScreen(null));
+					picker = 1;
+					wait = 40;
+					return;
+				}
+				var buttons = net.aurora.boost.compat.Compat.screen(mc).children().stream()
+					.filter(w -> w instanceof net.minecraft.client.gui.components.Button).map(w -> (net.minecraft.client.gui.components.Button) w).toList();
+				var confirm = buttons.stream().filter(b -> b.getMessage().getString().contains("(")
+					&& !b.getMessage().getString().contains("(offline)")).findFirst().orElseThrow();
+				if (picker == 1) {
+					log("auswahl leer: '{}' aktiv={}", confirm.getMessage().getString(), confirm.active);
+					shot(mc, "host-leer");
+					buttons.get(0).onPress(net.aurora.boost.compat.Compat.enterKey());
+					picker = 2;
+					wait = 30;
+					return;
+				}
+				if (picker == 2) {
+					log("auswahl angehakt: '{}' aktiv={}", confirm.getMessage().getString(), confirm.active);
+					shot(mc, "host-angehakt");
+					picker = 3;
+					wait = 20;
+					return;
+				}
+				confirm.onPress(net.aurora.boost.compat.Compat.enterKey());
+				log("startHosting -> null hosting={} published={} erlaubt={}", Social.hosting(), mc.getSingleplayerServer().isPublished(), Social.allowedCount());
 				waited = 0;
 				step++;
 			}

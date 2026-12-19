@@ -65,7 +65,6 @@ public final class AuroraScreen extends AuroraBaseScreen {
 	private final long openedAt = System.currentTimeMillis();
 	private @Nullable String lastTooltip;
 	private int socialVersion = -1;
-	private @Nullable String hostMessage;
 	private static final int SIDE_W = 132;
 	private double sideScroll;
 	private int sideTop, sideBottom;
@@ -798,20 +797,24 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		if (minecraft.getSingleplayerServer() == null) {
 			widgets.add(new UiLabel(() -> Tr.get("host.only_single"), Theme.TEXT_DIM, false));
 		} else {
+			if (Social.hosting()) {
+				UiButton access = new UiButton(() -> Tr.get("host.access", Social.allowedCount()), true, () -> Compat.setScreen(minecraft, new HostScreen(this)));
+				access.id = "friends.access";
+				access.full();
+				widgets.add(access);
+			}
 			UiButton host = new UiButton(() -> Social.hosting() ? Tr.get("host.stop") : Tr.get("host.start"), !Social.hosting(), () -> {
 				if (Social.hosting()) {
 					Social.stopHosting(minecraft);
+					socialVersion = -1;
 				} else {
-					String err = Social.startHosting(minecraft);
-					if (err != null) hostMessage = err;
-					else hostMessage = null;
+					Compat.setScreen(minecraft, new HostScreen(this));
 				}
-				socialVersion = -1;
 			});
 			host.id = "friends.host";
 			host.full();
 			widgets.add(host);
-			widgets.add(new UiLabel(() -> hostMessage != null ? hostMessage : Social.hosting() ? Tr.get("host.open") : Tr.get("host.hint"), hostMessage != null ? Theme.WARN : Theme.TEXT_DIM, false));
+			widgets.add(new UiLabel(() -> Social.hosting() ? Tr.get("host.open") : Tr.get("host.hint"), Theme.TEXT_DIM, false));
 		}
 
 		if (!Social.incoming().isEmpty()) {

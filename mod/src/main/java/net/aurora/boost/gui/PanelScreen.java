@@ -37,7 +37,11 @@ public abstract class PanelScreen extends AuroraBaseScreen {
 		px = (width - pw) / 2;
 		py = (height - ph) / 2 + 8;
 		content();
-		addRenderableWidget(Ui.button(Component.literal(Tr.get("panel.done")), b -> onClose()).bounds(px + pw - 90, py + ph - 20, 90, 20).build());
+		addRenderableWidget(Ui.button(Component.literal(closeLabel()), b -> onClose()).bounds(px + pw - 90, py + ph - 20, 90, 20).build());
+	}
+
+	protected String closeLabel() {
+		return Tr.get("panel.done");
 	}
 
 	protected void rebuild() {

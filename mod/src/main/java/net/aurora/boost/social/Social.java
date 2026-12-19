@@ -73,6 +73,7 @@ public final class Social {
 	private static String lastCosm = "\0";
 	private static long lastHostUpdate;
 	private static volatile int hostPort = -1;
+	private static volatile java.util.Set<String> allowed = java.util.Set.of();
 	private static String selfName = "";
 
 	private Social() {
@@ -458,7 +459,15 @@ public final class Social {
 			}
 			case "tunnel.incoming" -> {
 				int id = m.get("id").getAsInt();
-				if (hostPort > 0) {
+				if (!m.has("guest") || !allowed(m.get("guest").getAsString())) {
+					HubSocket hub = socket;
+					if (hub != null) {
+						JsonObject close = new JsonObject();
+						close.addProperty("t", "tunnel.close");
+						close.addProperty("id", id);
+						hub.send(close);
+					}
+				} else if (hostPort > 0) {
 					Tunnel tun = new Tunnel(id, hostPort);
 					tunnels.put(id, tun);
 					tun.start();
@@ -655,7 +664,33 @@ public final class Social {
 		s.send(o);
 	}
 
-	public static String startHosting(Minecraft mc) {
+	public static boolean allowed(String name) {
+		return allowed.contains(name.toLowerCase(java.util.Locale.ROOT));
+	}
+
+	public static int allowedCount() {
+		return allowed.size();
+	}
+
+	private static JsonArray allow(java.util.Collection<String> names) {
+		java.util.Set<String> set = new java.util.HashSet<>();
+		JsonArray arr = new JsonArray();
+		for (String n : names) if (set.add(n.toLowerCase(java.util.Locale.ROOT))) arr.add(n);
+		allowed = set;
+		return arr;
+	}
+
+	public static void setAllowed(java.util.Collection<String> names) {
+		HubSocket s = socket;
+		if (hostPort <= 0 || s == null) return;
+		JsonObject o = new JsonObject();
+		o.addProperty("t", "host.allow");
+		o.add("names", allow(names));
+		s.send(o);
+		version++;
+	}
+
+	public static String startHosting(Minecraft mc, java.util.Collection<String> names) {
 		IntegratedServer srv = mc.getSingleplayerServer();
 		if (srv == null) return net.aurora.boost.util.Tr.get("err.single");
 		if (!online() || socket == null) return net.aurora.boost.util.Tr.get("err.hub");
@@ -669,7 +704,9 @@ public final class Social {
 		o.addProperty("t", "host.start");
 		o.addProperty("world", srv.getWorldData().getLevelName());
 		o.addProperty("max", 8);
+		o.add("allow", allow(names));
 		socket.send(o);
+		version++;
 		return null;
 	}
 
