@@ -18,7 +18,7 @@ function formatEvent(xml) {
   return out;
 }
 
-async function launch(profile, account, progress, onLog, server = '', world = '') {
+async function launch(profile, account, progress, onLog, server = '', world = '', pure = false) {
   if (profile.loader === 'horizon') return require('./horizon').launch(profile, account, progress, onLog, server, world);
   const inst = await M.installGame(profile, progress);
   try { if (!O.readOptions(profile).lang) O.writeOptions(profile, { lang: Tx.lang === 'en' ? 'en_us' : 'de_de' }); } catch {  }
@@ -32,7 +32,7 @@ async function launch(profile, account, progress, onLog, server = '', world = ''
       S.save();
     } catch (e) { onLog(Tx`[Aurora] Performance-Mods übersprungen: ${e.message}`); }
   }
-  if (['fabric', 'quilt'].includes(profile.loader) && VIA_MC.includes(profile.mc) && !profile.viaDone && S.get().settings.autoVia !== false && Date.now() - (profile.viaCheck || 0) > 6 * 3600000) {
+  if (!pure && ['fabric', 'quilt'].includes(profile.loader) && VIA_MC.includes(profile.mc) && !profile.viaDone && S.get().settings.autoVia !== false && Date.now() - (profile.viaCheck || 0) > 6 * 3600000) {
     profile.viaCheck = Date.now();
     S.save();
     try {
@@ -43,7 +43,7 @@ async function launch(profile, account, progress, onLog, server = '', world = ''
       onLog(Tx('[Aurora] ViaFabricPlus installiert: ältere Server (z. B. 26.3) sind jetzt erreichbar.'));
     } catch {  }
   }
-  if (S.get().settings.autoInstallMod !== false) {
+  if (!pure && S.get().settings.autoInstallMod !== false) {
     try {
       const names = await Bundled.ensure(profile, progress);
       if (names.length) onLog(Tx`[Aurora] Mod aktiv: ${names.join(', ')}`);

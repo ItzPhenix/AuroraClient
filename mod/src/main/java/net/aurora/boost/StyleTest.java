@@ -36,7 +36,7 @@ final class StyleTest {
 		ClientTickEvents.END_CLIENT_TICK.register(StyleTest::tick);
 	}
 
-	private static void add(String shot, int ticks, Runnable action) {
+	static void add(String shot, int ticks, Runnable action) {
 		STEPS.add(new Step(shot, ticks, action));
 	}
 
@@ -1658,6 +1658,7 @@ final class StyleTest {
 			}
 			if (System.getProperty("aurora.boost.styletest.fps") != null) fpsBench(mc);
 			else if (System.getProperty("aurora.boost.styletest.minimap") != null) minimap(mc);
+			else if (System.getProperty("aurora.boost.styletest.scenes") != null) SceneShots.plan(mc, System.getProperty("aurora.boost.styletest.scenes"));
 			else if (System.getProperty("aurora.boost.styletest.scenery") != null) scenery(mc);
 			else if (System.getProperty("aurora.boost.styletest.sem") != null) semTest(mc);
 			else if (System.getProperty("aurora.boost.styletest.menus") != null) menusWorld(mc);

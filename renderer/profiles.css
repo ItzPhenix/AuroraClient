@@ -1,0 +1,28 @@
+.pf-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 20px; }
+.pf-bar .search { flex: 1 1 240px; }
+.pcard .t { flex-wrap: nowrap; gap: 12px; padding-right: 26px; min-width: 0; }
+.pcard .t > span { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pcard > .pf-pin { position: absolute; right: 12px; top: 12px; z-index: 2; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: rgba(255, 255, 255, .55); cursor: pointer; opacity: 0; transition: opacity var(--t-hover, .15s), background-color var(--t-hover, .15s); }
+.pcard:hover > .pf-pin, .pf-pin:focus-visible, .pcard > .pf-pin.on { opacity: 1; }
+.pcard > .pf-pin.on { color: #fff; }
+.pcard > .pf-pin.on svg { fill: currentColor; }
+.pcard > .pf-pin:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+.pf-sec { position: relative; border-radius: 22px; }
+.pf-sec + .pf-sec { margin-top: 26px; }
+.pf-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; min-height: 32px; }
+.pf-tog { display: flex; align-items: center; gap: 9px; padding: 4px 2px; border: 0; background: none; color: var(--text); font: inherit; font-size: 15px; }
+button.pf-tog { cursor: pointer; }
+.pf-tog b { font-weight: 650; }
+.pf-tog span { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.pf-tog svg { color: var(--muted); transition: rotate var(--t-move, .2s) var(--ease); }
+.pf-sec.closed .pf-tog svg { rotate: -90deg; }
+.pf-sec.closed .pf-head { margin-bottom: 0; }
+.pf-drop { display: none; padding: 22px; border: 1.5px dashed var(--line); border-radius: 18px; color: var(--muted); text-align: center; font-size: 13.5px; }
+.pf-sec:not(.closed) .grid:empty { display: none; }
+.pf-sec:not(.closed) .grid:empty + .pf-drop { display: block; }
+.pf-sec.over::after { content: ""; position: absolute; inset: -10px; border: 1.5px solid var(--a1); border-radius: 26px; pointer-events: none; }
+#pf-body .pcard { touch-action: pan-y; }
+#pf-body.dragging .pcard { transition: none; }
+.pcard.pf-hole { opacity: .28; }
+.pcard.pf-ghost { position: fixed; left: 0; top: 0; z-index: 90; margin: 0; pointer-events: none; animation: none; transition: none; background-color: rgba(16, 19, 38, .96); box-shadow: 0 26px 60px rgba(0, 0, 0, .5); }
+body:has(.pf-ghost), body:has(.pf-ghost) * { cursor: grabbing !important; }

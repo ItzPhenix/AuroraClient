@@ -356,4 +356,4 @@ async function fixCompat(profile, log) {
   }, log);
 }
 
-module.exports = { details, allVersions, changelog, getVersion, versionChoices, installVersion, listVersions, fixCompat, checkUpdates, installModpack, search, installProject, installBySlug, listInstalled, importFiles, remove, toggle, updateAll, dirOf };
+module.exports = { details, allVersions, changelog, getVersion, versionChoices, installVersion, listVersions, fixCompat, checkUpdates, installModpack, search, installProject, installBySlug, listInstalled, importFiles, remove, toggle, updateAll, dirOf, loadMeta };

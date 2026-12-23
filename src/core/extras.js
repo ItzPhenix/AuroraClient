@@ -67,6 +67,14 @@ function worlds(id) {
     }).sort((a, b) => b.mtime - a.mtime);
 }
 
+function recentWorlds(ids, n) {
+  return ids.flatMap((pid) => worldNames(pid).map((w) => ({ ...w, pid }))).sort((a, b) => b.mtime - a.mtime).slice(0, n).map((w) => {
+    let icon = null;
+    try { const f = path.join(savesDir(w.pid), w.name, 'icon.png'); if (fs.statSync(f).size < 256 * 1024) icon = 'data:image/png;base64,' + fs.readFileSync(f).toString('base64'); } catch {  }
+    return { ...w, icon };
+  });
+}
+
 function worldNames(id) {
   const dir = savesDir(id); let l = [];
   try { l = fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
@@ -131,4 +139,4 @@ function deleteBackup(id, file) {
   fs.unlinkSync(path.join(backupDir(id), file));
 }
 
-module.exports = { news, serverStatus, screenshots, deleteScreenshot, worlds, worldNames, backups, backupWorld, restoreBackup, deleteBackup };
+module.exports = { news, serverStatus, screenshots, deleteScreenshot, worlds, worldNames, recentWorlds, backups, backupWorld, restoreBackup, deleteBackup };

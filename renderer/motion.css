@@ -1,0 +1,79 @@
+:root {
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --t-press: .08s;
+  --t-hover: .16s;
+  --t-move: .24s;
+}
+
+.btn, .btn.pri.play, .nav, .card, .chip, .dd, .pm, .acct, .ip-back, .gb, .fr-ctl, .hl-opt, .lang-opt, .pill-btn, .st .cos-card, .gcard, .lb-nav, .avatar, .swatches i, .cs-btn, .cs-stop, .cs-tb,
+.seg button, .set-nav button, .subnav button, .ip-tabs button, .st-cats button, .pfx-nav button, .cs-seg button, .popmenu button, .ddi {
+  transition: color var(--t-hover) ease-out, background-color var(--t-hover) ease-out, border-color var(--t-hover) ease-out, box-shadow var(--t-hover) ease-out, opacity var(--t-hover) ease-out, filter var(--t-hover) ease-out, scale var(--t-hover) var(--ease);
+}
+input[type=text], input[type=number], input[type=search], select { transition: border-color var(--t-hover) ease-out, box-shadow var(--t-hover) ease-out; }
+input[type=checkbox] { transition: border-color var(--t-hover) ease-out, scale var(--t-hover) var(--ease); }
+.nav svg { transition: color var(--t-hover) ease-out, filter var(--t-hover) ease-out; }
+
+.btn:hover, .btn:active, .avatar:hover, .fr-ctl:hover, .gb:hover, .swatches i:hover, .gcard:hover, .st .cos-card:hover, .nav:hover svg, .nav[data-id="plus"]:hover svg { transform: none; }
+.lb-nav:hover:not(:disabled) { transform: translateY(-50%); }
+.lift:hover { transform: none; box-shadow: 0 10px 28px -10px rgba(0, 0, 0, .45); }
+.gcard:hover { box-shadow: 0 10px 28px -10px rgba(0, 0, 0, .5); }
+.gcard:hover .gplay svg { transform: none; }
+.btn.pri { box-shadow: 0 6px 20px -8px color-mix(in srgb, var(--a1) 55%, transparent); }
+.btn.pri:hover { filter: brightness(1.08); box-shadow: 0 6px 20px -8px color-mix(in srgb, var(--a1) 55%, transparent); }
+.news img, .shot img, .gcard img, .gcard video, .mban img { transition: opacity .3s ease-out, transform .4s var(--ease); }
+.news:hover img, .shot:hover img, .gcard:hover img, .gcard:hover video, .mitem:hover .mban img { transform: scale(1.025); }
+.logo-mark { transition: transform var(--t-move) var(--ease); }
+.logo-mark:hover { transform: scale(1.04); }
+
+:is(.btn, .chip, .dd, .ip-back, .hl-opt, .lang-opt, .pill-btn, .cs-btn, .cs-stop, .seg button, .subnav button, .ip-tabs button, .st-cats button, .cs-seg button):active { scale: .97; transition-duration: var(--t-press); }
+:is(.nav, .avatar, .gb, .fr-ctl, .lb-nav, .swatches i, .cs-tb, .sw, input[type=checkbox]):active { scale: .93; transition-duration: var(--t-press); }
+:is(.set-nav button, .pfx-nav button, .popmenu button, .ddi):active { scale: .985; transition-duration: var(--t-press); }
+:is(.card, .gcard, .cos-card, .cos-fit)[data-act]:active:not(:has(:is(button, .btn, .sw, .gb, .dd, input):active)) { scale: .985; transition-duration: var(--t-press); }
+:is(.btn, .nav, .card)[disabled]:active { scale: none; }
+
+:is(.seg, .subnav, .ip-tabs, .st-cats, .set-nav, .cs-seg) > button { position: relative; isolation: isolate; z-index: 1; }
+:is(.seg, .subnav, .ip-tabs, .st-cats, .set-nav, .cs-seg) > button.on:is(button) { background: none; box-shadow: none; z-index: 0; }
+:is(.seg, .subnav, .ip-tabs, .st-cats, .set-nav, .cs-seg) > button.on::before { content: ""; display: block; position: absolute; inset: 0; width: auto; z-index: -1; border-radius: inherit; background: var(--pill, var(--glass-2)); box-shadow: var(--pill-ring, none); pointer-events: none; }
+.seg { --pill: var(--grad); --pill-ring: 0 3px 12px -3px color-mix(in srgb, var(--a1) 50%, transparent); }
+.seg.cos-tabs, .st-cats { --pill: var(--glass-2); --pill-ring: inset 0 0 0 1px var(--line); }
+.subnav { --pill: color-mix(in srgb, var(--a2) 22%, var(--glass-2)); --pill-ring: inset 0 0 0 1px color-mix(in srgb, var(--a2) 40%, transparent); }
+.set-nav { --pill: color-mix(in srgb, var(--a1) 26%, transparent); --pill-ring: inset 0 0 0 1px color-mix(in srgb, var(--a2) 32%, transparent); }
+.cs-seg { --pill: rgba(255, 255, 255, .12); --pill-ring: inset 0 1px 0 rgba(255, 255, 255, .12); }
+
+.sw, .sw.on { background: rgba(255, 255, 255, .14); transition: scale var(--t-hover) var(--ease); }
+.sw::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--grad); opacity: 0; transition: opacity .2s ease-out; }
+.sw.on::before { opacity: 1; }
+.sw::after { transition: transform .2s var(--ease); }
+
+.view { animation-duration: .28s; }
+.view.sub > :not(.subnav) { animation-duration: .22s; }
+.set-body.swap { animation-duration: .22s; }
+@keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+@keyframes lg-enter { from { transform: translateY(8px); } }
+@keyframes subswap { from { opacity: 0; transform: translateX(8px); } }
+@keyframes lg-subswap { from { transform: translateX(8px); } }
+
+#modal.open { animation-duration: .16s; }
+.dialog { animation-duration: .22s; }
+.dialog.swapped { animation: none; }
+.dialog.sheet.cs-sheet { animation-duration: .24s; }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes cs-in { from { transform: translateY(8px) scale(.99); } }
+.modal-ghost { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; pointer-events: none; animation: ghost-bg .15s ease-out forwards; }
+.modal-ghost > .dialog.dialog.dialog.dialog { animation: ghost-out .15s ease-out forwards; }
+@keyframes ghost-bg { to { background-color: transparent; backdrop-filter: blur(0); } }
+@keyframes ghost-out { to { opacity: 0; transform: scale(.985); } }
+
+.ddmenu, .popmenu { animation-duration: .14s; }
+:root:root .menu-ghost.menu-ghost { pointer-events: none; animation: menu-out .1s ease-out forwards; }
+@keyframes menu-out { to { opacity: 0; } }
+
+.toast { animation-duration: .26s; }
+.toast.out { transform: translateX(12px); transition: opacity .2s ease-out, transform .2s ease-out; }
+@keyframes slide { from { opacity: 0; transform: translateX(16px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .view, .view.sub > :not(.subnav), .set-body.swap, .dialog, #modal.open, .ddmenu, .popmenu, .toast { animation: none !important; }
+  .btn, .nav, .card, .sw, .sw::before, .sw::after, .gcard img, .shot img, .news img, .mban img { transition: none !important; }
+  :active { scale: none !important; }
+}

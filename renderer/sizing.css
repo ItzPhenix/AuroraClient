@@ -1,0 +1,59 @@
+.sz-chips { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+#sz-card .srow { flex-wrap: wrap; gap: 10px 24px; }
+#sz-card .srow .si { flex: 1 1 250px; }
+#sz-card .srow .sc { flex: 0 1 auto; }
+#sz-hint { position: fixed; left: 50%; top: 64px; z-index: 120; padding: 9px 20px; border-radius: 99px; background: rgba(14, 16, 32, .94); border: 1px solid rgba(255, 255, 255, .14); font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity .18s ease-out; }
+#sz-hint.on { opacity: 1; }
+
+html[data-width="wide"] .view { max-width: 1500px; }
+html[data-width="full"] .view { max-width: none; }
+
+html[data-density="compact"] .head { margin: 4px 0 16px; }
+html[data-density="compact"] h1 { font-size: 24px; }
+html[data-density="compact"] .home .hname { font-size: 28px; margin-bottom: 10px; }
+html[data-density="compact"] h2 { margin-bottom: 10px; }
+html[data-density="compact"] .subnav { margin-bottom: 14px; }
+html[data-density="compact"] .grid { gap: 10px; }
+html[data-density="compact"] :is(.home.hg, .hb, .hh-cards) { gap: 10px; }
+html[data-density="compact"] { --card-p: 14px; --card-r: 16px; }
+html[data-density="compact"] .card.fr-list { padding: 4px; }
+html[data-density="compact"] .scard { padding: 14px 18px; border-radius: 18px; }
+html[data-density="compact"] .hcard { padding: 14px 16px; border-radius: 18px; }
+html[data-density="compact"] .home .hero:not(.hm-dock) { padding: 20px; border-radius: 22px; }
+html[data-density="compact"] .srow { padding: 9px 0; }
+html[data-density="compact"] .srow .si span { margin-top: 0; }
+html[data-density="compact"] .card.mrow { padding: 8px 12px; gap: 12px; }
+html[data-density="compact"] .mrow :is(img, .noimg) { width: 42px; height: 42px; border-radius: 11px; }
+html[data-density="compact"] .card.mitem { padding: 10px 14px; gap: 14px; }
+html[data-density="compact"] .card.sv-row { padding: 8px 12px; gap: 12px; }
+html[data-density="compact"] .ip-row { min-height: 46px; padding-top: 4px; padding-bottom: 4px; }
+html[data-density="compact"] .ip-row > :is(img, .noimg) { width: 32px; height: 32px; border-radius: 8px; }
+html[data-density="compact"] .fr-row { padding: 6px 10px; }
+html[data-density="compact"] .fr-row .fhead { width: 34px; height: 34px; border-radius: 9px; }
+html[data-density="compact"] .srv { padding: 7px 4px; }
+html[data-density="compact"] .srv .ico { width: 36px; height: 36px; border-radius: 10px; }
+html[data-density="compact"] .hg-row { padding: 5px 0; }
+html[data-density="compact"] :is(.st-row, .st-prow, .cl-row) { padding-top: 4px; padding-bottom: 4px; }
+
+html[data-density="roomy"] .head { margin: 16px 0 34px; }
+html[data-density="roomy"] h2 { margin-bottom: 18px; }
+html[data-density="roomy"] .subnav { margin-bottom: 28px; }
+html[data-density="roomy"] .grid { gap: 24px; }
+html[data-density="roomy"] :is(.home.hg, .hb, .hh-cards) { gap: 22px; }
+html[data-density="roomy"] { --card-p: 26px; }
+html[data-density="roomy"] .card.fr-list { padding: 10px; }
+html[data-density="roomy"] .scard { padding: 28px 32px; }
+html[data-density="roomy"] .hcard { padding: 24px 26px; }
+html[data-density="roomy"] .srow { padding: 21px 0; }
+html[data-density="roomy"] .card.mrow { padding: 20px 22px; gap: 20px; }
+html[data-density="roomy"] .card.mitem { padding: 22px 24px; gap: 22px; }
+html[data-density="roomy"] .card.sv-row { padding: 20px 22px; }
+html[data-density="roomy"] .ip-row { min-height: 76px; }
+html[data-density="roomy"] .fr-row { padding: 15px 14px; }
+html[data-density="roomy"] .srv { padding: 16px 6px; }
+html[data-density="roomy"] .hg-row { padding: 12px 0; }
+html[data-density="roomy"] :is(.st-row, .st-prow, .cl-row) { padding-top: 11px; padding-bottom: 11px; }
+
+.st-tools { flex-wrap: wrap; }
+.st-q { flex: 1 1 180px; min-width: 0; }
+.st-own { flex-wrap: wrap; max-width: 100%; }

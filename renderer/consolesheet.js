@@ -187,7 +187,7 @@
     C.open = false;
     clearInterval(C.timer);
     const m = q('#modal');
-    if (m && q('#cs-log')) { m.classList.remove('open'); m.innerHTML = ''; }
+    if (m && q('#cs-log')) { window.Motion.leaveModal(m); m.classList.remove('open'); m.innerHTML = ''; }
   }
 
   window.aurora.on('log', (l) => { if (C.open) C.pending.push(l); });

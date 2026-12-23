@@ -102,8 +102,8 @@ function toast(msg, type = 'info', ms = 4200) {
   $('#toasts').append(t);
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, ms);
 }
-const openModal = (html) => { $('#modal').innerHTML = `<div class="dialog">${html}</div>`; $('#modal').classList.add('open'); };
-const closeModal = () => { S.chat = null; $('#modal').classList.remove('open'); $('#modal').innerHTML = ''; };
+const openModal = (html) => { const swap = window.Motion.clearGhosts() || $('#modal').classList.contains('open'); $('#modal').innerHTML = `<div class="dialog${swap ? ' swapped' : ''}">${html}</div>`; $('#modal').classList.add('open'); };
+const closeModal = () => { S.chat = null; window.Motion.leaveModal($('#modal')); $('#modal').classList.remove('open'); $('#modal').innerHTML = ''; };
 async function guard(fn, okMsg) {
   try { const r = await fn(); if (okMsg) toast(okMsg, 'ok'); return r; }
   catch (e) { toast(e.message, 'err', 7000); return undefined; }
@@ -132,7 +132,7 @@ const themeOf = (name) => (name === 'auto' ? seasonTheme() : name);
 function applyTheme(name) {
   if ((PLUS_THEMES[name] || name === 'custom') && !isPlus() && COSM.eco) name = 'aurora';
   const n = themeOf(name);
-  const t = window.EventPacks?.accent?.() || (n === 'custom' ? [lsGet('aurora-custom-a1') || '#8b5cf6', lsGet('aurora-custom-a2') || '#22d3ee'] : (THEMES[n] || THEMES.aurora));
+  const t = window.CustomBg?.accent() || window.EventPacks?.accent?.() || (n === 'custom' ? [lsGet('aurora-custom-a1') || '#8b5cf6', lsGet('aurora-custom-a2') || '#22d3ee'] : (THEMES[n] || THEMES.aurora));
   document.documentElement.style.setProperty('--a1', t[0]);
   document.documentElement.style.setProperty('--a2', t[1]);
   try { if (name === 'auto') localStorage.removeItem('aurora-theme'); else localStorage.setItem('aurora-theme', name); } catch {  }
@@ -168,11 +168,20 @@ function subnavHtml(view) {
   const cur0 = view === 'instance' ? 'profiles' : view;
   return `<div class="subnav">${g.views.map(([id, label]) => { const n = navBadge(id); return `<button class="${id === cur0 ? 'on' : ''}" data-act="nav" data-id="${id}">${esc(label)}${n ? `<i class="badge">${n}</i>` : ''}</button>`; }).join('')}</div>`;
 }
-function renderSide() {
+let sideKey = '';
+function renderSide(soft = false) {
   const a = account();
+  const groups = navGroups();
+  const key = JSON.stringify([a?.name, groups.map((g) => [g.id, g.label, g.icon, g.views.reduce((n, [v]) => n + navBadge(v), 0)])]);
+  if (soft && key === sideKey) {
+    const on = groupOf(S.view)?.id;
+    $$('#side .nav').forEach((n) => n.classList.toggle('on', n.dataset.id === on));
+    return;
+  }
+  sideKey = key;
   $('#side').innerHTML = `
     <img class="logo-mark" src="assets/logo.png" alt="Aurora">
-    ${navGroups().map((g, ix) => { const n = g.views.reduce((a, [v]) => a + navBadge(v), 0); const on = groupOf(S.view)?.id === g.id; return `<div style="--i:${ix}" class="nav ${on ? 'on' : ''}" data-act="navg" data-id="${g.id}">${icon(g.icon, 22)}<span>${g.label}</span>${n ? `<i class="badge">${n}</i>` : ''}</div>`; }).join('')}
+    ${groups.map((g, ix) => { const n = g.views.reduce((a, [v]) => a + navBadge(v), 0); const on = groupOf(S.view)?.id === g.id; return `<div style="--i:${ix}" class="nav ${on ? 'on' : ''}" data-act="navg" data-id="${g.id}">${icon(g.icon, 22)}<span>${g.label}</span>${n ? `<i class="badge">${n}</i>` : ''}</div>`; }).join('')}
     <div class="spacer"></div>
     <div class="avatar${a ? '' : ' none'}" data-act="nav" data-id="settings" title="${esc(a?.name || Tx('Kein Account'))}">${a ? esc(a.name[0].toUpperCase()) : icon('user', 18)}${a ? `<img src="https://minotar.net/helm/${encodeURIComponent(a.name)}/64" alt="">` : ''}</div>`;
   window.EventPacks?.afterSide();
@@ -196,7 +205,7 @@ const VIEWS = { stats: vStats, servers: () => window.ServerBrowser.view(), cloud
 
 let lastView = null;
 const cleanOn = (k) => (k === 'calm' ? lsGet('aurora-clean-calm') === 'on' : lsGet('aurora-clean-' + k) !== 'off');
-function applyClean() { for (const k of ['thin', 'calm']) document.documentElement.classList.toggle(k, cleanOn(k)); }
+function applyClean() { for (const k of ['thin', 'calm']) document.documentElement.classList.toggle(k, cleanOn(k)); window.Sizing?.apply(); }
 
 let goSeq = 0;
 async function go(view, fresh = false) {
@@ -207,7 +216,8 @@ async function go(view, fresh = false) {
   const sub = !same && !!g0 && !!g1 && g0.id === g1.id;
   lastView = view;
   S.view = view;
-  renderSide();
+  if (view !== 'home') window.HomeGrid?.leave();
+  renderSide(true);
   const v = $('#view');
   const top = v.scrollTop;
   const seq = ++goSeq;
@@ -333,7 +343,7 @@ function pickIconImage() {
   });
 }
 function profileSelect(id = 'psel') {
-  return `<select id="${id}" data-act="pick-profile" style="min-width:200px">${S.profiles.map((p) => `<option value="${p.id}" ${p.id === cur()?.id ? 'selected' : ''} data-sub="${esc(pLabel(p))}">${esc(p.name)}</option>`).join('')}</select>`;
+  return `<select id="${id}" data-act="pick-profile" style="min-width:200px">${(window.Profiles?.ordered() || S.profiles).map((p) => `<option value="${p.id}" ${p.id === cur()?.id ? 'selected' : ''} data-sub="${esc(pLabel(p))}">${esc(p.name)}</option>`).join('')}</select>`;
 }
 
 function fmtTime(ms) {
@@ -354,7 +364,7 @@ async function dcOverlayStatus() {
 function greet() { const h = new Date().getHours(); return h < 5 ? Tx('Nachtschicht') : h < 11 ? Tx('Guten Morgen') : h < 18 ? Tx('Hallo') : Tx('Guten Abend'); }
 const fmtBytes = (n) => (n > 2 ** 30 ? (n / 2 ** 30).toFixed(1) + ' GB' : Math.max(1, Math.round(n / 2 ** 20)) + ' MB').replace('.', Tx.lang === 'en' ? '.' : ',');
 
-const HOME_LAYOUTS = { hero: Tx('Bühne'), bento: Tx('Kacheln'), minimal: Tx('Minimal') };
+const HOME_LAYOUTS = { hero: Tx('Bühne'), bento: Tx('Kacheln'), minimal: Tx('Minimal'), custom: Tx('Eigene') };
 const homeLayout = () => (HOME_LAYOUTS[S.settings.homeLayout] ? S.settings.homeLayout : 'minimal');
 async function vHome() {
   const p = cur();
@@ -382,6 +392,7 @@ async function vHome() {
   const shots = Tx`<div class="hcard"><h2>${icon('image', 15)} Letzte Screenshots<span class="hc-act"><button class="btn sm ghost" data-act="nav" data-id="gallery">${Tx('Alle')}</button></span></h2><div id="homeshots" class="sub">Lade …</div></div>`;
   const news = Tx`<section class="hnews"><h2>${icon('star', 15)} Neuigkeiten von Mojang</h2><div class="grid gp" id="news"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></section>`;
   const skin = '<div class="m3box"><canvas id="home3d" width="520" height="700"></canvas></div>';
+  if (L === 'custom') return window.HomeGrid.render({ p, who, skin, play, join, edit, pills, title, stats, servers, shots, lfx });
   if (L === 'bento') return Tx`<div id="updatebox">${updateBanner()}</div>
   <div class="home hb" style="--c:${p.color}">
     <div class="hcard hb-skin">${skin}<div class="hb-who"><span class="eyebrow">${greet()}</span><b>${who}</b></div></div>
@@ -514,6 +525,7 @@ async function homeAsync() {
   const p = cur();
   if (!p || S.view !== 'home') return;
   homeModel().catch(() => {});
+  if (homeLayout() === 'custom') window.HomeGrid.after();
   api('screens:list', p.id, 1).then((sh) => { const im = $('#hbg-img'); if (im && sh[0]) { im.onload = () => $('#hbg')?.classList.add('on'); im.src = sh[0].url; } }).catch(() => {});
   for (const s of S.servers) {
     api('servers:status', s.address).then((st) => {
@@ -525,7 +537,7 @@ async function homeAsync() {
         ${s.pinned ? Tx('<span class="pill acc">Standard</span>') : `<button class="btn sm ghost" data-act="del-server" data-id="${s.id}">${icon('x', 14)}</button>`}`;
     });
   }
-  api('screens:list', p.id, 4).then((sh) => {
+  api('screens:list', p.id, homeLayout() === 'custom' ? 12 : 4).then((sh) => {
     const el = $('#homeshots');
     if (el) el.innerHTML = sh.length ? `<div class="grid g2 hshots">${sh.map((x) => `<div class="shot" data-act="open-shot" data-name="${esc(x.name)}"><img src="${x.url}" loading="lazy" alt=""></div>`).join('')}</div>` : Tx('Noch keine Screenshots. Drück im Spiel einfach F2.');
   }).catch(() => {});
@@ -536,21 +548,7 @@ async function homeAsync() {
   }).catch(() => { const el = $('#news'); if (el) el.innerHTML = Tx('<p class="sub">Keine Verbindung zu den Mojang-News.</p>'); });
 }
 
-async function vProfiles() {
-  return Tx`
-  <div class="head"><div><h1>Profile</h1><p class="sub">Jedes Profil hat eigene Version, Mods, Welten und Einstellungen.</p></div>
-    <div class="row"><button class="btn" data-act="import-open">${icon('download')} Importieren</button><button class="btn pri" data-act="new-profile">${icon('plus')} Neues Profil</button></div></div>
-  <div class="grid gp">${S.profiles.map((p) => Tx`
-    <div class="card lift pcard ${p.id === S.selectedProfile ? 'sel' : ''}" style="--c:${p.color}" data-act="open-instance" data-id="${p.id}">
-      <div class="t row" style="flex-wrap:nowrap;gap:12px"><div class="ptile">${profGlyph(p, 20)}</div><span>${esc(p.name)}</span></div>
-      <div class="row"><span class="pill acc">${esc(pLabel(p))}</span><span class="pill">${gb(p.ram)}</span></div>
-      <div class="sub">${ago(p.lastPlayed)}</div>
-      <div class="acts">
-        <button class="btn sm pri" data-act="card-play" data-id="${p.id}">${icon('play', 14)} Spielen</button>
-        <button class="btn sm ghost" data-act="card-more" data-id="${p.id}" title="Weitere Aktionen">⋯</button>
-      </div>
-    </div>`).join('')}</div>`;
-}
+function vProfiles() { return window.Profiles.view(); }
 
 const ST = { range: 30, data: null };
 const dur = (ms) => { const m = Math.round(ms / 60000); if (m < 60) return Tx`${m} Min.`; const h = Math.floor(m / 60); return h < 100 ? Tx`${h} Std. ${m % 60} Min.` : Tx`${h} Std.`; };
@@ -1145,15 +1143,15 @@ async function impDone(r) {
   instOpen(r.id);
 }
 
-const INST = { id: null, tab: 'mod', show: 'all', q: '', items: [], updates: {}, checking: false, sel: new Set(), nWorlds: 0 };
-const ITABS = { mod: ['puzzle', 'Mods'], resourcepack: ['image', Tx('Resourcepacks')], shader: ['star', Tx('Shader')], worlds: ['globe', Tx('Welten')] };
+const INST = { id: null, tab: 'mod', show: 'all', q: '', items: [], updates: {}, checking: false, sel: new Set(), nWorlds: 0, nTime: 0 };
+const ITABS = { mod: ['puzzle', 'Mods'], resourcepack: ['image', Tx('Resourcepacks')], shader: ['star', Tx('Shader')], worlds: ['globe', Tx('Welten')], time: ['history', Tx('Zeitmaschine')] };
 const instProfile = () => S.profiles.find((x) => x.id === INST.id);
 function instOpen(id, tab = 'mod') {
   Object.assign(INST, { id, tab, show: 'all', q: '', items: [], updates: {}, nWorlds: 0 });
   INST.sel.clear();
   go('instance', true);
 }
-const instCount = (t) => (t === 'worlds' ? INST.nWorlds : INST.items.filter((m) => m.type === t).length);
+const instCount = (t) => (t === 'worlds' ? INST.nWorlds : t === 'time' ? INST.nTime : INST.items.filter((m) => m.type === t).length);
 const instActive = () => INST.items.filter((m) => m.type === 'mod' && m.enabled).length;
 
 async function vInstance() {
@@ -1162,6 +1160,7 @@ async function vInstance() {
   if (INST.id !== p.id) { INST.id = p.id; INST.updates = {}; INST.sel.clear(); }
   try { INST.items = await api('mods:installed', p.id); } catch (e) { INST.items = []; toast(e.message, 'err'); }
   try { INST.nWorlds = (await api('worlds:names', p.id)).length; } catch { INST.nWorlds = 0; }
+  try { INST.nTime = await api('time:count', p.id); } catch { INST.nTime = 0; }
   const modded = p.loader !== 'vanilla';
   return Tx`
   <div class="ip-hero" style="--pc:${p.color}">
@@ -1208,11 +1207,11 @@ async function afterInstance() {
 function instDropZone(body) {
   let depth = 0;
   const has = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
-  body.addEventListener('dragenter', (e) => { if (!has(e) || INST.tab === 'worlds') return; e.preventDefault(); depth++; body.classList.add('drop'); });
-  body.addEventListener('dragover', (e) => { if (has(e) && INST.tab !== 'worlds') e.preventDefault(); });
+  body.addEventListener('dragenter', (e) => { if (!has(e) || !TYPES[INST.tab]) return; e.preventDefault(); depth++; body.classList.add('drop'); });
+  body.addEventListener('dragover', (e) => { if (has(e) && TYPES[INST.tab]) e.preventDefault(); });
   body.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; body.classList.remove('drop'); } });
   body.addEventListener('drop', async (e) => {
-    if (!has(e) || INST.tab === 'worlds') return;
+    if (!has(e) || !TYPES[INST.tab]) return;
     e.preventDefault(); depth = 0; body.classList.remove('drop');
     const paths = [...e.dataTransfer.files].map((f) => aurora.pathFor(f)).filter(Boolean);
     if (paths.length) await instImport(paths);
@@ -1231,6 +1230,7 @@ async function renderInstBody(reload) {
   const p = instProfile();
   if (!p) return;
   if (INST.tab === 'worlds') return renderInstWorlds(body, p);
+  if (INST.tab === 'time') return window.TimeMachine.render(body, p);
   if (reload) {
     try { INST.items = await api('mods:installed', p.id); } catch (e) { INST.items = []; toast(e.message, 'err'); }
   }
@@ -1304,10 +1304,10 @@ async function renderInstWorlds(body, p) {
   const dt = (t) => new Date(t).toLocaleString(Tx.locale, { dateStyle: 'medium', timeStyle: 'short' });
   const tools = Tx`<div class="ip-tools"><span class="sub">${d.backups.length ? Tx`${d.backups.length} Backups gespeichert` : Tx('Noch keine Backups')}</span>
     <div class="ip-tools-r"><button class="btn" data-act="folder" data-id="${p.id}" data-sub="saves">${icon('folder', 15)} Ordner</button><button class="btn" data-act="nav" data-id="worlds">${icon('copy', 15)} Backups verwalten</button></div></div>`;
-  body.innerHTML = tools + (d.worlds.length ? `<div class="ip-list">${d.worlds.map((w) => Tx`<div class="ip-row">
+  body.innerHTML = tools + (d.worlds.length ? `<div class="ip-list">${d.worlds.map((w) => Tx`<div class="ip-row" data-act="world-info" data-id="${p.id}" data-name="${esc(w.name)}" tabindex="0">
       ${w.icon ? `<img class="px" src="${w.icon}" alt="">` : `<div class="noimg">${icon('globe', 18)}</div>`}
       <div class="ip-info"><b>${esc(w.name)}</b><span>${fmtBytes(w.size)} · zuletzt gespielt ${dt(w.mtime)}</span></div>
-      <div class="ip-ra"><div class="ip-hov"><button class="btn sm ghost" data-act="folder" data-id="${p.id}" data-sub="${esc('saves/' + w.name)}" title="Ordner öffnen">${icon('folder', 15)}</button></div>
+      <div class="ip-ra"><div class="ip-hov"><button class="btn sm ghost" data-act="sc-world" data-id="${p.id}" data-name="${esc(w.name)}" title="Verknüpfung auf dem Desktop">${icon('desktop', 15)}</button><button class="btn sm ghost" data-act="folder" data-id="${p.id}" data-sub="${esc('saves/' + w.name)}" title="Ordner öffnen">${icon('folder', 15)}</button></div>
         <button class="btn sm" data-act="inst-backup" data-name="${esc(w.name)}">${icon('download', 14)} Backup</button></div></div>`).join('')}</div>`
     : Tx`<div class="ip-empty">${icon('globe', 40)}<p>Noch keine Welten in diesem Profil. Sie erscheinen hier, sobald du im Spiel eine erstellst.</p></div>`);
 }
@@ -1328,7 +1328,7 @@ function popMenu(anchor, items) {
 }
 const POP = { anchor: null };
 function popKey(e) { if (e.key === 'Escape') closePop(); }
-function closePop() { $('#popmenu')?.remove(); POP.anchor = null; document.removeEventListener('click', closePop); removeEventListener('keydown', popKey); }
+function closePop() { window.Motion.leaveMenu($('#popmenu')); POP.anchor = null; document.removeEventListener('click', closePop); removeEventListener('keydown', popKey); }
 
 const TYPES = { mod: 'Mods', modpack: 'Modpacks', resourcepack: Tx('Resourcepacks'), shader: Tx('Shader') };
 async function vMods() {
@@ -1574,7 +1574,7 @@ async function vWorlds() {
   return Tx`
   <div class="head"><div><h1>Welten & Backups</h1><p class="sub">Sichere deine Welten und stelle sie jederzeit wieder her.</p></div><div class="row">${profileSelect()}<button class="btn" data-act="folder" data-id="${p.id}" data-sub="saves">${icon('folder')} Ordner</button></div></div>
   <h2>${icon('globe', 15)} Welten (${d.worlds.length})</h2>
-  <div class="list">${d.worlds.map((w) => Tx`<div class="card mrow lift"><div class="noimg">${icon('globe', 24)}</div><div class="info"><b>${esc(w.name)}</b><span>${fmtBytes(w.size)} · zuletzt gespielt ${dt(w.mtime)}</span></div><button class="btn sm pri" data-act="backup" data-name="${esc(w.name)}">${icon('download', 15)} Backup</button></div>`).join('') || Tx`<div class="empty">${icon('globe', 40)}<p>Noch keine Welten in diesem Profil.</p></div>`}</div>
+  <div class="list">${d.worlds.map((w) => Tx`<div class="card mrow lift" data-act="world-info" data-id="${p.id}" data-name="${esc(w.name)}" tabindex="0"><div class="noimg">${icon('globe', 24)}</div><div class="info"><b>${esc(w.name)}</b><span>${fmtBytes(w.size)} · zuletzt gespielt ${dt(w.mtime)}</span></div><button class="btn sm ghost" data-act="sc-world" data-id="${p.id}" data-name="${esc(w.name)}" title="Verknüpfung auf dem Desktop">${icon('desktop', 15)}</button><button class="btn sm pri" data-act="backup" data-name="${esc(w.name)}">${icon('download', 15)} Backup</button></div>`).join('') || Tx`<div class="empty">${icon('globe', 40)}<p>Noch keine Welten in diesem Profil.</p></div>`}</div>
   <section><h2>${icon('copy', 15)} Backups (${d.backups.length})</h2>
   <div class="list">${d.backups.map((b) => Tx`<div class="card mrow"><div class="noimg">${icon('download', 22)}</div><div class="info"><b>${esc(b.file.split('__')[0])}</b><span>${dt(b.mtime)} · ${fmtBytes(b.size)}</span></div><button class="btn sm" data-act="restore" data-file="${esc(b.file)}">${icon('refresh', 15)} Wiederherstellen</button><button class="btn sm danger" data-act="del-backup" data-file="${esc(b.file)}">${icon('trash', 15)}</button></div>`).join('') || Tx('<p class="sub">Noch keine Backups.</p>')}</div></section>`;
 }
@@ -1631,7 +1631,7 @@ function drawGallery() {
   if (!box.dataset.l) { box.dataset.l = '1'; box.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') e.target.classList.add('in'); }, true); }
   const card = (x, i) => isClip
     ? `<div class="gcard clip" data-act="clip-view" data-name="${esc(x.name)}" data-url="${esc(x.url)}"><video src="${x.url}#t=0.5" preload="metadata" muted></video><i class="gplay">${icon('play', 22)}</i><div class="gov"><span>${fmtClock(x.time)}</span><em>${(x.size / 1048576).toFixed(1).replace('.', Tx.lang === 'en' ? '.' : ',')} MB</em></div></div>`
-    : Tx`<div class="gcard" data-act="open-shot" data-name="${esc(x.name)}" data-i="${i}"><img src="${x.url}" loading="lazy" decoding="async" alt=""><div class="gov"><span>${fmtClock(x.mtime)}</span><em>${x.size ? fmtBytes(x.size) : ''}</em></div><div class="gq"><button class="gb" data-act="shot-send" data-name="${esc(x.name)}" title="An Freund senden">${icon('send', 14)}</button><button class="gb bad" data-act="shot-del" data-name="${esc(x.name)}" title="Löschen">${icon('trash', 14)}</button></div></div>`;
+    : Tx`<div class="gcard" data-act="open-shot" data-name="${esc(x.name)}" data-i="${i}"><img src="${x.url}" loading="lazy" decoding="async" alt=""><div class="gov"><span>${fmtClock(x.mtime)}</span><em>${x.size ? fmtBytes(x.size) : ''}</em></div><div class="gq"><button class="gb" data-act="shot-edit" data-name="${esc(x.name)}" title="Bearbeiten">${icon('edit', 14)}</button><button class="gb" data-act="shot-send" data-name="${esc(x.name)}" title="An Freund senden">${icon('send', 14)}</button><button class="gb bad" data-act="shot-del" data-name="${esc(x.name)}" title="Löschen">${icon('trash', 14)}</button></div></div>`;
   const groups = []; let last = '';
   list.forEach((x, i) => { const k = G.sort === 'big' ? Tx('Nach Größe') : dayLabel(tm(x)); if (k !== last) { groups.push({ k, items: [] }); last = k; } groups[groups.length - 1].items.push(card(x, i)); });
   box.innerHTML = `<div style="--gmin:${G_SIZES[G.size]}px">${groups.map((g) => `<div class="gday"><h2>${esc(g.k)} <em>${g.items.length}</em></h2><div class="gal-grid">${g.items.join('')}</div></div>`).join('')}</div>`;
@@ -1691,11 +1691,13 @@ function setSection(tab) {
       ${srow(Tx('Event-Designs anzeigen'), Tx('Bei Events (z. B. Advent) bekommt der Launcher zeitweise ein eigenes Design. Hier kannst du das dauerhaft ausschalten.'), sswitch('ev-toggle', window.EventPacks?.enabled?.() !== false))}</div>`}
     <div class="scard"><h2>${icon('layers', 15)} Startseite</h2>
       <p class="sub" style="margin-bottom:12px;font-size:13px">${Tx('Wie die Startseite aufgebaut ist. Alle Varianten nutzen deinen letzten Screenshot als Hintergrund.')}</p>
-      <div class="hl-pick">${Object.entries(HOME_LAYOUTS).map(([k, l]) => `<button class="hl-opt ${homeLayout() === k ? 'on' : ''}" data-act="home-layout" data-id="${k}"><span class="hl-mini hl-${k}"><i></i><i></i><i></i><i></i></span><b>${l}</b></button>`).join('')}</div></div>
+      <div class="hl-pick">${Object.entries(HOME_LAYOUTS).map(([k, l]) => `<button class="hl-opt ${homeLayout() === k ? 'on' : ''}" data-act="home-layout" data-id="${k}">${k === 'custom' ? window.HomeGrid?.mini() || '' : `<span class="hl-mini hl-${k}"><i></i><i></i><i></i><i></i></span>`}<b>${l}</b></button>`).join('')}</div>
+      ${srow(Tx('Startseite anpassen'), Tx('Bausteine verschieben, in der Größe ändern, aus- und einblenden.'), `<button class="btn sm" data-act="home-edit">${icon('edit', 14)} ${Tx('Anpassen')}</button>`)}</div>
+    ${window.Sizing?.card() || ''}
     <div class="scard"><h2>${icon('image', 15)} ${Tx('Hintergrund & Glas')}</h2>
-      ${srow(Tx('Animierter Hintergrund wie im Spiel'), Tx('Das Winterdorf aus dem Aurora-Hauptmenü mit echtem Himmel: ziehende Wolken, Sonne, Mond, Sterne und Laternen, passend zur Tageszeit.'), sswitch('set-wbg', window.WinterBg?.enabled?.()))}
-      ${window.WinterBg?.enabled?.() ? srow(Tx('Tageszeit'), `${Tx('Automatisch folgt der Himmel deiner Uhrzeit, mit echten Sonnenauf- und -untergangszeiten. Zeitraffer zeigt einen ganzen Tag in sechs Minuten.')}<span class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px">${SKY_TIMES().map(([id, label]) => `<button class="chip ${window.WinterBg.time() === id ? 'on' : ''}" data-act="sky-time" data-id="${id}">${label}</button>`).join('')}</span>`, '') + srow(Tx('Wolken'), `<span class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px">${SKY_CLOUDS().map(([id, label]) => `<button class="chip ${window.WinterBg.clouds() === id ? 'on' : ''}" data-act="sky-clouds" data-id="${id}">${label}</button>`).join('')}</span>`, '') : ''}
-      ${srow(Tx('Hintergrund weichzeichnen'), Tx('Auf allen Seiten außer Start wird die Landschaft weichgezeichnet und abgedunkelt.'), sswitch('set-calm', cleanOn('calm')))}
+      ${window.CustomBg?.rows() || ''}
+      ${window.CustomBg?.hasSky() ? srow(Tx('Tageszeit'), `${Tx('Automatisch folgt der Himmel deiner Uhrzeit, mit echten Sonnenauf- und -untergangszeiten. Zeitraffer zeigt einen ganzen Tag in sechs Minuten.')}<span class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px">${SKY_TIMES().map(([id, label]) => `<button class="chip ${window.WinterBg.time() === id ? 'on' : ''}" data-act="sky-time" data-id="${id}">${label}</button>`).join('')}</span>`, '') + srow(Tx('Wolken'), `<span class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px">${SKY_CLOUDS().map(([id, label]) => `<button class="chip ${window.WinterBg.clouds() === id ? 'on' : ''}" data-act="sky-clouds" data-id="${id}">${label}</button>`).join('')}</span>`, '') : ''}
+      ${srow(Tx('Hintergrund weichzeichnen'), Tx('Auf allen Seiten außer Start wird der Hintergrund weichgezeichnet und abgedunkelt.'), sswitch('set-calm', cleanOn('calm')))}
       ${srow(Tx('Liquid Glass'), Tx('Knöpfe, Karten und Leisten brechen das Licht wie echtes Glas, mit hellem Rand und leichtem Farbsaum an den Kanten.'), sswitch('set-lg', window.LiquidGlass?.enabled?.()))}</div>
     <div class="scard"><h2>${icon('layers', 15)} Ruhigeres Design (Test)</h2>
       ${srow(Tx('Feinere Ränder'), Tx('Dünnere, schwächere Rahmen um Karten, Knöpfe und Leisten.'), sswitch('set-thin', cleanOn('thin')))}</div>
@@ -1721,6 +1723,8 @@ function setSection(tab) {
   if (tab === 'launcher') setTimeout(dcOverlayStatus, 30);
   if (tab === 'launcher') return Tx`<div class="scard"><h2>${icon('settings', 15)} Verhalten</h2>
       ${srow(Tx('Beim Spielstart minimieren'), Tx('Der Launcher geht in die Taskleiste, sobald Minecraft startet.'), sswitch('set-min', st.minimizeOnLaunch))}
+      ${srow(Tx('Zeitmaschine'), Tx('Sichert Mods, Packs und deren Einstellungen automatisch, bevor sich ein Profil ändert. Zurück geht es im Profil unter „Zeitmaschine“.'), sswitch('set-time', st.timeMachine !== false))}
+      ${srow(Tx('Neben der Uhr weiterlaufen'), Tx('Beim Schließen bleibt Aurora als Symbol neben der Uhr. Per Rechtsklick startest oder beendest du Spiele und siehst, welche Freunde online sind.'), sswitch('set-tray', st.tray ?? S.sys?.platform !== 'linux'))}
       ${srow(Tx('Konsole beim Start'), Tx('Öffnet beim Spielstart die Konsole als große Glas-Karte im Launcher.'), sswitch('set-conwin', st.consoleWindow !== false))}
       ${srow(Tx('Aurora Boost automatisch installieren'), Tx('Neue Profile bekommen den Mod mit HUD, Minimap und Cosmetics.'), sswitch('set-automod', st.autoInstallMod !== false))}
       ${srow(Tx('Einstellungen für alle Profile'), Tx('Was du in einem Profil einstellst, übernehmen beim nächsten Start alle anderen Profile auch.'), sswitch('set-sync', st.syncSettings === true))}
@@ -1811,7 +1815,7 @@ function lightboxHtml() {
   const nm = esc(s.name);
   return Tx`<div class="lightbox lb2"><div class="lb-stage"><button class="lb-nav l" data-act="lb-prev" ${LB.i <= 0 ? 'disabled' : ''}>${icon('chevron', 22)}</button><img src="${s.url}" alt=""><button class="lb-nav r" data-act="lb-next" ${LB.i >= list.length - 1 ? 'disabled' : ''}>${icon('chevron', 22)}</button></div>
     <div class="lb-info"><div><b>${new Date(s.mtime).toLocaleString(Tx.locale, { dateStyle: 'full', timeStyle: 'short' })}</b><span class="sub">${nm}${s.size ? ' · ' + fmtBytes(s.size) : ''} · ${LB.i + 1} / ${list.length}</span></div>
-    <span class="row"><button class="btn sm" data-act="shot-copy" data-name="${nm}">${icon('copy', 14)} Kopieren</button><button class="btn sm" data-act="shot-open" data-name="${nm}">${icon('folder', 14)} Öffnen</button><button class="btn sm" data-act="shot-send" data-name="${nm}">${icon('send', 14)} An Freund</button>${isPlus() ? `<button class="btn sm" data-act="cloud-link" data-pid="${esc(cur().id)}" data-name="${nm}" title="${Tx('Öffentlicher Link über die AuroraCloud')}">${icon('cloud', 14)} ${Tx('Link')}</button>` : ''}<button class="btn sm danger" data-act="shot-del" data-name="${nm}">${icon('trash', 14)} Löschen</button><button class="btn sm pri" id="shot-x">Schließen</button></span></div></div>`;
+    <span class="row"><button class="btn sm" data-act="shot-edit" data-name="${nm}">${icon('edit', 14)} Bearbeiten</button><button class="btn sm" data-act="shot-copy" data-name="${nm}">${icon('copy', 14)} Kopieren</button><button class="btn sm" data-act="shot-open" data-name="${nm}">${icon('folder', 14)} Öffnen</button><button class="btn sm" data-act="shot-send" data-name="${nm}">${icon('send', 14)} An Freund</button>${isPlus() ? `<button class="btn sm" data-act="cloud-link" data-pid="${esc(cur().id)}" data-name="${nm}" title="${Tx('Öffentlicher Link über die AuroraCloud')}">${icon('cloud', 14)} ${Tx('Link')}</button>` : ''}<button class="btn sm danger" data-act="shot-del" data-name="${nm}">${icon('trash', 14)} Löschen</button><button class="btn sm pri" id="shot-x">Schließen</button></span></div></div>`;
 }
 function lbRedraw() {
   const d = $('#modal .dialog'); if (!d || !d.querySelector('.lb2')) return;
@@ -2045,6 +2049,7 @@ function afterFriends() {
 }
 function refreshFriends() {
   renderSide();
+  window.HomeGrid?.friends();
   if (S.view !== 'friends') return;
   const b = $('#frbody'); if (b) b.innerHTML = friendsBody();
   const st = $('#frstatus'); if (st) st.innerHTML = hubStatusPill();
@@ -2251,6 +2256,8 @@ function crashDialog(pid, name, d, report, code) {
         : Tx`<div class="card" style="margin:14px 0"><b>Keine bekannte Ursache gefunden</b><p class="sub" style="margin-top:6px">Der Absturz passt zu keinem bekannten Fehlerbild. Tipp: Mods testweise deaktivieren oder den Bericht an den Mod-Autor schicken.</p></div>`}
     <div class="foot">${report ? Tx`<button class="btn" id="doc-rep">${icon('folder', 14)} Bericht zeigen</button>` : ''}<button class="btn" id="doc-x">Schließen</button></div>`);
   $('#doc-x').onclick = closeModal;
+  window.ModFinder?.offer(pid);
+  window.TimeMachine?.offer(pid);
   if ($('#doc-rep')) $('#doc-rep').onclick = () => api('crash:fix', pid, { type: 'report', file: report });
   for (const b of document.querySelectorAll('[data-doc]')) b.onclick = async () => {
     const a = d.actions[+b.dataset.doc];
@@ -2521,8 +2528,8 @@ const actions = {
   'cos-webcode': () => cosWebCodeDialog(),
   'cos-style': (el) => cosStyleSet(el.dataset.k, el.dataset.k === 'star' ? el.dataset.v === 'true' : el.dataset.v),
   'code-redeem': async () => { const v = $('#code-in')?.value.trim(); if (!v) return toast(Tx('Bitte einen Code eingeben.')); await guard(() => api('code:redeem', v)); const i = $('#code-in'); if (i) i.value = ''; },
-  'custom-theme': () => { lsSet('aurora-custom-a1', $('#cc1').value); lsSet('aurora-custom-a2', $('#cc2').value); applyTheme('custom'); toast(Tx('Farben übernommen.'), 'ok'); },
-  'custom-theme-reset': () => { applyTheme('auto'); toast(Tx('Zurückgesetzt.'), 'ok'); },
+  'custom-theme': () => { window.CustomBg?.release(); lsSet('aurora-custom-a1', $('#cc1').value); lsSet('aurora-custom-a2', $('#cc2').value); applyTheme('custom'); toast(Tx('Farben übernommen.'), 'ok'); },
+  'custom-theme-reset': () => { window.CustomBg?.release(); applyTheme('auto'); toast(Tx('Zurückgesetzt.'), 'ok'); },
   'cal-open': (el) => window.AdventCalendar.click(el),
   'coins-claim': async (el) => { await guard(() => api('coins:claim', el.dataset.id)); },
   'cos-pick': async (el) => {
@@ -2603,19 +2610,23 @@ const actions = {
     await api('profile:select', id); await reload(); await go('home'); actions.play();
   },
   'card-more': (el) => popMenu(el, [
+    ...window.Profiles.menu(el.dataset.id),
     { act: 'edit-profile', data: { id: el.dataset.id }, icon: 'edit', label: Tx('Bearbeiten') },
     { act: 'dup-profile', data: { id: el.dataset.id }, icon: 'copy', label: Tx('Duplizieren') },
     { act: 'folder', data: { id: el.dataset.id }, icon: 'folder', label: Tx('Ordner öffnen') },
+    { act: 'sc-profile', data: { id: el.dataset.id }, icon: 'desktop', label: Tx('Verknüpfung auf dem Desktop') },
     '-',
     { act: 'del-profile', data: { id: el.dataset.id }, icon: 'trash', label: Tx('Löschen') },
   ]),
   'inst-more': (el) => popMenu(el, [
+    { act: 'sc-profile', data: { id: el.dataset.id }, icon: 'desktop', label: Tx('Verknüpfung auf dem Desktop'), sub: Tx('Startet dieses Profil per Doppelklick') },
     { act: 'settings-export', data: { id: el.dataset.id }, icon: 'upload', label: Tx('Einstellungen exportieren'), sub: Tx('Minecraft- und Mod-Einstellungen als Datei') },
     { act: 'settings-import', data: { id: el.dataset.id }, icon: 'download', label: Tx('Einstellungen importieren'), sub: Tx('Aus einer .aurorasettings-Datei übernehmen') },
     { act: 'export-mrpack', data: { id: el.dataset.id }, icon: 'puzzle', label: Tx('Als Modpack exportieren'), sub: Tx('Ganze Instanz als .mrpack-Datei') },
     '-',
     { act: 'inst-boost', data: { id: el.dataset.id }, icon: 'puzzle', label: Tx('Aurora Boost installieren'), sub: Tx('Mod wieder einsetzen, falls du ihn entfernt hast') },
     { act: 'inst-repair', data: { id: el.dataset.id }, icon: 'wrench', label: Tx('Instanz reparieren'), sub: Tx('Spieldateien prüfen und kaputte neu laden') },
+    { act: 'find-mod', data: { id: el.dataset.id }, icon: 'search', label: Tx('Fehler-Mod finden'), sub: Tx('Testet deine Mods durch, bis die schuldige übrig ist') },
   ]),
   'inst-modrinth': (el) => ModDetail.open(el.dataset.id, { profileId: INST.id }),
   'mod-open': (el) => ModDetail.open(el.dataset.id, { profileId: cur()?.id }),
@@ -2626,7 +2637,7 @@ const actions = {
     catch (e) { toast(e.message, 'err', 7000); }
     if (S.view === 'instance') renderInstBody(true);
   },
-  'inst-add': () => { M.type = INST.tab === 'worlds' ? 'mod' : INST.tab; M.tab = 'discover'; go('mods'); },
+  'inst-add': () => { M.type = TYPES[INST.tab] ? INST.tab : 'mod'; M.tab = 'discover'; go('mods'); },
   'inst-versions': async (el) => {
     const projectId = el.dataset.id; const type = el.dataset.type; const title = el.dataset.title;
     openModal(Tx`<h1>${esc(title)}: Version wählen</h1><p class="sub">Nur Versionen für Minecraft ${esc(cur().mc)}${cur().loader !== 'vanilla' ? Tx(' und ') + esc(LOADERS[cur().loader] || cur().loader) : ''}. Eine gewählte Version bleibt bei „Alle aktualisieren“ erhalten.</p><div id="vl" style="max-height:52vh;overflow:auto;margin:12px 0"><div class="skel"></div></div><div class="foot"><button class="btn" id="vl-c">Schließen</button></div>`);
@@ -2691,6 +2702,7 @@ const actions = {
   'copy-text': (el) => { navigator.clipboard.writeText(el.dataset.text || '').then(() => toast(Tx('Kopiert'), 'ok')).catch(() => toast(Tx('Kopieren nicht möglich'), 'err')); },
   play: async (el) => {
     const server = el?.dataset?.addr || '';
+    const world = el?.dataset?.world || '';
     const p = cur();
     const g = gameOf(p?.id);
     if (g.state === 'running') return armStop(el?.closest ? el : $('#playbtn'), () => api('game:stop', p.id));
@@ -2703,7 +2715,7 @@ const actions = {
     }
     S.games[p.id] = { state: 'installing', stage: Tx('Bereite vor'), pct: 0 };
     updatePlay();
-    const ok = await guard(() => api('game:launch', p.id, server));
+    const ok = await guard(() => api('game:launch', p.id, server, world));
     if (ok === undefined && gameOf(p.id).state !== 'running') { S.games[p.id] = { state: 'idle', stage: '', pct: 0 }; updatePlay(); }
   },
   mtype: (el) => { M.type = el.dataset.id; M.cat = ''; go('mods'); },
@@ -2824,7 +2836,7 @@ const actions = {
   'gal-tab': (el) => { G.tab = el.dataset.id; lsSet('aurora-gal-tab', G.tab); $$('#gtabs button').forEach((b) => b.classList.toggle('on', b === el)); drawGallery(); },
   'gal-size': (el) => { G.size = el.dataset.id; lsSet('aurora-gal-size', G.size); $$('#gsize button').forEach((b) => b.classList.toggle('on', b === el)); drawGallery(); },
   'gal-sort': (el) => { G.sort = el.value; lsSet('aurora-gal-sort', G.sort); drawGallery(); },
-  theme: (el) => { if (PLUS_THEMES[el.dataset.id] && !isPlus()) return toast(Tx('Dieses Farbthema gibt es nur mit Aurora+.')); applyTheme(el.dataset.id); $$('#themes i').forEach((i) => i.classList.toggle('on', i === el)); },
+  theme: (el) => { if (PLUS_THEMES[el.dataset.id] && !isPlus()) return toast(Tx('Dieses Farbthema gibt es nur mit Aurora+.')); if (window.CustomBg?.accent()) { window.CustomBg.release(); go('settings'); } applyTheme(el.dataset.id); $$('#themes i').forEach((i) => i.classList.toggle('on', i === el)); },
   'copy-log': () => { navigator.clipboard.writeText(S.logs.join('\n')); toast(Tx('Log kopiert'), 'ok'); },
   'clear-log': () => { S.logs = []; go('console'); },
   'acc-select': async (el) => { await api('account:select', el.dataset.id); await reload(); go('settings'); },
@@ -2925,7 +2937,6 @@ const actions = {
   'console-win': () => ConsoleSheet.open(),
   'set-thin': () => { lsSet('aurora-clean-thin', cleanOn('thin') ? 'off' : 'on'); applyClean(); go('settings'); },
   'set-calm': () => { lsSet('aurora-clean-calm', cleanOn('calm') ? 'off' : 'on'); applyClean(); go('settings'); },
-  'set-wbg': () => { window.WinterBg?.set(!window.WinterBg.enabled()); go('settings'); },
   'sky-time': (el) => { window.WinterBg?.setTime(el.dataset.id); document.querySelectorAll('[data-act="sky-time"]').forEach((b) => b.classList.toggle('on', b === el)); },
   'sky-clouds': (el) => { window.WinterBg?.setClouds(el.dataset.id); document.querySelectorAll('[data-act="sky-clouds"]').forEach((b) => b.classList.toggle('on', b === el)); },
   'set-lg': () => { window.LiquidGlass?.set(!window.LiquidGlass.enabled()); go('settings'); },
@@ -2933,6 +2944,7 @@ const actions = {
   'set-dcoverlay': async () => { await api('settings:save', { discordOverlay: S.settings.discordOverlay === false }); await reload(); go('settings'); },
   'dc-connect': async () => { toast(Tx('Bitte die Anfrage in Discord bestätigen …'), 'info', 6000); if (await guard(() => api('discord:overlay-connect'))) { toast(Tx('Discord-Overlay verbunden'), 'ok'); dcOverlayStatus(); } },
   'dc-disconnect': async () => { await guard(() => api('discord:overlay-disconnect')); dcOverlayStatus(); },
+  'set-tray': async () => { await api('settings:save', { tray: !(S.settings.tray ?? S.sys?.platform !== 'linux') }); await reload(); go('settings'); },
   'set-min': async () => { await api('settings:save', { minimizeOnLaunch: !S.settings.minimizeOnLaunch }); await reload(); go('settings'); },
 };
 
@@ -2989,6 +3001,7 @@ aurora.on('calendar', (m) => window.AdventCalendar.opened(m));
 aurora.on('coins', (m) => { const was = isPlus(); const doors = window.AdventCalendar.count(); COSM.eco = m; if (doors !== window.AdventCalendar.count()) renderSide(); window.AdventCalendar.refresh(); try { applyTheme(curTheme()); if (was !== isPlus()) { renderSide(); if (['plus', 'settings', 'cloud'].includes(S.view)) go(isPlus() ? S.view : (S.view === 'settings' ? S.view : 'home')); } } catch {  } if ($('#cos-bal')) { cosDecorate(); if (COSM.tab === 'quests') cosRenderQuests(); } window.EventPacks?.onCoins(); });
 aurora.on('hub-toast', (t) => toast(t, 'ok', 6000));
 aurora.on('hub-popup', (t) => codeTextDialog(t));
+aurora.on('open-chat', (name) => { if ($('#modal').classList.contains('open')) closeModal(); openChat(name); });
 aurora.on('toast-main', (t) => toast(t, 'err', 6000));
 aurora.on('clip-saved', (n) => { toast(Tx('Clip gespeichert: ') + n, 'ok', 6000); if (S.view === 'gallery') go('gallery'); });
 aurora.on('hub-dm', ({ with: w, message }) => {
@@ -3108,6 +3121,7 @@ if (window.EventPacks) {
   await evRestore(); evLast = JSON.stringify(S.settings?.evPrefs || {}); evMirror(); setInterval(evMirror, 20000);
   try { S.appVersion = await api('app:version'); } catch {  }
   { const q = new URLSearchParams(location.search); if (q.get('tab')) SET.tab = q.get('tab'); go(q.get('view') || 'home'); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => window.Shortcuts.boot(), { once: true }); else window.Shortcuts.boot();
   checkUpdate(false);
   setTimeout(askEventDesign, 1200);
   if (!/nosplash/.test(location.search)) setTimeout(askCalm, 1600);
@@ -3119,7 +3133,7 @@ if (window.EventPacks) {
 
 (() => {
   const open = { menu: null, owner: null };
-  const closeMenu = () => { if (open.menu) { open.menu.remove(); open.menu = null; open.owner?.classList.remove('open'); open.owner = null; } };
+  const closeMenu = () => { if (open.menu) { window.Motion.leaveMenu(open.menu); open.menu = null; open.owner?.classList.remove('open'); open.owner = null; } };
   const fill = (el, o) => {
     const name = o?.textContent || '', sub = o?.dataset.sub || '', key = `${name}|${sub}`;
     if (el.dataset.key === key) return;

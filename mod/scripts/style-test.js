@@ -88,6 +88,7 @@ const P = require('../../src/core/paths');
   if (process.env.AURORA_FPS) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.fps=' + process.env.AURORA_FPS);
   if (process.env.AURORA_JVM) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, ...process.env.AURORA_JVM.split(' ').filter(Boolean));
   if (process.env.AURORA_SCENERY) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.scenery=' + process.env.AURORA_SCENERY);
+  if (process.env.AURORA_SCENES) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.scenes=' + process.env.AURORA_SCENES);
   if (process.env.AURORA_BIOMES) args.splice(args.indexOf('-Daurora.boost.styletest=' + world), 0, '-Daurora.boost.styletest.biomes=' + process.env.AURORA_BIOMES);
   const res = (process.env.AURORA_RES || '1920x1080').split('x');
   args.push('--width', res[0], '--height', res[1]);

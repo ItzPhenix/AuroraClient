@@ -50,6 +50,7 @@
         <div class="sv-ping">${bars(st?.ping)}<span>${st?.ping != null ? `${st.ping} ms` : ''}</span></div>
         <div class="row" style="gap:6px;flex-wrap:nowrap">
           ${mine ? `<button class="btn sm danger" data-act="srv" data-do="remove" data-id="${esc(s.id)}" title="${Tx('Entfernen')}">${icon('trash', 14)}</button>` : `<button class="btn sm ghost" data-act="srv" data-do="add" data-name="${esc(s.name)}" data-addr="${esc(s.address)}" title="${Tx('Zu meinen Servern')}">${icon('plus', 14)}</button>`}
+          <button class="btn sm ghost" data-act="sc-server" data-name="${esc(s.name)}" data-addr="${esc(s.address)}" title="${Tx('Verknüpfung auf dem Desktop')}">${icon('desktop', 14)}</button>
           <button class="btn sm pri" data-act="join" data-addr="${esc(s.address)}" ${off ? 'disabled' : ''}>${icon('play', 14)} ${Tx('Beitreten')}</button>
         </div>
       </div>
@@ -95,5 +96,5 @@
       $('#sv-y').onclick = async () => { try { await api('servers:add', $('#sv-n').value, $('#sv-a').value); } catch (e) { toast(e.message, 'err'); return; } closeModal(); V.mine = await api('servers:list'); refresh(false); };
     },
   };
-  window.ServerBrowser = { view, after, act: (el) => DO[el.dataset.do]?.(el) };
+  window.ServerBrowser = { view, after, iconOf: (a) => V.st[a]?.icon || '', act: (el) => DO[el.dataset.do]?.(el) };
 })();

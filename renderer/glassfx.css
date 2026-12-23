@@ -8,6 +8,10 @@ html.wbg-on .bg, html.wbg-on .noise, html.wbg-on .hbg { display: none; }
 .wbg-lights { z-index: 4; mix-blend-mode: screen; opacity: 0; transition: opacity 1.2s ease; }
 .wbg-lights img { animation: wbg-flicker 3.7s ease-in-out infinite; }
 @keyframes wbg-flicker { 0%, 100% { opacity: .92; } 18% { opacity: .78; } 31% { opacity: 1; } 47% { opacity: .85; } 63% { opacity: .97; } 79% { opacity: .8; } }
+.wbg-still, .wbg-fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.wbg-fx { z-index: 5; }
+.wbg-pic { opacity: 0; }
+.wbg-pic.ready { opacity: 1; }
 .wbg-nogl .wbg-sky { display: none; }
 .wbg-nogl .wbg-box { background: linear-gradient(#263a63, #6d86ad 55%, #b9c6d8); }
 .wbg-shade { position: absolute; inset: 0; background: linear-gradient(rgba(6, 8, 18, .22), rgba(6, 8, 18, .22)), linear-gradient(90deg, rgba(6, 8, 18, .55) 0, rgba(6, 8, 18, .18) 22%, rgba(6, 8, 18, 0) 45%), linear-gradient(180deg, rgba(6, 8, 18, .25) 0, rgba(6, 8, 18, 0) 18%, rgba(6, 8, 18, 0) 60%, rgba(6, 8, 18, .5) 100%); }

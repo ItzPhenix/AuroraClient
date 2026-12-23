@@ -1,7 +1,7 @@
 {
   "name": "aurora-client",
   "productName": "Aurora Client",
-  "version": "0.6.91",
+  "version": "0.6.92",
   "description": "Aurora Client by ItzPhenix: Minecraft Launcher mit Mod-Installer, Profilen und FPS-Optimierung",
   "main": "main.js",
   "scripts": {
