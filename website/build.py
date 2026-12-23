@@ -1,7 +1,7 @@
 """Baut die zweisprachige Website: website/de (deutsche Quelle) + en.json -> website/out (DE unter /, EN unter /en/).
 Danach scripts/release/up_site.py zum Hochladen. Fehlende Uebersetzungen werden aufgelistet."""
 import json, os, re, shutil
-R = os.path.dirname(os.path.abspath(__file__)); V = '18'
+R = os.path.dirname(os.path.abspath(__file__)); V = '19'
 D = json.load(open(R + '/en.json', encoding='utf8'))
 BASE = 'https://irgendwas.net/auroraclient/'
 PAGES = ['', 'features/', 'mod/', 'download/', 'store/', 'docs/', 'faq/', 'changelog/', 'kontakt/']
@@ -31,7 +31,7 @@ def english(h):
 def finish(h, page, en):
     if en:
         h = re.sub(r'href="/auroraclient/(?!assets/|downloads/|favicon|en/)', 'href="/auroraclient/en/', h)
-        h = h.replace('<html lang="de">', '<html lang="en">').replace('content="de_DE"', 'content="en_US"')
+        h = h.replace('<html lang="de"', '<html lang="en"').replace('content="de_DE"', 'content="en_US"')
         h = h.replace('-de.webp', '-en.webp')
         for tag in ('rel="canonical" href="', 'property="og:url" content="'): h = h.replace(tag + BASE, tag + BASE + 'en/')
     if page is not None:
@@ -42,18 +42,25 @@ def finish(h, page, en):
         assert '<button class="nav-toggle"' in h
         i = h.index('</ul>', h.index('id="nav-menu"')) + 5
         h = h[:i] + sw + h[i:]
-    else: h = h.replace('<html lang="de">', '<html lang="de" data-nolang>')
+    else: h = h.replace('<html lang="de"', '<html lang="de" data-nolang')
     for f in ('boot', 'main', 'platforms', 'store'): h = re.sub(rf'/assets/js/{f}\.js(\?v=\d+)?"', f'/assets/js/{f}.js?v={V}"', h)
     h = re.sub(r'(/assets/img/(?:launcher|game)-[a-z-]+[.]webp)([?]v=[0-9]+)?', lambda m: m[1] + '?v=' + V, h)
     h = h.replace('</body>', ''.join(f'<script src="/auroraclient/assets/js/{f}.js?v={V}" defer></script>\n' for f in ('sky', 'skybg', 'liquidglass')) + '</body>', 1)
     return re.sub(r'style\.css(\?v=\d+)?"', f'style.css?v={V}"', h)
 O = R + '/out'; shutil.rmtree(O, ignore_errors=True)
+HEAD = open(R + '/de/_header.html', encoding='utf8').read(); FOOT = open(R + '/de/_footer.html', encoding='utf8').read()
+def source(p):
+    h = open(f'{R}/de/{p}', encoding='utf8').read()
+    link = f'<a href="/auroraclient/{p[:-10]}"' if p.endswith('/index.html') else None
+    head = HEAD.replace(link, link + ' aria-current="page"', 1) if link else HEAD
+    h = h.replace('{{header}}', head).replace('{{footer}}', FOOT)
+    return h if p == 'index.html' else h.replace('<html lang="de">', '<html lang="de" class="sky-sub">')
 def put(p, s):
     p = f'{O}/{p}'; os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w', encoding='utf8', newline='\n').write(s)
 for pg in PAGES:
-    h = open(f'{R}/de/{pg}index.html', encoding='utf8').read()
+    h = source(pg + 'index.html')
     put(pg + 'index.html', finish(h, pg, False)); put('en/' + pg + 'index.html', finish(english(h), pg, True))
-put('404.html', finish(open(R + '/de/404.html', encoding='utf8').read(), None, False))
+put('404.html', finish(source('404.html'), None, False))
 for f in ('boot.js', 'main.js', 'platforms.js', 'store.js', 'sky.js', 'skybg.js', 'liquidglass.js'): put('assets/js/' + f, open(f'{R}/assets/{f}', encoding='utf8').read())
 put('assets/store-items.json', open(R + '/assets/store-items.json', encoding='utf8').read())
 put('assets/css/style.css', open(R + '/assets/style.css', encoding='utf8').read())

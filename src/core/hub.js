@@ -103,9 +103,9 @@ class Hub extends EventEmitter {
     this.error = reason || '';
     this.publish();
     if (!this.wantOnline) return;
-    if (reason && /Microsoft|Name|ungültig/i.test(reason)) return;
     this.retry = Math.min(this.retry + 1, 6);
-    this.timer = setTimeout(() => this.connect(), Math.min(60000, 2000 * 2 ** this.retry));
+    const refused = reason && /Microsoft|Name|ungültig/i.test(reason);
+    this.timer = setTimeout(() => this.connect(), refused ? 300000 : Math.min(60000, 2000 * 2 ** this.retry));
   }
 
   send(obj) {
@@ -169,10 +169,12 @@ class Hub extends EventEmitter {
 
   resolveWaiter(k, v) { const w = this.waiters.get(k); if (w) { this.waiters.delete(k); w(v); } }
   waitFor(k, ms = 8000) {
-    return new Promise((resolve, reject) => {
+    const p = new Promise((resolve, reject) => {
       const t = setTimeout(() => { this.waiters.delete(k); reject(new Error(Tx('Keine Antwort vom Aurora Hub'))); }, ms);
       this.waiters.set(k, (v) => { clearTimeout(t); resolve(v); });
     });
+    p.catch(() => {});
+    return p;
   }
 
   sendVoice(data) {

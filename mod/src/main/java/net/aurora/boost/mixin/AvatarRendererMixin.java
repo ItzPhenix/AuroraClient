@@ -24,4 +24,9 @@ abstract class AvatarRendererMixin {
 		if (!name.equalsIgnoreCase(me) && !net.aurora.boost.social.Social.isAurora(name)) return;
 		if (!net.aurora.boost.feature.Cosmetics.of(name, me).cape().isEmpty()) state.showCape = false;
 	}
+
+	@Inject(method = "scale(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V", at = @At("TAIL"), require = 0)
+	private void aurora$emoteBody(net.minecraft.client.renderer.entity.state.AvatarRenderState state, com.mojang.blaze3d.vertex.PoseStack ps, CallbackInfo ci) {
+		net.aurora.boost.feature.Emotes.body(ps, state.id);
+	}
 }

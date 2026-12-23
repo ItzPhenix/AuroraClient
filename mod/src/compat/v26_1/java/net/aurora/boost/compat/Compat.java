@@ -75,6 +75,11 @@ public final class Compat {
 		return range(opt, "maxInclusive", fallback);
 	}
 
+	public static int refreshRate(net.minecraft.client.Minecraft mc) {
+		var monitor = mc.getWindow().findBestMonitor();
+		return monitor == null || monitor.getCurrentMode() == null ? 0 : Math.round(monitor.getCurrentMode().getRefreshRate());
+	}
+
 	public static int intMin(OptionInstance<Integer> opt, int fallback) {
 		return range(opt, "minInclusive", fallback);
 	}

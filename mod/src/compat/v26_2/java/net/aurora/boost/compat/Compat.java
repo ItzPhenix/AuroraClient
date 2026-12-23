@@ -64,6 +64,11 @@ public final class Compat {
 		return opt.values() instanceof OptionInstance.IntRangeBase r ? r.maxInclusive() : fallback;
 	}
 
+	public static int refreshRate(net.minecraft.client.Minecraft mc) {
+		var monitor = mc.getWindow().findBestMonitor();
+		return monitor == null || monitor.currentMode() == null ? 0 : Math.round(monitor.currentMode().getRefreshRate());
+	}
+
 	public static int intMin(OptionInstance<Integer> opt, int fallback) {
 		return opt.values() instanceof OptionInstance.IntRangeBase r ? r.minInclusive() : fallback;
 	}

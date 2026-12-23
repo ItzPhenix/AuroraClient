@@ -46,14 +46,14 @@ public final class Notes {
 			}
 		} catch (IOException | RuntimeException e) {
 			AuroraBoost.LOGGER.warn("Notizen nicht lesbar: {}", e.toString());
+			net.aurora.boost.util.SafeFile.keepBroken(file());
 		}
 		return data;
 	}
 
 	private static void save() {
 		try {
-			Files.createDirectories(file().getParent());
-			Files.writeString(file(), GSON.toJson(data()), StandardCharsets.UTF_8);
+			net.aurora.boost.util.SafeFile.write(file(), GSON.toJson(data()));
 		} catch (IOException e) {
 			AuroraBoost.LOGGER.warn("Notizen nicht gespeichert: {}", e.toString());
 		}

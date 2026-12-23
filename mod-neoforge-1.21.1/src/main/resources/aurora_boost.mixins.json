@@ -29,6 +29,7 @@
 		"ParticleEngineMixin",
 		"PlayerInfoSkinMixin",
 		"PlayerModelEmoteMixin",
+		"PlayerRendererEmoteMixin",
 		"ScreenAccessor",
 		"StringDecomposerMixin",
 		"TabListBadgeMixin",

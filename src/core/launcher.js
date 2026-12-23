@@ -85,16 +85,24 @@ async function launch(profile, account, progress, onLog, server = '', world = ''
         text.split('\n').forEach((l) => onLog(l));
       }
     };
+    s.setEncoding('utf8');
     s.on('data', (d) => {
-      buf += d.toString('utf8');
+      buf += d;
       const lines = buf.split(/\r?\n/);
       buf = lines.pop();
       lines.forEach(feed);
     });
+    s.on('end', () => { if (buf) feed(buf); buf = ''; });
   };
   pipe(child.stdout);
   pipe(child.stderr);
   child.on('error', (e) => onLog(Tx`[Aurora] Prozessfehler: ${e.message}`));
+  try {
+    await new Promise((res, rej) => { child.once('spawn', res); child.once('error', rej); });
+  } catch (e) {
+    if (bridgeKey) require('./authbridge').end(bridgeKey);
+    throw new Error(Tx`Das Spiel konnte nicht gestartet werden: ${e.message}`);
+  }
   child.on('exit', () => { if (bridgeKey) require('./authbridge').end(bridgeKey); });
   child.restartReq = restartReq;
   child.javaAuto = !!inst.javaMajor && M.bestJava(inst.v, profile).why === 'auto';

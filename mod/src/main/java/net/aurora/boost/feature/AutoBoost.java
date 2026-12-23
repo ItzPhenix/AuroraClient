@@ -27,7 +27,7 @@ public final class AutoBoost {
 	public static void tick(Minecraft mc) {
 		AuroraConfig cfg = AuroraConfig.get();
 		if (!cfg.autoBoost || mc.level == null || mc.player == null) {
-			lowSeconds = highSeconds = 0;
+			lowSeconds = highSeconds = sampleIdx = 0;
 			return;
 		}
 		long now = System.currentTimeMillis();
@@ -35,7 +35,7 @@ public final class AutoBoost {
 		lastSample = now;
 
 		if (!mc.getWindow().isFocused() || mc.isPaused() || net.aurora.boost.compat.Compat.screen(mc) != null) {
-			lowSeconds = highSeconds = 0;
+			lowSeconds = highSeconds = sampleIdx = 0;
 			return;
 		}
 		samples[sampleIdx++ % samples.length] = mc.getFps();
@@ -48,6 +48,10 @@ public final class AutoBoost {
 		int target = cfg.autoBoostTargetFps;
 		int limit = options.framerateLimit().get();
 		int cap = limit >= 260 ? Integer.MAX_VALUE : limit;
+		if (options.enableVsync().get()) {
+			int refresh = net.aurora.boost.compat.Compat.refreshRate(mc);
+			if (refresh > 0) cap = Math.min(cap, refresh);
+		}
 		double highMark = Math.min(target * 1.3, cap * 0.97);
 		double lowMark = Math.min(target, cap) * 0.9;
 

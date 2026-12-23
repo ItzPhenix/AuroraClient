@@ -653,6 +653,95 @@ final class StyleTest {
 		add("f_end", 30, () -> c.hudEnabled = true);
 	}
 
+	private static void drop15(Minecraft mc) {
+		AuroraConfig c = AuroraConfig.get();
+		var srv = mc.getSingleplayerServer();
+		java.util.function.Consumer<String[]> run = cmds -> srv.execute(() -> {
+			var p = srv.getPlayerList().getPlayers().get(0);
+			for (String cmd : cmds) srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withEntity(p).withPosition(p.position()).withSuppressedOutput(), cmd);
+		});
+		c.hudEnabled = false;
+		run.accept(new String[] {"time set 13000", "weather clear", "gamemode creative @a", "tp @a ~ 190 ~ 130 8", "fill ~-6 189 ~-6 ~6 189 ~6 smooth_stone"});
+		String[][] sets = {{"soulking", "soulwing", "lichcrown", "reaper", "souls", "scythe", "lichmask"}, {"moonlight", "moonwing", "mooncrown", "moonrabbit", "moonphase", "moonblade", "moonveil"},
+			{"bladestorm", "swordwing", "bladecrown", "livingsword", "swordring", "runeblade", "knighthelm"}, {"greatwave", "", "shark", "capybara", "", "turtleshell", ""},
+			{"eventhorizon", "stainedglass", "", "shiba", "butterflies", "", "cyclops"}, {"arcade", "", "", "", "", "", ""}};
+		add("z_setup", 60, () -> {
+			run.accept(new String[] {"tp @a ~ 190 ~ 130 8"});
+			mc.player.getAbilities().flying = false;
+		});
+		for (String[] x : sets) {
+			add("z_back_" + x[0], 16, () -> {
+				mc.options.fov().set(55);
+				mc.player.setYRot(130F);
+				mc.player.setXRot(8F);
+				c.cosCape = x[0];
+				c.cosWing3 = x[1];
+				c.cosHat = x[2];
+				c.cosPet = x[3];
+				c.cosAura = x[4];
+				c.cosBack = x[5];
+				c.cosFace = x[6];
+				mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+			});
+			add("z_front_" + x[0], 12, () -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+		}
+		add("z_look", 4, () -> {
+			c.cosCape = "soulking";
+			c.cosWing3 = "";
+			c.cosHat = "lichcrown";
+			c.cosPet = "reaper";
+			c.cosAura = "souls";
+			c.cosBack = c.cosFace = "";
+		});
+		String[] ids = {"backflip", "backflip", "levitate", "headspin", "griddy", "pushups", "sit", "laugh", "sixseven", "sleep"};
+		int[] ticks = {14, 19, 30, 24, 16, 14, 24, 16, 12, 30};
+		for (int i = 0; i < ids.length; i++) {
+			String id = ids[i];
+			add("z_emote_" + i + "_" + id, ticks[i], () -> net.aurora.boost.feature.Emotes.play(mc, id));
+			add("z_gap_" + i, 14, () -> net.aurora.boost.feature.Emotes.stop(mc.getUser().getName()));
+		}
+		add("z_wheel", 12, () -> {
+			net.aurora.boost.feature.Outfits.saveCurrent();
+			net.aurora.boost.feature.Outfits.random();
+			net.aurora.boost.feature.Outfits.saveCurrent();
+			Compat.setScreen(mc, new net.aurora.boost.gui.EmoteWheelScreen());
+		});
+		add("z_outfits", 12, () -> {
+			if (Compat.screen(mc) instanceof net.aurora.boost.gui.EmoteWheelScreen w) w.show(true);
+			var l = net.aurora.boost.feature.Outfits.load();
+			net.aurora.boost.feature.Outfits.wear(l.get(0).look());
+			AuroraBoost.LOGGER.info("STYLETEST outfits {} getragen {} {}", l.size(), c.cosCape, c.cosHat);
+		});
+		add("z_hud", 30, () -> {
+			Compat.setScreen(mc, null);
+			c.hudEnabled = true;
+			c.hud("blockinfo", false, net.aurora.boost.config.HudAnchor.TOP_LEFT, 4, 170).enabled = true;
+			c.hud("cooldowns", false, net.aurora.boost.config.HudAnchor.BOTTOM_LEFT, 4, 66).enabled = true;
+			c.hud("xp", false, net.aurora.boost.config.HudAnchor.BOTTOM_LEFT, 4, 96).enabled = true;
+			mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+			mc.player.setYRot(0F);
+			mc.player.setXRot(35F);
+			run.accept(new String[] {"time set 6000", "gamemode survival @a", "xp set @a 12 levels", "xp set @a 20 points", "setblock ~ ~-1 ~2 farmland", "setblock ~ ~ ~2 wheat[age=4]", "setblock ~ ~ ~1 air",
+				"item replace entity @a weapon.mainhand with diamond_pickaxe", "item replace entity @a hotbar.1 with ender_pearl 16", "item replace entity @a hotbar.2 with wind_charge 16"});
+		});
+		add("z_hud_ore", 20, () -> run.accept(new String[] {"setblock ~ ~ ~2 diamond_ore"}));
+		add("z_hud_cd", 5, () -> {
+			mc.player.getCooldowns().addCooldown(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENDER_PEARL), 40);
+			mc.player.getCooldowns().addCooldown(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WIND_CHARGE), 20);
+		});
+		add("z_hand", 12, () -> {
+			c.handView = true;
+			c.handScale = 55;
+			c.handX = 15;
+			c.handY = 10;
+		});
+		add("z_menu", 12, () -> {
+			c.handView = false;
+			Compat.setScreen(mc, new net.aurora.boost.gui.HudEditScreen(null));
+		});
+		add("z_end", 2, () -> Compat.setScreen(mc, null));
+	}
+
 	private static void drop2(Minecraft mc) {
 		AuroraConfig c = AuroraConfig.get();
 		var srv = mc.getSingleplayerServer();
@@ -868,6 +957,90 @@ final class StyleTest {
 			}
 			default -> {
 			}
+		}
+	}
+
+	private static void minimap(Minecraft mc) {
+		AuroraConfig c = AuroraConfig.get();
+		var srv = mc.getSingleplayerServer();
+		java.util.function.Consumer<String[]> run = cmds -> srv.execute(() -> {
+			var p = srv.getPlayerList().getPlayers().get(0);
+			for (String cmd : cmds) srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withEntity(p).withPosition(p.position()).withSuppressedOutput(), cmd);
+		});
+		for (var e : net.aurora.boost.hud.HudManager.ELEMENTS) e.config().enabled = e.id.equals("minimap");
+		c.minimapSize = 192;
+		c.minimapTrail = true;
+		c.minimapAutoZoom = false;
+		if ("players".equals(System.getProperty("aurora.boost.styletest.minimap"))) {
+			add("mm_players", 60, () -> {
+				c.minimapNames = true;
+				c.minimapTrail = false;
+				String[] names = {"Oben", "Unten", "Gleich"};
+				for (int i = 0; i < names.length; i++) {
+					var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), names[i]);
+					var rp = new net.minecraft.client.player.RemotePlayer(mc.level, profile);
+					rp.setId(99990 + i);
+					rp.setPos(mc.player.getX() - 14 + i * 14, mc.player.getY() + (i == 0 ? 10 : i == 1 ? -10 : 0), mc.player.getZ() + 10);
+					mc.level.addEntity(rp);
+					try {
+						var f = net.minecraft.client.multiplayer.ClientPacketListener.class.getDeclaredField("playerInfoMap");
+						f.setAccessible(true);
+						@SuppressWarnings("unchecked")
+						var map = (java.util.Map<java.util.UUID, net.minecraft.client.multiplayer.PlayerInfo>) f.get(mc.getConnection());
+						map.put(profile.id(), new net.minecraft.client.multiplayer.PlayerInfo(profile, false));
+					} catch (ReflectiveOperationException e) {
+						AuroraBoost.LOGGER.error("STYLETEST Fehler bei Spielerliste", e);
+					}
+				}
+			});
+			add("mm_players_state", 1, () -> AuroraBoost.LOGGER.info("STYLETEST Spieler {} Minimap an {}", mc.level.players().size(), c.hudElements.get("minimap").enabled));
+			return;
+		}
+		mc.player.getAbilities().mayfly = true;
+		mc.player.getAbilities().flying = true;
+		add("mm_default", 200, () -> run.accept(new String[] {"time set 6000", "weather clear", "gamemode creative @a", "tp @a ~ ~20 ~ 150 25", "summon zombie ~4 ~-10 ~9 {NoAI:1b}", "summon cow ~-7 ~-10 ~6 {NoAI:1b}", "summon skeleton ~9 ~-30 ~3 {NoAI:1b}", "summon wolf ~-9 ~-11 ~-6 {NoAI:1b}", "summon item ~6 ~-10 ~-7 {Item:{id:\"minecraft:diamond\",count:1}}"}));
+		add("mm_waypoints", 20, () -> {
+			var p = mc.player.blockPosition();
+			var home = net.aurora.boost.map.Waypoints.add(mc, "Haus", p.getX() + 18, 64, p.getZ() + 14);
+			home.icon = 1;
+			net.aurora.boost.map.Waypoints.add(mc, "Mine", p.getX() - 25, 64, p.getZ() + 10).icon = 5;
+			net.aurora.boost.map.Waypoints.toggleTracked(mc, net.aurora.boost.map.Waypoints.add(mc, "Fern", p.getX() - 1400, 64, p.getZ() - 300));
+			c.minimapBiome = c.minimapTime = c.minimapLight = c.minimapPortal = true;
+			c.minimapIcons = 2;
+		});
+		for (int i = 0; i < 8; i++) add("mm_walk" + i, 3, () -> mc.player.setPos(mc.player.getX() + 6, mc.player.getY(), mc.player.getZ() + 4));
+		add("mm_layers", 20, () -> c.minimapGrid = c.minimapSlime = c.minimapContours = true);
+		add("mm_square", 20, () -> {
+			c.minimapGrid = c.minimapSlime = c.minimapContours = false;
+			c.minimapRound = false;
+			c.minimapRotate = false;
+		});
+		add("mm_old_colors", 20, () -> c.minimapTextures = false);
+		add("mm_far", 60, () -> {
+			c.minimapTextures = true;
+			c.minimapRound = true;
+			c.minimapRange = 192;
+		});
+		add("mm_near", 40, () -> c.minimapRange = 16);
+		add("mm_small", 40, () -> {
+			c.minimapRange = 48;
+			c.minimapSize = 96;
+			c.minimapIcons = 1;
+		});
+		add("mm_big", 40, () -> AuroraBoost.mapBigKey.setDown(true));
+		add("mm_night", 40, () -> {
+			AuroraBoost.mapBigKey.setDown(false);
+			c.minimapSize = 192;
+			run.accept(new String[] {"time set 18000"});
+		});
+		add("mm_cave", 160, () -> run.accept(new String[] {"tp @a ~ -20 ~ 150 10", "execute positioned ~ -20 ~ run fill ~-6 ~ ~-6 ~6 ~4 ~6 air", "execute positioned ~ -20 ~ run fill ~-2 ~ ~6 ~2 ~3 ~34 air", "execute positioned ~ -20 ~ run fill ~-30 ~-4 ~-2 ~-6 ~3 ~2 air", "execute positioned ~ -20 ~ run fill ~8 ~ ~-20 ~24 ~5 ~-8 air", "execute positioned ~ -20 ~ run setblock ~3 ~ ~3 torch", "execute positioned ~ -20 ~ run setblock ~ ~ ~20 torch"}));
+		add("mm_cave_state", 1, () -> AuroraBoost.LOGGER.info("STYLETEST Hoehlenkarte aktiv: {}", net.aurora.boost.map.CaveMap.active()));
+		add("mm_surface", 120, () -> run.accept(new String[] {"time set 6000", "tp @a ~ 120 ~"}));
+		add("mm_surface_state", 1, () -> AuroraBoost.LOGGER.info("STYLETEST Hoehlenkarte oben aktiv: {}", net.aurora.boost.map.CaveMap.active()));
+		add("mm_nether", 200, () -> run.accept(new String[] {"execute in minecraft:the_nether run tp @a 0 70 0", "execute in minecraft:the_nether run fill -3 69 -3 3 74 3 air"}));
+		for (int i = 0; i < 4; i++) {
+			int at = i;
+			add("mm_menu" + i, 15, () -> menu(mc, AuroraScreen.Tab.MAP).setScroll(at * 230));
 		}
 	}
 
@@ -1484,11 +1657,13 @@ final class StyleTest {
 				return;
 			}
 			if (System.getProperty("aurora.boost.styletest.fps") != null) fpsBench(mc);
+			else if (System.getProperty("aurora.boost.styletest.minimap") != null) minimap(mc);
 			else if (System.getProperty("aurora.boost.styletest.scenery") != null) scenery(mc);
 			else if (System.getProperty("aurora.boost.styletest.sem") != null) semTest(mc);
 			else if (System.getProperty("aurora.boost.styletest.menus") != null) menusWorld(mc);
 			else if (System.getProperty("aurora.boost.styletest.hotload") != null) hotload(mc);
 			else if (System.getProperty("aurora.boost.styletest.v132") != null) v132(mc);
+			else if (System.getProperty("aurora.boost.styletest.drop15") != null) drop15(mc);
 			else if (System.getProperty("aurora.boost.styletest.drop2") != null) drop2(mc);
 			else if (System.getProperty("aurora.boost.styletest.storeicons") != null) storeIcons(mc);
 			else if (System.getProperty("aurora.boost.styletest.v134") != null) v134(mc);
@@ -1521,7 +1696,7 @@ final class StyleTest {
 		if (--wait > 0) return;
 		if (pos >= 0 && pos < STEPS.size()) {
 			String n = STEPS.get(pos).shot;
-			Screenshot.grab(mc.gameDirectory, "style_" + n + ".png", Compat.mainTarget(mc), 1, x -> AuroraBoost.LOGGER.info("STYLETEST screenshot {}", n));
+			Screenshot.grab(mc.gameDirectory, "style_" + n.replace(':', '_') + ".png", Compat.mainTarget(mc), 1, x -> AuroraBoost.LOGGER.info("STYLETEST screenshot {}", n));
 		}
 		pos++;
 		if (pos >= STEPS.size()) {

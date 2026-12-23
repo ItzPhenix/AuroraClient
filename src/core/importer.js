@@ -108,6 +108,10 @@ function vanilla() {
   let m;
   if ((m = /^fabric-loader-([\d.]+)-(.+)$/.exec(id))) { loader = 'fabric'; lv = m[1]; mc = m[2]; }
   else if ((m = /^quilt-loader-([\d.]+)-(.+)$/.exec(id))) { loader = 'quilt'; lv = m[1]; mc = m[2]; }
+  else if ((m = /^neoforge-((\d+)\.(\d+)(?:\.(\d+))?.*)$/i.exec(id))) {
+    loader = 'neoforge'; lv = m[1];
+    mc = +m[2] >= 26 ? `${m[2]}.${m[3]}${+m[4] ? '.' + m[4] : ''}` : `1.${m[2]}${+m[3] ? '.' + m[3] : ''}`;
+  }
   else if (/forge/i.test(id)) { loader = 'forge'; mc = (/(\d+\.\d+(?:\.\d+)?)/.exec(id) || [])[1] || ''; }
   else if (/^\d/.test(id)) mc = id;
   else if (id === 'latest-release') mc = '';

@@ -26,6 +26,7 @@ final class HubSocket implements WebSocket.Listener {
 	private final Handler handler;
 	private volatile WebSocket ws;
 	private volatile boolean open;
+	private volatile boolean closing;
 	private CompletableFuture<?> chain = CompletableFuture.completedFuture(null);
 	private final StringBuilder text = new StringBuilder();
 	private final ByteArrayOutputStream bin = new ByteArrayOutputStream();
@@ -37,7 +38,8 @@ final class HubSocket implements WebSocket.Listener {
 			if (e != null) closed(e.getMessage() == null ? net.aurora.boost.util.Tr.get("err.connect") : e.getMessage());
 			else {
 				ws = w;
-				send(hello);
+				if (closing) w.abort();
+				else send(hello);
 			}
 		});
 	}
@@ -65,6 +67,7 @@ final class HubSocket implements WebSocket.Listener {
 	}
 
 	void close() {
+		closing = true;
 		open = false;
 		WebSocket w = ws;
 		if (w != null) w.sendClose(WebSocket.NORMAL_CLOSURE, "bye");
@@ -76,6 +79,7 @@ final class HubSocket implements WebSocket.Listener {
 			if (closedNotified) return;
 			closedNotified = true;
 		}
+		if (closing) return;
 		handler.onClosed(reason == null ? "" : reason);
 	}
 
@@ -91,6 +95,10 @@ final class HubSocket implements WebSocket.Listener {
 		if (last) {
 			String s = text.toString();
 			text.setLength(0);
+			if (closing) {
+				w.request(1);
+				return null;
+			}
 			try {
 				handler.onJson(GSON.fromJson(s, JsonObject.class));
 			} catch (RuntimeException ignored) {

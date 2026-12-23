@@ -103,7 +103,7 @@ function toast(msg, type = 'info', ms = 4200) {
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, ms);
 }
 const openModal = (html) => { $('#modal').innerHTML = `<div class="dialog">${html}</div>`; $('#modal').classList.add('open'); };
-const closeModal = () => { $('#modal').classList.remove('open'); $('#modal').innerHTML = ''; };
+const closeModal = () => { S.chat = null; $('#modal').classList.remove('open'); $('#modal').innerHTML = ''; };
 async function guard(fn, okMsg) {
   try { const r = await fn(); if (okMsg) toast(okMsg, 'ok'); return r; }
   catch (e) { toast(e.message, 'err', 7000); return undefined; }
@@ -198,6 +198,7 @@ let lastView = null;
 const cleanOn = (k) => (k === 'calm' ? lsGet('aurora-clean-calm') === 'on' : lsGet('aurora-clean-' + k) !== 'off');
 function applyClean() { for (const k of ['thin', 'calm']) document.documentElement.classList.toggle(k, cleanOn(k)); }
 
+let goSeq = 0;
 async function go(view, fresh = false) {
   applyClean();
   document.documentElement.dataset.view = view;
@@ -209,7 +210,9 @@ async function go(view, fresh = false) {
   renderSide();
   const v = $('#view');
   const top = v.scrollTop;
+  const seq = ++goSeq;
   const html = await VIEWS[view]();
+  if (seq !== goSeq) return;
   const grp = groupOf(view); if (grp) NAV_LAST[grp.id] = view === 'instance' ? 'profiles' : view;
   v.innerHTML = `<div class="view${same ? ' still' : ''}${sub ? ' sub' : ''}">${subnavHtml(view)}${html}</div>`;
   v.scrollTop = same ? top : 0;
@@ -330,7 +333,7 @@ function pickIconImage() {
   });
 }
 function profileSelect(id = 'psel') {
-  return `<select id="${id}" data-act="pick-profile" style="min-width:200px">${S.profiles.map((p) => `<option value="${p.id}" ${p.id === cur()?.id ? 'selected' : ''}>${esc(p.name)} · ${esc(pLabel(p))}</option>`).join('')}</select>`;
+  return `<select id="${id}" data-act="pick-profile" style="min-width:200px">${S.profiles.map((p) => `<option value="${p.id}" ${p.id === cur()?.id ? 'selected' : ''} data-sub="${esc(pLabel(p))}">${esc(p.name)}</option>`).join('')}</select>`;
 }
 
 function fmtTime(ms) {
@@ -378,7 +381,7 @@ async function vHome() {
       <div id="servers">${S.servers.map((s) => `<div class="srv" id="srv-${s.id}"><div class="ico">${icon('server', 20)}</div><div class="info"><b>${esc(s.name)}</b><span><i class="dot"></i>${esc(s.address)}</span></div></div>`).join('') || Tx('<p class="sub">Noch keine Server drin. Füg einfach deinen Lieblingsserver hinzu.</p>')}</div></div>`;
   const shots = Tx`<div class="hcard"><h2>${icon('image', 15)} Letzte Screenshots<span class="hc-act"><button class="btn sm ghost" data-act="nav" data-id="gallery">${Tx('Alle')}</button></span></h2><div id="homeshots" class="sub">Lade …</div></div>`;
   const news = Tx`<section class="hnews"><h2>${icon('star', 15)} Neuigkeiten von Mojang</h2><div class="grid gp" id="news"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></section>`;
-  const skin = '<canvas id="home3d" width="520" height="700"></canvas>';
+  const skin = '<div class="m3box"><canvas id="home3d" width="520" height="700"></canvas></div>';
   if (L === 'bento') return Tx`<div id="updatebox">${updateBanner()}</div>
   <div class="home hb" style="--c:${p.color}">
     <div class="hcard hb-skin">${skin}<div class="hb-who"><span class="eyebrow">${greet()}</span><b>${who}</b></div></div>
@@ -409,7 +412,7 @@ async function homeModel() {
   const fitCv = () => { const r = cv.getBoundingClientRect(); const d = Math.min(2, window.devicePixelRatio || 1); if (r.width < 40 || r.height < 40) return; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } };
   fitCv();
   new ResizeObserver(() => { if (cv.isConnected) fitCv(); }).observe(cv);
-  const pv = Model3D.player(cv, { zoom: homeLayout() === 'minimal' ? 1.05 : 1, feet: 16 });
+  const pv = Model3D.player(cv, { zoom: homeLayout() === 'minimal' ? 1.05 : 1, feet: 16, shrink: homeLayout() === 'minimal' ? 0.9 : 0.7, top: 0.5, bottom: 0.15, grab: cv.parentElement, clip: () => 6 - cv.getBoundingClientRect().top - ($('#view')?.scrollTop || 0) });
   homePv = pv;
   pv.st.yaw = -24;
   let cosm = {};
@@ -617,7 +620,7 @@ function afterStats() { drawStatsChart(); }
 
 const COSM = {
   capes: [['', Tx('Keiner')], ['aurora', 'Aurora'], ['flame', Tx('Flamme')], ['ocean', Tx('Ozean')], ['forest', Tx('Wald')], ['sakura', 'Sakura'], ['gold', 'Gold'], ['void', Tx('Leere')], ['galaxy', Tx('Galaxie')], ['rainbow', Tx('Regenbogen')], ['lava', 'Lava'], ['frost', 'Frost'], ['sunset', Tx('Sonnenuntergang')], ['matrix', 'Matrix'], ['neon', 'Neon'], ['toxic', Tx('Toxisch')], ['candy', Tx('Zuckerwatte')], ['carbon', 'Carbon'], ['royal', Tx('Königlich')], ['ember', Tx('Glut')], ['midnight', Tx('Mitternacht')], ['cherry', Tx('Kirsche')], ['emerald', Tx('Smaragd')], ['steel', Tx('Stahl')], ['pixel', 'Pixel'], ['monster', 'Monster Energy'], ['spezi', 'Paulaner Spezi'], ['advent2026', 'Advent 2026'], ['crafti08', 'Crafti 08'], ['storm', Tx('Gewitter')], ['honey', Tx('Honig')], ['alpen', Tx('Alpenglühen')], ['koi', 'Koi'], ['synthwave', 'Synthwave'], ['scales', Tx('Drachenschuppen')], ['eclipse', Tx('Sonnenfinsternis')], ['holo', Tx('Hologramm')],
-    ['celestial', Tx('Himmelsthron')], ['abyss', Tx('Abgrund')], ['solar', Tx('Sonnenschmiede')], ['borealis', Tx('Polarlicht')], ['nebula', Tx('Nebel')], ['starfall', Tx('Sternschnuppen')], ['thunder', Tx('Gewitterfront')], ['cascade', Tx('Wasserfall')], ['circuit', Tx('Platine')], ['glitch', 'Glitch'], ['blossom', Tx('Blütenregen')], ['lavalamp', Tx('Lavalampe')], ['tempest', Tx('Sturmgott')], ['shogun', Tx('Shogun')], ['hyperspace', Tx('Hyperraum')], ['inferno', Tx('Inferno')], ['koipond', Tx('Koiteich')], ['prism', Tx('Prisma')], ['frostking', Tx('Frostkönig')], ['cosmos', Tx('Kosmos')], ['dragonfire', Tx('Drachenfeuer')], ['deepsea', Tx('Tiefsee')], ['chrono', Tx('Chronos')], ['grove', Tx('Hain')], ['sugarland', Tx('Zuckerreich')], ['pharaoh', Tx('Pharao')], ['shadowclan', Tx('Schattenklan')], ['rainbowsky', Tx('Regenbogenhimmel')], ['bloodmoon', Tx('Blutmond')], ['reactor', Tx('Reaktor')]],
+    ['celestial', Tx('Himmelsthron')], ['abyss', Tx('Abgrund')], ['solar', Tx('Sonnenschmiede')], ['borealis', Tx('Polarlicht')], ['nebula', Tx('Nebel')], ['starfall', Tx('Sternschnuppen')], ['thunder', Tx('Gewitterfront')], ['cascade', Tx('Wasserfall')], ['circuit', Tx('Platine')], ['glitch', 'Glitch'], ['blossom', Tx('Blütenregen')], ['lavalamp', Tx('Lavalampe')], ['tempest', Tx('Sturmgott')], ['shogun', Tx('Shogun')], ['hyperspace', Tx('Hyperraum')], ['inferno', Tx('Inferno')], ['koipond', Tx('Koiteich')], ['prism', Tx('Prisma')], ['frostking', Tx('Frostkönig')], ['cosmos', Tx('Kosmos')], ['dragonfire', Tx('Drachenfeuer')], ['deepsea', Tx('Tiefsee')], ['chrono', Tx('Chronos')], ['grove', Tx('Hain')], ['sugarland', Tx('Zuckerreich')], ['pharaoh', Tx('Pharao')], ['shadowclan', Tx('Schattenklan')], ['rainbowsky', Tx('Regenbogenhimmel')], ['bloodmoon', Tx('Blutmond')], ['reactor', Tx('Reaktor')], ['soulking', Tx('Seelenkönig')], ['moonlight', Tx('Mondlicht')], ['bladestorm', Tx('Klingensturm')], ['eventhorizon', Tx('Ereignishorizont')], ['greatwave', Tx('Große Welle')], ['arcade', Tx('Spielhalle')]],
   badges: ['pro', 'legend', 'builder', 'pvp', 'dev', 'vip', 'mvp', 'king', 'ninja', 'sniper', 'speed', 'ghost', 'elite', 'fire', 'ice', 'champ'],
   badgeNames: { pro: 'Pro', legend: Tx('Legende'), builder: 'Builder', pvp: 'PvP', dev: 'Dev', vip: 'VIP', mvp: 'MVP', king: 'King', ninja: 'Ninja', sniper: 'Sniper', speed: 'Speed', ghost: 'Ghost', elite: 'Elite', fire: 'Fire', ice: 'Ice', champ: 'Champ' },
   colors: [['', Tx('Standard'), '#ECECF4'], ['violet', Tx('Violett'), '#A78BFA'], ['cyan', 'Cyan', '#22D3EE'], ['gold', 'Gold', '#FACC15'], ['red', Tx('Rot'), '#F87171'], ['green', Tx('Grün'), '#4ADE80'], ['pink', 'Pink', '#F472B6'], ['white', Tx('Weiß'), '#FFFFFF'], ['orange', 'Orange', '#FB923C'], ['mint', Tx('Minze'), '#5EEAD4']],
@@ -790,8 +793,9 @@ function cosBuyDialog(el) {
   const miss = it.p - COSM.eco.coins; const [rn, rc] = RAR[it.r];
   openModal(Tx`<h1>${esc(name)}</h1><p class="sub"><b style="color:${rc}">${rn}</b> · ${coinIcon(13)} ${fmtCoins(it.p)} AuroraCoins</p>
     <p class="sub" style="margin-top:10px">Dein Guthaben: ${coinIcon(13)} <b>${fmtCoins(COSM.eco.coins)}</b>${miss > 0 ? Tx`. Dir fehlen noch <b>${fmtCoins(miss)}</b>. Coins bekommst du über Quests und Events.` : ''}</p>
-    <div class="foot"><button class="btn" id="cb-c">${miss > 0 ? Tx('Schließen') : Tx('Abbrechen')}</button>${miss > 0 ? Tx`<button class="btn pri" id="cb-q">Zu den Quests</button>` : Tx`<button class="btn pri" id="cb-y">Kaufen für ${fmtCoins(it.p)}</button>`}</div>`);
+    <div class="foot">${FIT_SLOTS.includes(el.dataset.k) || el.dataset.k === 'emote' ? Tx`<button class="btn" id="cb-t">Anprobieren</button>` : ''}<button class="btn" id="cb-c">${miss > 0 ? Tx('Schließen') : Tx('Abbrechen')}</button>${miss > 0 ? Tx`<button class="btn pri" id="cb-q">Zu den Quests</button>` : Tx`<button class="btn pri" id="cb-y">Kaufen für ${fmtCoins(it.p)}</button>`}</div>`);
   $('#cb-c').onclick = closeModal;
+  if ($('#cb-t')) $('#cb-t').onclick = () => { closeModal(); if (el.dataset.k === 'emote') cosPlayEmote(el.dataset.v); else fitTry(name, { [el.dataset.k]: el.dataset.v }, true); };
   if ($('#cb-q')) $('#cb-q').onclick = () => { closeModal(); cosTab('quests'); };
   if ($('#cb-y')) $('#cb-y').onclick = async () => { closeModal(); await guard(() => api('coins:buy', el.dataset.k, el.dataset.v)); };
 }
@@ -884,7 +888,8 @@ const redeemRow = () => Tx`<div class="row" style="flex-wrap:nowrap"><input type
 async function vCosmetics() {
   COSM.cur = await api('cosmetics:get').catch(() => COSM.cur);
   COSM.eco = (await api('coins:refresh').catch(() => null)) || COSM.eco || null;
-  COSM.tab = 'shop';
+  COSM.tab = 'shop'; COSM.try = null;
+  FIT.list = await api('outfits:get').catch(() => []);
   const a = account();
   const capes = COSM.capes.filter(([c]) => !COS_PERSONAL.has('cape:' + c) || cosItem('cape', c)?.owned).map(([id, label]) => `<div class="card lift cos-card ${COSM.cur.cape === id ? 'on' : ''}" data-act="cos-pick" data-k="cape" data-v="${id}"><canvas class="cos-cape" data-cape="${id}" width="60" height="96"></canvas><span>${esc(label)}</span></div>`).join('');
   const badges = [['', Tx('Keins')], ...COSM.badges.filter((b) => !COS_PERSONAL.has('title:' + b) || cosItem('title', b)?.owned).map((b) => [b, COSM.badgeNames[b]])].map(([id, label]) => `<div class="card lift cos-card wide ${COSM.cur.title === id ? 'on' : ''}" data-act="cos-pick" data-k="title" data-v="${id}">${id ? `<canvas class="cos-badge" data-badge="${id}"></canvas>` : '<i class="sub">—</i>'}<span>${esc(label)}</span></div>`).join('');
@@ -897,7 +902,7 @@ async function vCosmetics() {
   const colors = [...COSM.colors, ...Object.entries(COSM.gradients).map(([id, [label]]) => [id, label, null])].map(([id, label, hex]) => `<div class="cos-sw ${COSM.cur.color === id ? 'on' : ''}" data-act="cos-pick" data-k="color" data-v="${id}" title="${esc(label)}"><i style="background:${hex || `linear-gradient(135deg,${COSM.gradients[id][1].join(',')})`}"></i><span>${esc(label)}</span></div>`).join('');
   const emIcon = (k) => `<div class="cos-em">${icon(k, 26)}</div>`;
   const sec = (id, title, sub, body, cls = 'cos-grid') => `<section class="st-sec" data-cat="${id}"${(COSM.cat || 'cape') === id ? '' : ' hidden'}><div class="st-sh"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}</div><div class="${cls}">${body}</div></section>`;
-  const cats = [['cape', Tx('Umhänge')], ['wing3', Tx('Flügel')], ['hat', Tx('Hüte')], ...COS_NEW.map(([k, t]) => [k, t]), ['emote', 'Emotes'], ['title', 'Badges'], ['fx', Tx('Effekte')], ['name', Tx('Name')]];
+  const cats = [['outfit', 'Outfits'], ['cape', Tx('Umhänge')], ['wing3', Tx('Flügel')], ['hat', Tx('Hüte')], ...COS_NEW.map(([k, t]) => [k, t]), ['emote', 'Emotes'], ['title', 'Badges'], ['fx', Tx('Effekte')], ['name', Tx('Name')]];
   return Tx`<div class="head st-head"><div><h1>Store</h1><p class="sub">Cosmetics, Emotes und Namensstile. Bezahlt wird mit AuroraCoins aus Quests und Events, die Auswahl gilt sofort auch im laufenden Spiel.</p></div>
       <div class="row st-acts"><button class="btn ghost sm" data-act="cos-redeem">${icon('aplus', 15)} ${Tx('Code einlösen')}</button><button class="btn ghost sm" data-act="cos-webcode">${icon('globe', 15)} ${Tx('Website-Code')}</button><div class="cos-bal" id="cos-bal">${COSM.eco ? `${coinIcon(18)} <b>${fmtCoins(COSM.eco.coins)}</b>` : ''}</div></div></div>
     <div class="seg cos-tabs"><button class="on" data-tab="shop" data-act="cos-tab">Sammlung &amp; Shop</button><button data-tab="quests" data-act="cos-tab">Quests &amp; Events</button></div>
@@ -906,17 +911,18 @@ async function vCosmetics() {
       <aside class="card cos-prev"><canvas id="cos-player" width="600" height="800"></canvas>
         <div class="cos-ely">${[['', Tx('Umhang')], ['stand', 'Elytra'], ['fly', Tx('Gleiten')]].map(([id, l]) => `<button class="${(COSM.ely || '') === id ? 'on' : ''}" data-act="cos-ely" data-v="${id}">${l}</button>`).join('')}</div>
         <label class="cos-flap" id="cos-flap" style="display:none"><span>Phönix: Schlagstärke</span><input type="range" min="0" max="150" step="5" value="${COSM.cur.flap ?? 100}"><b>${COSM.cur.flap ?? 100} %</b></label>
-        <div class="cos-name" id="cos-name"></div><div class="sub st-hint">Ziehen zum Drehen · Doppelklick = zurücksetzen</div></aside>
+        <div class="cos-name" id="cos-name"></div><div class="cos-try" id="cos-try" hidden></div><div class="sub st-hint">Ziehen zum Drehen · Doppelklick = zurücksetzen</div></aside>
       <div class="cos-pick st-main" id="st-main">
         <div class="st-bar">
           <div class="st-cats" id="st-cats">${cats.map(([id, l]) => `<button class="${(COSM.cat || 'cape') === id ? 'on' : ''}" data-act="st-cat" data-id="${id}">${esc(l)}</button>`).join('')}</div>
           <div class="st-tools"><div class="search st-q">${icon('search', 15)}<input type="search" id="st-q" placeholder="${Tx('Suchen …')}"></div><div class="seg st-own" id="st-own">${[['', Tx('Alle')], ['mine', Tx('Im Besitz')], ['shop', Tx('Kaufbar')]].map(([id, l]) => `<button class="${(COSM.own || '') === id ? 'on' : ''}" data-act="st-own" data-id="${id}">${l}</button>`).join('')}</div></div>
         </div>
+        ${fitSection()}
         ${sec('cape', Tx('Umhänge'), '', capes)}
         ${sec('wing3', Tx('3D-Flügel'), Tx('Werden mit Elytra zur Elytra.'), wing3Html)}
         ${sec('hat', Tx('Hüte'), '', hatHtml)}
         ${COS_NEW.map(([k, title, sub]) => sec(k, title, sub, m3(k))).join('')}
-        ${sec('emote', 'Emotes', Tx('Im Spiel mit der Taste B (Emote-Rad). Andere Aurora-Spieler sehen sie. Klick = Vorschau.'), Object.entries(EMOTES).map(([id, [label]]) => `<div class="card lift cos-card wide" data-act="cos-pick" data-k="emote" data-v="${id}">${emIcon('play')}<span>${esc(label)}</span></div>`).join(''))}
+        ${sec('emote', 'Emotes', Tx('Im Spiel mit der Taste H (Emote-Rad). Andere Aurora-Spieler sehen sie. Klick = Vorschau.'), Object.entries(EMOTES).map(([id, [label]]) => `<div class="card lift cos-card wide" data-act="cos-pick" data-k="emote" data-v="${id}">${emIcon('play')}<span>${esc(label)}</span></div>`).join(''))}
         ${sec('title', 'Badges', Tx('Nur mit Aurora+ sichtbar. Gekaufte Badges bleiben dir erhalten.'), badges)}
         <section class="st-sec" data-cat="fx"${(COSM.cat || 'cape') === 'fx' ? '' : ' hidden'}>
           <div class="st-sh"><h2>${Tx('Partikel-Flügel')}</h2></div><div class="cos-grid">${wingsHtml}</div>
@@ -951,6 +957,7 @@ function stFilter() {
     if (all && !n) sec.hidden = true;
     shown += n;
   }
+  if (!all && (COSM.cat || 'cape') === 'outfit') { shown = 1; fitDrawAll(); }
   $('#st-none').hidden = shown > 0;
 }
 async function cosSkin() {
@@ -960,30 +967,31 @@ async function cosSkin() {
   return { img: await cosImg2(src) || await cosImg2('assets/steve.png'), slim: lib?.model === 'slim' };
 }
 async function cosRefreshPreview() {
+  const cur = COSM.try?.look || COSM.cur;
   const name = account()?.name || 'Steve';
   const nm = $('#cos-name');
   if (nm) {
     const plus = isPlus();
-    const own = plus && COSM.cur.color === 'custom';
-    const grad = own ? `background:linear-gradient(90deg,#${COSM.cur.c1},#${COSM.cur.c2});-webkit-background-clip:text;background-clip:text;color:transparent` : COSM.gradients[COSM.cur.color] ? gradCss(COSM.cur.color) : '';
-    const col = COSM.colors.find((c) => c[0] === COSM.cur.color)?.[2] || '#ECECF4';
-    const title = plus || COSM.cur.title === 'dev' ? COSM.cur.title : '';
-    nm.innerHTML = `${title ? '<canvas id="cos-nb" style="vertical-align:middle;margin-right:8px"></canvas>' : ''}${plus && COSM.cur.star !== false ? '<span style="color:#facc15;margin-right:6px">✦</span>' : ''}<b class="${plus && COSM.cur.font ? 'nf-' + COSM.cur.font : ''}" style="${grad || `color:${col}`}">${esc(name)}</b>${plus && COSM.cur.status ? `<div class="sub" style="color:#c4b5fd;font-size:12px;margin-top:4px;flex-basis:100%">${esc(COSM.cur.status)}</div>` : ''}`;
+    const own = plus && cur.color === 'custom';
+    const grad = own ? `background:linear-gradient(90deg,#${cur.c1},#${cur.c2});-webkit-background-clip:text;background-clip:text;color:transparent` : COSM.gradients[cur.color] ? gradCss(cur.color) : '';
+    const col = COSM.colors.find((c) => c[0] === cur.color)?.[2] || '#ECECF4';
+    const title = plus || cur.title === 'dev' ? cur.title : '';
+    nm.innerHTML = `${title ? '<canvas id="cos-nb" style="vertical-align:middle;margin-right:8px"></canvas>' : ''}${plus && cur.star !== false ? '<span style="color:#facc15;margin-right:6px">✦</span>' : ''}<b class="${plus && cur.font ? 'nf-' + cur.font : ''}" style="${grad || `color:${col}`}">${esc(name)}</b>${plus && cur.status ? `<div class="sub" style="color:#c4b5fd;font-size:12px;margin-top:4px;flex-basis:100%">${esc(cur.status)}</div>` : ''}`;
     if (title) drawBadge($('#cos-nb'), title, 3);
-    document.querySelectorAll('.cos-chip[data-k="font"]').forEach((n) => n.classList.toggle('on', n.dataset.v === (COSM.cur.font || '')));
-    document.querySelectorAll('.cos-chip[data-k="killfx"]').forEach((n) => n.classList.toggle('on', n.dataset.v === (COSM.cur.killfx || '')));
-    document.querySelectorAll('.cos-chip[data-k="star"]').forEach((n) => n.classList.toggle('on', n.dataset.v === String(COSM.cur.star !== false)));
-    document.querySelectorAll('.cos-chip[data-k="color"]').forEach((n) => n.classList.toggle('on', COSM.cur.color === 'custom'));
+    document.querySelectorAll('.cos-chip[data-k="font"]').forEach((n) => n.classList.toggle('on', n.dataset.v === (cur.font || '')));
+    document.querySelectorAll('.cos-chip[data-k="killfx"]').forEach((n) => n.classList.toggle('on', n.dataset.v === (cur.killfx || '')));
+    document.querySelectorAll('.cos-chip[data-k="star"]').forEach((n) => n.classList.toggle('on', n.dataset.v === String(cur.star !== false)));
+    document.querySelectorAll('.cos-chip[data-k="color"]').forEach((n) => n.classList.toggle('on', cur.color === 'custom'));
   }
   const cv = $('#cos-player');
   if (!cv) return;
-  const fl = $('#cos-flap'); if (fl) fl.style.display = COSM.cur.wing3 === 'phoenix' || COSM.cur.wings === 'phoenix' ? '' : 'none';
-  if (!COSM.pv || COSM.pvCv !== cv) { COSM.pv = Model3D.player(cv); COSM.pvCv = cv; }
+  const fl = $('#cos-flap'); if (fl) fl.style.display = cur.wing3 === 'phoenix' || cur.wings === 'phoenix' ? '' : 'none';
+  if (!COSM.pv || COSM.pvCv !== cv) { COSM.pv = Model3D.player(cv, { shrink: 0.7 }); COSM.pvCv = cv; }
   const { img: skin, slim } = await cosSkin();
-  const anim = (await capeAnims())[COSM.cur.cape] || null;
-  const cape = COSM.cur.cape ? await cosImg2(`assets/cosmetics/cape/${COSM.cur.cape}${anim ? '_anim' : ''}.png`) : null;
-  const mods = { wing: m3Model('wing3', COSM.cur.wing3), hat: m3Model('hat', COSM.cur.hat), pet: m3Model('pet', COSM.cur.pet), aura: m3Model('aura', COSM.cur.aura), back: m3Model('back', COSM.cur.back), face: m3Model('face', COSM.cur.face) };
-  try { COSM.pv.set({ flap: COSM.cur.flap ?? 100, wingId: COSM.cur.wing3, skin, slim, cape, capeAnim: anim, capeId: COSM.cur.cape, elytra: COSM.ely || false, ...mods }); }
+  const anim = (await capeAnims())[cur.cape] || null;
+  const cape = cur.cape ? await cosImg2(`assets/cosmetics/cape/${cur.cape}${anim ? '_anim' : ''}.png`) : null;
+  const mods = { wing: m3Model('wing3', cur.wing3), hat: m3Model('hat', cur.hat), pet: m3Model('pet', cur.pet), aura: m3Model('aura', cur.aura), back: m3Model('back', cur.back), face: m3Model('face', cur.face) };
+  try { COSM.pv.set({ flap: cur.flap ?? 100, wingId: cur.wing3, skin, slim, cape, capeAnim: anim, capeId: cur.cape, elytra: COSM.ely || false, ...mods }); }
   catch (e) {  COSM.pv.set({ skin: null, cape: null, ...mods }); }
 }
 let capeAnimP = null;
@@ -991,7 +999,7 @@ const capeAnims = () => (capeAnimP ||= fetch('assets/cosmetics/cape_anim.json').
 const m3Slot = (k) => (k === 'wing3' ? 'wing' : k);
 const m3Model = (k, id) => (id ? COS3D.models[m3Slot(k) + 's']?.[id] || null : null);
 const m3Name = (k, id) => Tx(COS3D.names[`${m3Slot(k)}:${id}`] || COS3D.names[id] || id);
-const EMOTES = { wave: [Tx('Winken'), '👋'], clap: [Tx('Klatschen'), '👏'], bow: [Tx('Verbeugen'), '🙇'], point: [Tx('Zeigen'), '👉'], shrug: [Tx('Achselzucken'), '🤷'], salute: [Tx('Salutieren'), '🫡'], cheer: [Tx('Jubeln'), '🙌'], facepalm: ['Facepalm', '🤦'], thinking: [Tx('Nachdenken'), '🤔'], heart: [Tx('Herz'), '🫶'], dab: ['Dab', '💥'], zombie: ['Zombie', '🧟'], robot: [Tx('Roboter'), '🤖'], floss: ['Floss', '🕺'], dance: [Tx('Tanzen'), '💃'], airguitar: [Tx('Luftgitarre'), '🎸'], victory: [Tx('Siegerfaust'), '✊'], kneel: [Tx('Knien'), '🧎'] };
+const EMOTES = { wave: [Tx('Winken'), '👋'], clap: [Tx('Klatschen'), '👏'], bow: [Tx('Verbeugen'), '🙇'], point: [Tx('Zeigen'), '👉'], shrug: [Tx('Achselzucken'), '🤷'], salute: [Tx('Salutieren'), '🫡'], cheer: [Tx('Jubeln'), '🙌'], facepalm: ['Facepalm', '🤦'], thinking: [Tx('Nachdenken'), '🤔'], heart: [Tx('Herz'), '🫶'], dab: ['Dab', '💥'], zombie: ['Zombie', '🧟'], robot: [Tx('Roboter'), '🤖'], floss: ['Floss', '🕺'], dance: [Tx('Tanzen'), '💃'], airguitar: [Tx('Luftgitarre'), '🎸'], victory: [Tx('Siegerfaust'), '✊'], kneel: [Tx('Knien'), '🧎'] , backflip: [Tx('Rückwärtssalto'), '🤸'], levitate: [Tx('Schweben'), '🧘'], headspin: [Tx('Headspin'), '🌀'], griddy: [Tx('Griddy'), '🏈'], pushups: [Tx('Liegestütze'), '💪'], sit: [Tx('Hinsetzen'), '🪑'], laugh: [Tx('Auslachen'), '😂'], sixseven: [Tx('Six Seven'), '🤷'], sleep: [Tx('Schlafen'), '😴']};
 let emoteDataP = null;
 const emoteData = () => (emoteDataP ||= fetch('assets/cosmetics/emotes.json').then((r) => r.json()).catch(() => ({})));
 async function cosPlayEmote(id) {
@@ -1314,7 +1322,7 @@ function popMenu(anchor, items) {
   m.innerHTML = items.map((it) => (it === '-' ? '<hr>' : `<button data-act="${it.act}" ${Object.entries(it.data || {}).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>${icon(it.icon, 17)}<span>${it.label}${it.sub ? `<small>${it.sub}</small>` : ''}</span></button>`)).join('');
   document.body.append(m);
   const r = anchor.getBoundingClientRect();
-  m.style.top = Math.min(r.bottom + 8, innerHeight - m.offsetHeight - 8) + 'px';
+  m.style.top = Math.max(8, r.bottom + 8 + m.offsetHeight <= innerHeight - 8 ? r.bottom + 8 : r.top - m.offsetHeight - 8) + 'px';
   m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + 'px';
   setTimeout(() => { document.addEventListener('click', closePop, { once: true }); addEventListener('keydown', popKey); }, 0);
 }
@@ -2140,13 +2148,15 @@ aurora.on('voice-frame', ({ name, data }) => {
   if (!PARTY.speaking.has(key)) { PARTY.speaking.add(key); applyTalk(); }
 });
 async function joinVoice() {
-  if (!PARTY.state?.id) return;
+  if (!PARTY.state?.id || PARTY.voice || PARTY.joining) return;
   if (!voiceSupported()) return toast(Tx('Sprachchat wird von dieser Electron-Version nicht unterstützt.'), 'err', 7000);
   const audio = { channelCount: 1, sampleRate: 48000, echoCancellation: true, noiseSuppression: true, autoGainControl: true };
   const chosen = lsGet('aurora-mic');
   const grab = (extra) => navigator.mediaDevices.getUserMedia({ audio: { ...audio, ...extra }, video: false });
+  PARTY.joining = true;
   try { PARTY.stream = chosen ? await grab({ deviceId: { exact: chosen } }).catch(() => grab({})) : await grab({}); }
   catch (e) { return toast(Tx('Mikrofon nicht verfügbar: ') + e.message, 'err', 7000); }
+  finally { PARTY.joining = false; }
   PARTY.voice = true; PARTY.muted = false; PARTY.deaf = false;
   VOICE.ctx = new AudioContext({ sampleRate: 48000 });
   VOICE.ctx.resume().catch(() => {});
@@ -2521,9 +2531,11 @@ const actions = {
     if (it?.plusLock || (el.dataset.k === 'color' && el.dataset.v === 'custom' && !isPlus())) return cosPlusDialog();
     if (it && !it.owned) return cosBuyDialog(el);
     if (el.dataset.k === 'emote') { cosPlayEmote(el.dataset.v); return; }
+    fitTryEnd();
     COSM.cur = { ...COSM.cur, [el.dataset.k]: el.dataset.v };
     COSM.cur = await api('cosmetics:set', COSM.cur).catch(() => COSM.cur);
     document.querySelectorAll(`[data-act="cos-pick"][data-k="${el.dataset.k}"]`).forEach((n) => n.classList.toggle('on', n.dataset.v === el.dataset.v));
+    fitMark();
     cosRefreshPreview();
   },
   'skin-file': () => $('#skinpick').click(),
@@ -3108,7 +3120,13 @@ if (window.EventPacks) {
 (() => {
   const open = { menu: null, owner: null };
   const closeMenu = () => { if (open.menu) { open.menu.remove(); open.menu = null; open.owner?.classList.remove('open'); open.owner = null; } };
-  const label = (sel) => sel.selectedOptions[0]?.textContent || '';
+  const fill = (el, o) => {
+    const name = o?.textContent || '', sub = o?.dataset.sub || '', key = `${name}|${sub}`;
+    if (el.dataset.key === key) return;
+    el.dataset.key = key;
+    el.replaceChildren(Object.assign(document.createElement('span'), { textContent: name }));
+    if (sub) el.append(Object.assign(document.createElement('small'), { textContent: sub }));
+  };
   function enhance(sel) {
     if (sel.dataset.dd || sel.multiple) return;
     sel.dataset.dd = '1';
@@ -3119,7 +3137,7 @@ if (window.EventPacks) {
     btn.style.cssText = sel.getAttribute('style') || '';
     btn.innerHTML = '<span class="ddl"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
     sel.after(btn);
-    const sync = () => { const t = label(sel); const l = btn.firstChild; if (l.textContent !== t) l.textContent = t; btn.disabled = sel.disabled; };
+    const sync = () => { fill(btn.firstChild, sel.selectedOptions[0]); btn.disabled = sel.disabled; };
     sync();
     sel._ddSync = sync;
     sel.addEventListener('change', sync);
@@ -3135,7 +3153,7 @@ if (window.EventPacks) {
       for (const o of sel.options) {
         const it = document.createElement('div');
         it.className = 'ddi' + (o.selected ? ' on' : '');
-        it.textContent = o.textContent;
+        fill(it, o);
         it.addEventListener('click', (ev) => {
           ev.stopPropagation();
           sel.value = o.value;
@@ -3146,13 +3164,18 @@ if (window.EventPacks) {
         menu.appendChild(it);
       }
       document.body.appendChild(menu);
-      const h = menu.offsetHeight;
-      const below = window.innerHeight - r.bottom;
-      menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8)) + 'px';
-      menu.style.top = (below >= Math.min(h, 220) + 8 ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px';
-      menu.style.maxHeight = Math.max(120, Math.min(320, window.innerHeight - 24)) + 'px';
+      const below = window.innerHeight - r.bottom - 14, above = r.top - 14;
+      const want = Math.min(menu.offsetHeight, 320);
+      const down = below >= want || below >= above;
+      menu.style.maxHeight = Math.max(90, Math.min(320, down ? below : above)) + 'px';
+      menu.style.left = Math.max(8, Math.min(r.left + r.width / 2 > window.innerWidth / 2 ? r.right - menu.offsetWidth : r.left, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+      if (down) menu.style.top = r.bottom + 6 + 'px';
+      else menu.style.bottom = window.innerHeight - r.top + 6 + 'px';
+      menu.classList.toggle('up', !down);
+      const sel0 = menu.querySelector('.ddi.on');
+      if (sel0) menu.scrollTop = sel0.offsetTop - (menu.clientHeight - sel0.offsetHeight) / 2;
       btn.classList.add('open');
-      open.menu = menu; open.owner = btn;
+      open.menu = menu; open.owner = btn; open.top = r.top;
     });
   }
   const scan = () => { if (open.owner && !open.owner.isConnected) closeMenu(); document.querySelectorAll('select').forEach(enhance); document.querySelectorAll('select.dd-native').forEach((s) => s._ddSync?.()); };
@@ -3160,6 +3183,8 @@ if (window.EventPacks) {
   document.addEventListener('click', closeMenu);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
   window.addEventListener('blur', closeMenu);
+  window.addEventListener('resize', closeMenu);
+  document.addEventListener('scroll', (e) => { if (open.menu && e.target !== open.menu && Math.abs(open.owner.getBoundingClientRect().top - open.top) > 2) closeMenu(); }, true);
   setInterval(() => document.querySelectorAll('select.dd-native').forEach((s) => s._ddSync?.()), 400);
   scan();
 })();

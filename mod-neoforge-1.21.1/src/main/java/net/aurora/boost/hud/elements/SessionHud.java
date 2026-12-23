@@ -8,7 +8,7 @@ import net.aurora.boost.util.Tr;
 import net.minecraft.client.Minecraft;
 
 public final class SessionHud extends TextHudElement {
-	private Object level;
+	private Object connection;
 	private long since;
 
 	public SessionHud() {
@@ -24,15 +24,15 @@ public final class SessionHud extends TextHudElement {
 			}
 			return;
 		}
-		if (level != mc.level) {
-			level = mc.level;
+		if (connection != mc.getConnection()) {
+			connection = mc.getConnection();
 			since = System.currentTimeMillis();
 		}
 		long s = (System.currentTimeMillis() - since) / 1000;
-		out.add(new Line(Tr.get("hud.session"), String.format("%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60), Theme.TEXT));
+		out.add(new Line(Tr.get("hud.session"), String.format(java.util.Locale.ROOT, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60), Theme.TEXT));
 		long t = mc.level.getDayTime();
 		long day = t / 24000L + 1, tod = (t % 24000L + 6000L) % 24000L;
 		boolean night = tod >= 19000 || tod < 5500;
-		out.add(new Line(Tr.get("hud.day"), day + "  ·  " + String.format("%02d:%02d", tod / 1000, tod % 1000 * 60 / 1000), night ? Theme.CYAN : Theme.TEXT));
+		out.add(new Line(Tr.get("hud.day"), day + "  ·  " + String.format(java.util.Locale.ROOT, "%02d:%02d", tod / 1000, tod % 1000 * 60 / 1000), night ? Theme.CYAN : Theme.TEXT));
 	}
 }

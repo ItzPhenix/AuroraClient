@@ -2,7 +2,7 @@ const Tx = require('../../renderer/i18n');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
-const AdmZip = require('adm-zip');
+const Zip = require('./zip');
 const P = require('./paths');
 const U = require('./util');
 
@@ -43,9 +43,11 @@ function deleteScreenshot(id, name) {
 
 function dirSize(d) {
   let n = 0;
-  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+  let list = [];
+  try { list = fs.readdirSync(d, { withFileTypes: true }); } catch { return 0; }
+  for (const e of list) {
     const p = path.join(d, e.name);
-    n += e.isDirectory() ? dirSize(p) : fs.statSync(p).size;
+    try { n += e.isDirectory() ? dirSize(p) : fs.statSync(p).size; } catch {  }
   }
   return n;
 }
@@ -56,7 +58,7 @@ function worlds(id) {
   const dir = savesDir(id);
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && fs.existsSync(path.join(dir, e.name, 'level.dat')))
+    .filter((e) => e.isDirectory() && !e.name.startsWith('.') && fs.existsSync(path.join(dir, e.name, 'level.dat')))
     .map((e) => {
       const p = path.join(dir, e.name);
       let icon = null;
@@ -69,7 +71,7 @@ function worldNames(id) {
   const dir = savesDir(id); let l = [];
   try { l = fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
   const out = [];
-  for (const e of l) if (e.isDirectory() && !e.name.startsWith('.cloud-')) { try { out.push({ name: e.name, mtime: fs.statSync(path.join(dir, e.name, 'level.dat')).mtimeMs }); } catch {  } }
+  for (const e of l) if (e.isDirectory() && !e.name.startsWith('.')) { try { out.push({ name: e.name, mtime: fs.statSync(path.join(dir, e.name, 'level.dat')).mtimeMs }); } catch {  } }
   return out.sort((a, b) => b.mtime - a.mtime);
 }
 
@@ -81,29 +83,46 @@ function backups(id) {
     .sort((a, b) => b.mtime - a.mtime);
 }
 
-function backupWorld(id, name) {
+function walk(dir, rel, out) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === 'session.lock') continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p, `${rel}/${e.name}`, out);
+    else if (e.isFile()) out.push({ name: `${rel}/${e.name}`, file: p });
+  }
+  return out;
+}
+
+async function backupWorld(id, name) {
   if (name !== path.basename(name)) throw new Error(Tx('Ungültiger Weltname'));
   const src = path.join(savesDir(id), name);
   if (!fs.existsSync(src)) throw new Error(Tx('Welt nicht gefunden'));
   fs.mkdirSync(backupDir(id), { recursive: true });
-  const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
-  const zip = new AdmZip();
-  zip.addLocalFolder(src, name);
-  zip.writeZip(path.join(backupDir(id), `${name}__${stamp}.zip`));
+  const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
+  const target = path.join(backupDir(id), `${name}__${stamp}.zip`);
+  try {
+    await Zip.create(target + '.part', walk(src, name, []));
+    fs.renameSync(target + '.part', target);
+  } catch (e) {
+    fs.rmSync(target + '.part', { force: true });
+    throw e;
+  }
 }
 
-function restoreBackup(id, file) {
+async function restoreBackup(id, file) {
   if (file !== path.basename(file)) throw new Error(Tx('Ungültiger Dateiname'));
-  const zip = new AdmZip(path.join(backupDir(id), file));
-  const name = file.split('__')[0];
+  const zip = path.join(backupDir(id), file);
+  const roots = new Set((await Zip.list(zip)).map((e) => e.name.split('/')[0]));
+  const name = [...roots][0];
+  if (roots.size !== 1 || !name || /^\.+$/.test(name)) throw new Error(Tx('Unsicheres Backup'));
   const target = path.join(savesDir(id), name);
-  if (fs.existsSync(target)) fs.renameSync(target, `${target}_vor_wiederherstellung_${Date.now()}`);
-  const root = path.resolve(savesDir(id));
-  for (const e of zip.getEntries()) {
-    const out = path.resolve(root, e.entryName);
-    if (!out.startsWith(root + path.sep)) throw new Error(Tx('Unsicheres Backup'));
-    if (e.isDirectory) fs.mkdirSync(out, { recursive: true });
-    else { fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, e.getData()); }
+  const tmp = path.join(savesDir(id), `.restore-${Date.now()}`);
+  try {
+    await Zip.extract(zip, tmp);
+    if (fs.existsSync(target)) fs.renameSync(target, `${target}_vor_wiederherstellung_${Date.now()}`);
+    fs.renameSync(path.join(tmp, name), target);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 

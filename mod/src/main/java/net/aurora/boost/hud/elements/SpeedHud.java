@@ -7,6 +7,9 @@ import net.aurora.boost.util.Theme;
 import net.minecraft.client.Minecraft;
 
 public final class SpeedHud extends TextHudElement {
+	private int tick = -1;
+	private double speed;
+
 	public SpeedHud() {
 		super("speed", false, HudAnchor.TOP_LEFT, 4, 137);
 	}
@@ -17,7 +20,13 @@ public final class SpeedHud extends TextHudElement {
 			if (preview) out.add(new Line("", "4.3 m/s", Theme.TEXT));
 			return;
 		}
-		var d = mc.player.getDeltaMovement();
-		out.add(new Line("", String.format(java.util.Locale.ROOT, "%.1f m/s", Math.hypot(d.x, d.z) * 20), Theme.TEXT));
+		if (tick != mc.player.tickCount) {
+			tick = mc.player.tickCount;
+			var moving = mc.player.getRootVehicle();
+			double now = Math.hypot(moving.getX() - moving.xo, moving.getZ() - moving.zo) * 20;
+			speed = now > 400 ? 0 : speed + (now - speed) * 0.5;
+			if (speed < 0.05) speed = 0;
+		}
+		out.add(new Line("", String.format(java.util.Locale.ROOT, "%.1f m/s", speed), Theme.TEXT));
 	}
 }

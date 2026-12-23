@@ -79,11 +79,13 @@ function libTasks(v) {
   const libs = [];
   const natives = [];
   const seen = new Set();
+  const seenNatives = new Set();
   for (const lib of v.libraries) {
     if (!ruleOk(lib.rules)) continue;
     const [g, a, , cls] = lib.name.split(':');
     const key = `${g}:${a}:${cls || ''}`;
-    if (seen.has(key)) continue;
+    const dup = seen.has(key);
+    if (dup && !lib.natives) continue;
     seen.add(key);
     let art = lib.downloads?.artifact;
     if (!lib.downloads) {
@@ -95,12 +97,12 @@ function libTasks(v) {
       const rel = mavenPath(lib.name.replace(/:natives-linux$/, ':natives-linux-arm64'));
       art = { path: rel, url: 'https://repo1.maven.org/maven2/' + rel };
     }
-    if (art && art.path) libs.push({ ...art, abs: path.join(P.libraries, art.path) });
+    if (!dup && art && art.path) libs.push({ ...art, abs: path.join(P.libraries, art.path) });
     const nk = lib.natives && lib.natives[OS_NAME];
-    if (nk) {
+    if (nk && !seenNatives.has(key)) {
       const cl = nk.replace('${arch}', PARCH === 'ia32' ? '32' : '64');
       const na = lib.downloads?.classifiers?.[cl];
-      if (na) natives.push({ ...na, abs: path.join(P.libraries, na.path), exclude: lib.extract?.exclude || [] });
+      if (na) { seenNatives.add(key); natives.push({ ...na, abs: path.join(P.libraries, na.path), exclude: lib.extract?.exclude || [] }); }
     }
   }
   return { libs, natives };
@@ -109,7 +111,8 @@ function libTasks(v) {
 function extractNatives(id, natives) {
   const dir = P.natives(id);
   const marker = path.join(dir, '.ok');
-  if (fs.existsSync(marker)) return dir;
+  const stamp = natives.map((n) => n.path).sort().join('\n') || '1';
+  try { if (fs.readFileSync(marker, 'utf8') === stamp) return dir; } catch {  }
   fs.mkdirSync(dir, { recursive: true });
   for (const n of natives) {
     const zip = new AdmZip(n.abs);
@@ -119,7 +122,7 @@ function extractNatives(id, natives) {
       fs.writeFileSync(path.join(dir, path.basename(e.entryName)), e.getData());
     }
   }
-  fs.writeFileSync(marker, '1');
+  fs.writeFileSync(marker, stamp);
   return dir;
 }
 
@@ -363,10 +366,12 @@ function buildCommand(profile, account, inst, server = '', world = '') {
     jvm = [`-Djava.library.path=${nativesDir}`, '-cp', cp];
     game = v.minecraftArguments.split(' ').map(sub);
   }
+  const ownGc = /-XX:\+Use\w*GC\b/.test(profile.jvmArgs || '');
+  const preset = (JVM_PRESETS[profile.jvmPreset] || JVM_PRESETS.default).filter((a) => !ownGc || !/^-XX:\+Use\w*GC$/.test(a));
   const ram = Math.max(512, Number(profile.ram) || 4096);
   const args = [
     `-Xms${Math.min(ram, 1024)}M`, `-Xmx${ram}M`,
-    ...(JVM_PRESETS[profile.jvmPreset] || JVM_PRESETS.default),
+    ...preset,
     ...(profile.jvmPreset === 'performance' && (javaMajor || v.javaVersion?.majorVersion || 0) >= 25 && !/CompactObjectHeaders/.test(profile.jvmArgs || '') ? ['-XX:+UseCompactObjectHeaders'] : []),
     ...(profile.jvmArgs || '').split(/\s+/).filter(Boolean),
     '-Daurora.launcher=1',

@@ -171,6 +171,46 @@ ITEMS = [
     ('pet', 'toaster', 'common', 'Toaster', 'Toaster'),
     ('hat', 'cone', 'common', 'Verkehrshütchen', 'Traffic cone'),
     ('back', 'boombox', 'rare', 'Boombox', 'Boombox'),
+    ('cape', 'soulking', 'divine', 'Seelenkönig', 'Soul king'),
+    ('wing3', 'soulwing', 'divine', 'Seelenschwingen', 'Soul wings'),
+    ('hat', 'lichcrown', 'divine', 'Krone des Lichs', 'Lich crown'),
+    ('pet', 'reaper', 'divine', 'Kleiner Sensenmann', 'Little reaper'),
+    ('aura', 'souls', 'divine', 'Seelenreigen', 'Soul procession'),
+    ('back', 'scythe', 'divine', 'Seelensense', 'Soul scythe'),
+    ('face', 'lichmask', 'divine', 'Lichmaske', 'Lich mask'),
+    ('cape', 'moonlight', 'divine', 'Mondlicht', 'Moonlight'),
+    ('wing3', 'moonwing', 'divine', 'Mondschwingen', 'Moon wings'),
+    ('hat', 'mooncrown', 'divine', 'Mondkrone', 'Moon crown'),
+    ('pet', 'moonrabbit', 'divine', 'Mondhase', 'Moon rabbit'),
+    ('aura', 'moonphase', 'divine', 'Mondphasen', 'Moon phases'),
+    ('back', 'moonblade', 'divine', 'Mondsichel', 'Crescent blade'),
+    ('face', 'moonveil', 'divine', 'Mondschleier', 'Moon veil'),
+    ('cape', 'bladestorm', 'divine', 'Klingensturm', 'Blade storm'),
+    ('wing3', 'swordwing', 'divine', 'Klingenschwingen', 'Sword wings'),
+    ('hat', 'bladecrown', 'divine', 'Klingenkrone', 'Crown of blades'),
+    ('pet', 'livingsword', 'divine', 'Lebendes Schwert', 'Living sword'),
+    ('aura', 'swordring', 'divine', 'Schwertkreis', 'Sword circle'),
+    ('back', 'runeblade', 'divine', 'Runenklinge', 'Rune blade'),
+    ('face', 'knighthelm', 'divine', 'Kaiserhelm', 'Imperial helm'),
+    ('cape', 'eventhorizon', 'mythic', 'Ereignishorizont', 'Event horizon'),
+    ('wing3', 'stainedglass', 'legendary', 'Buntglasflügel', 'Stained glass wings'),
+    ('aura', 'butterflies', 'legendary', 'Schmetterlinge', 'Butterflies'),
+    ('cape', 'greatwave', 'legendary', 'Große Welle', 'Great wave'),
+    ('emote', 'backflip', 'legendary', 'Rückwärtssalto', 'Backflip', '🤸'),
+    ('emote', 'levitate', 'legendary', 'Schweben', 'Levitate', '🧘'),
+    ('emote', 'headspin', 'legendary', 'Headspin', 'Headspin', '🌀'),
+    ('cape', 'arcade', 'epic', 'Spielhalle', 'Arcade'),
+    ('hat', 'shark', 'epic', 'Haiangriff', 'Shark attack'),
+    ('pet', 'shiba', 'epic', 'Shiba', 'Shiba'),
+    ('face', 'cyclops', 'epic', 'Laservisier', 'Laser visor'),
+    ('emote', 'griddy', 'epic', 'Griddy', 'Griddy', '🏈'),
+    ('emote', 'pushups', 'epic', 'Liegestütze', 'Push-ups', '💪'),
+    ('pet', 'capybara', 'rare', 'Capybara', 'Capybara'),
+    ('back', 'turtleshell', 'rare', 'Schildkrötenpanzer', 'Turtle shell'),
+    ('emote', 'sit', 'rare', 'Hinsetzen', 'Sit down', '🪑'),
+    ('emote', 'laugh', 'rare', 'Auslachen', 'Laugh', '😂'),
+    ('emote', 'sixseven', 'common', 'Six Seven', 'Six Seven', '🤷'),
+    ('emote', 'sleep', 'common', 'Schlafen', 'Sleep', '😴'),
 ]
 RANK = ['common', 'rare', 'epic', 'legendary', 'mythic', 'divine']
 
@@ -227,7 +267,7 @@ for lang, idx in (('de_de', 3), ('en_us', 4)):
     wr(p, json.dumps(d, ensure_ascii=False, indent=2) + '\n')
 
 s = rd('renderer/lang-en.js')
-end = s.rindex('\n  };')
+end = re.search(r'\n *};\n *if \(typeof module', s).start()
 body = s[:end]
 for cat, iid, r, de, en, *_ in ITEMS:
     k = json.dumps(de, ensure_ascii=False)

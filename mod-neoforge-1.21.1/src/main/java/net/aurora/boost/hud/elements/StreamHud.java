@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 
 public final class StreamHud extends TextHudElement {
 	public StreamHud() {
-		super("stream", true, HudAnchor.TOP_RIGHT, 4, 40);
+		super("stream", true, HudAnchor.TOP_RIGHT, 4, 200);
 	}
 
 	@Override

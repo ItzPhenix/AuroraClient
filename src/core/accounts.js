@@ -25,7 +25,7 @@ async function form(url, data) {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': U.UA },
     body: new URLSearchParams(data),
   });
-  return { ok: r.ok, json: await r.json().catch(() => ({})) };
+  return { ok: r.ok, status: r.status, json: await r.json().catch(() => ({})) };
 }
 
 async function postJson(url, body) {
@@ -100,12 +100,14 @@ async function msLoginDevice(emit, openDevice) {
   if (openDevice) { try { openDevice('https://www.microsoft.com/link?otc=' + encodeURIComponent(dc.user_code)); } catch {  } }
   const until = Date.now() + dc.expires_in * 1000;
   let tok;
+  let wait = dc.interval || 5;
   while (Date.now() < until) {
-    await U.sleep((dc.interval || 5) * 1000);
+    await U.sleep(wait * 1000);
     const r = await form(`${TENANT}/token`, {
       grant_type: 'urn:ietf:params:oauth:grant-type:device_code', client_id: cid, device_code: dc.device_code,
     });
     if (r.ok) { tok = r.json; break; }
+    if (r.json.error === 'slow_down') wait += 5;
     if (r.json.error !== 'authorization_pending' && r.json.error !== 'slow_down') throw new Error(r.json.error_description || r.json.error);
   }
   if (!tok) throw new Error(Tx('Anmeldung abgelaufen'));
@@ -131,6 +133,7 @@ async function forLaunch(acc, force = false) {
   if (force || !acc.accessToken || acc.expires < Date.now()) {
     const cid = CLIENT_ID;
     const r = await form(`${TENANT}/token`, { grant_type: 'refresh_token', client_id: cid, refresh_token: acc.refreshToken, scope: SCOPE });
+    if (!r.ok && (r.status >= 500 || r.status === 429)) throw new Error(Tx('Microsoft ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.'));
     if (!r.ok) throw new Error(Tx('Deine Microsoft-Sitzung ist abgelaufen. Bitte melde dich neu an.'));
     const mc = await minecraftLogin(r.json.access_token);
     Object.assign(acc, { accessToken: mc.accessToken, expires: mc.expires, name: mc.name, refreshToken: r.json.refresh_token || acc.refreshToken });

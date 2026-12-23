@@ -4,7 +4,10 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
+const { pipeline } = require('stream/promises');
+const { Readable, Transform } = require('stream');
 const U = require('./util');
+const Sig = require('./updatesig');
 
 const BASE = process.env.AURORA_UPDATE_BASE || 'https://irgendwas.net/auroraclient/downloads/';
 
@@ -15,12 +18,18 @@ function newer(a, b) {
   return false;
 }
 
+const unsigned = () => new Error(Tx('Das Update ist nicht gültig signiert, deshalb installiere ich es nicht.'));
+
 async function check(current) {
   const j = await U.getJson(BASE + 'releases.json?t=' + Date.now());
-  const rel = (j.releases || []).filter((r) => r.channel !== 'beta' && r.file)
-    .sort((a, b) => (newer(a.version, b.version) ? -1 : 1))[0];
-  if (!rel || !newer(rel.version, current)) return { available: false, current };
-  return { available: true, current, latest: { ...rel, url: BASE + encodeURIComponent(rel.file) } };
+  const open = (j.releases || []).filter((r) => r.channel !== 'beta' && r.file && newer(r.version, current))
+    .sort((a, b) => (newer(a.version, b.version) ? -1 : 1));
+  if (!open.length) return { available: false, current };
+  for (const rel of open) {
+    const signed = Sig.verify(rel);
+    if (signed && signed.channel !== 'beta') return { available: true, current, latest: { ...rel, ...signed, url: BASE + encodeURIComponent(signed.file) } };
+  }
+  throw unsigned();
 }
 
 async function download(url, dest, sha256, sizeHint, onProgress) {
@@ -28,16 +37,15 @@ async function download(url, dest, sha256, sizeHint, onProgress) {
   if (!r.ok) throw new Error(Tx`Download fehlgeschlagen (HTTP ${r.status})`);
   const total = Number(r.headers.get('content-length')) || sizeHint || 0;
   const hash = crypto.createHash('sha256');
-  const out = fs.createWriteStream(dest);
   let done = 0;
-  for await (const chunk of r.body) {
-    hash.update(chunk);
-    if (!out.write(chunk)) await new Promise((res) => out.once('drain', res));
-    done += chunk.length;
-    onProgress(done, total);
+  const count = new Transform({ transform(chunk, _e, cb) { hash.update(chunk); done += chunk.length; onProgress(done, total); cb(null, chunk); } });
+  try {
+    await pipeline(Readable.fromWeb(r.body), count, fs.createWriteStream(dest));
+  } catch (e) {
+    fs.rmSync(dest, { force: true });
+    throw e;
   }
-  await new Promise((res) => out.end(res));
-  if (sha256 && hash.digest('hex') !== sha256.toLowerCase()) {
+  if (!sha256 || hash.digest('hex') !== sha256.toLowerCase()) {
     fs.unlinkSync(dest);
     throw new Error(Tx('Die Prüfsumme des Updates stimmt nicht, deshalb habe ich den Download verworfen.'));
   }
@@ -114,7 +122,7 @@ const alive = (p) => { try { process.kill(Number(p), 0); return true; } catch { 
     try { fs.cpSync(staging, res, { recursive: true, force: true }); break; } catch { await new Promise((r) => setTimeout(r, 700)); }
   }
   try { fs.rmSync(staging, { recursive: true, force: true }); } catch {}
-  const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE; // sonst startet die App als reines Node und beendet sich sofort
+  const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
   spawn(exe, [], { detached: true, stdio: 'ignore', env }).unref();
 })();
 `);
@@ -125,6 +133,9 @@ const alive = (p) => { try { process.kill(Number(p), 0); return true; } catch { 
 }
 
 async function install(latest, onProgress, env, onPhase = () => {}) {
+  const signed = Sig.verify(latest);
+  if (!signed) throw unsigned();
+  latest = { ...signed, url: BASE + encodeURIComponent(signed.file) };
   env = { packaged: false, resourcesPath: '', execPath: process.execPath, pid: process.pid, tmp: os.tmpdir(), appImage: process.env.APPIMAGE || '', ...env };
   if (env.appImage) {
     const f = latest.linux && latest.linux.appimage && latest.linux.appimage[process.arch === 'arm64' ? 'arm64' : 'x64'];

@@ -1,6 +1,6 @@
 (() => {
   const KEY = 'aurora-liquid';
-  const SEL = '.btn, .card, .scard, .hcard, .home .hero, .subnav, .dialog, .pill, .rail .nav, .cs-card';
+  const SEL = '.btn, .card, .scard, .hcard, .home .hero, .subnav, .dialog, .pill, .rail .nav, .cs-card, .dd, .ddmenu, .popmenu';
   const NS = 'http://www.w3.org/2000/svg';
   const made = new Map();
   let svg = null;

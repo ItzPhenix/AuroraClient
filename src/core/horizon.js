@@ -213,8 +213,9 @@ async function launch(profile, account, progress, onLog, server = '', world = ''
   child.stdin.end(JSON.stringify({ name: acc.name, uuid: acc.uuid, access_token: acc.token, user_type: 'msa' }));
   const pipe = (s) => {
     let buf = '';
+    s.setEncoding('utf8');
     s.on('data', (d) => {
-      buf += d.toString('utf8');
+      buf += d;
       const lines = buf.split(/\r?\n/);
       buf = lines.pop();
       lines.forEach((l) => onLog(acc.token ? l.split(acc.token).join('***') : l));
@@ -223,6 +224,11 @@ async function launch(profile, account, progress, onLog, server = '', world = ''
   pipe(child.stdout);
   pipe(child.stderr);
   child.on('error', (e) => onLog(Tx`[Aurora] Prozessfehler: ${e.message}`));
+  try {
+    await new Promise((res, rej) => { child.once('spawn', res); child.once('error', rej); });
+  } catch (e) {
+    throw new Error(Tx`Das Spiel konnte nicht gestartet werden: ${e.message}`);
+  }
   child.restartReq = { want: false };
   return child;
 }

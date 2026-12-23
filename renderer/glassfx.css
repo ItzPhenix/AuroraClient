@@ -31,6 +31,10 @@ html.lg body.boot .titlebar, html.lg #modal.open { animation: none; }
 @keyframes lg-boot-view { from { transform: translateY(26px) scale(.985); } }
 html.lg #modal { background: rgba(4, 5, 12, .22); backdrop-filter: none; }
 html.lg .dialog.lgx:not(.cs-sheet) { --lg-tint: rgba(12, 15, 30, .42); --lg-blur: 7px; }
+html.lg:root :is(.ddmenu, .popmenu).lgx { --lg-tint: rgba(14, 17, 32, .62); --lg-blur: 16px; border-color: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 16px 40px -12px rgba(0, 0, 0, .5); backdrop-filter: blur(16px) saturate(1.3) brightness(.85) var(--lgf, none); animation-name: lg-menu; }
+html.lg .dd.lgx { --lg-tint: rgba(10, 13, 26, .3); }
+html.lg .dd.lgx:is(.open, :focus-visible) { border-color: rgba(255, 255, 255, .28); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); }
+@keyframes lg-menu { from { transform: translateY(var(--ddy, -4px)) scale(.985); } }
 html.thin { --line: rgba(255, 255, 255, .06); }
 html.lg.thin .lgx, html.lg.thin .home .hero { border-color: rgba(255, 255, 255, .08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), 0 10px 28px -16px rgba(0, 0, 0, .55); }
 html.calm .wbg, html.calm .hbg, html.calm .bg { transition: filter .45s ease, transform .45s ease, opacity .9s var(--ease); }

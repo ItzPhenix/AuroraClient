@@ -18,7 +18,7 @@ public final class Cosmetics {
 	public static final Cosm EMPTY = new Cosm("", "", "", "", "", "", "", "", 100, "", "", "", "", Plus.NONE);
 
 	public static final List<String> CAPES = List.of("", "aurora", "flame", "ocean", "forest", "sakura", "gold", "void", "galaxy", "rainbow", "lava", "frost", "sunset", "matrix", "neon", "toxic", "candy", "carbon", "royal", "ember", "midnight", "cherry", "emerald", "steel", "pixel", "monster", "spezi", "advent2026", "crafti08", "storm", "honey", "alpen", "koi", "synthwave", "scales", "eclipse", "holo",
-		"celestial", "abyss", "solar", "borealis", "nebula", "starfall", "thunder", "cascade", "circuit", "glitch", "blossom", "lavalamp", "tempest", "shogun", "hyperspace", "inferno", "koipond", "prism", "frostking", "cosmos", "dragonfire", "deepsea", "chrono", "grove", "sugarland", "pharaoh", "shadowclan", "rainbowsky", "bloodmoon", "reactor");
+		"celestial", "abyss", "solar", "borealis", "nebula", "starfall", "thunder", "cascade", "circuit", "glitch", "blossom", "lavalamp", "tempest", "shogun", "hyperspace", "inferno", "koipond", "prism", "frostking", "cosmos", "dragonfire", "deepsea", "chrono", "grove", "sugarland", "pharaoh", "shadowclan", "rainbowsky", "bloodmoon", "reactor", "soulking", "moonlight", "bladestorm", "eventhorizon", "greatwave", "arcade");
 	private static final java.util.Set<String> EXCLUSIVE = java.util.Set.of("cape:advent2026", "cape:crafti08", "title:dev");
 	public static final List<String> TITLES = List.of("", "pro", "legend", "builder", "pvp", "dev", "vip", "mvp", "king", "ninja", "sniper", "speed", "ghost", "elite", "fire", "ice", "champ");
 	public static final List<String> COLORS = List.of("", "violet", "cyan", "gold", "red", "green", "pink", "white", "orange", "mint", "rainbow", "auroragrad", "sunfire", "oceanwave", "goldshine", "candyflow", "nightfall", "lavaflow", "custom");
@@ -27,8 +27,8 @@ public final class Cosmetics {
 	public static final int STATUS_MAX = 32;
 	public static final List<String> WINGS = List.of("", "angel", "dragon", "butterfly", "phoenix", "aurora", "ender", "bat");
 	public static final List<String> HALOS = List.of("", "gold", "ice", "fire", "pink", "aurora", "toxic", "void", "rainbow");
-	public static final List<String> WING3 = List.of("","angel","demon","dragon","fairy","phoenix","crystal","aurora","raven","monarch","frost","mecha","storm","sakura","void","cyber","bone","icewing","starwing","dragonlord","manta","gearwing","leafwing","candywing","scarab","shadowwing","rainbowwing","vampwing","jetwing");
-	public static final List<String> HATS = List.of("","tophat","crown","wizard","cap","cowboy","pirate","santa","party","viking","bunny","cat","propeller","headphones","halo3d","devil","shades","auroracrown","beanie","chef","graduate","flowers","antlers","unicorn","kabuto","neonhorns","witch","jester","mushroom","icecrown","saturn","froghat","dragonhorns","pumpkin","coralcrown","chickhat","steamhat","sombrero","leafcrown","flowerpot","cupcake","bow","pharaoh","pizza","ninjaband","buckethat","cloudcrown","tiara","vampcrown","mohawk","antenna","cone");
+	public static final List<String> WING3 = List.of("","angel","demon","dragon","fairy","phoenix","crystal","aurora","raven","monarch","frost","mecha","storm","sakura","void","cyber","bone","icewing","starwing","dragonlord","manta","gearwing","leafwing","candywing","scarab","shadowwing","rainbowwing","vampwing","jetwing","soulwing","moonwing","swordwing","stainedglass");
+	public static final List<String> HATS = List.of("","tophat","crown","wizard","cap","cowboy","pirate","santa","party","viking","bunny","cat","propeller","headphones","halo3d","devil","shades","auroracrown","beanie","chef","graduate","flowers","antlers","unicorn","kabuto","neonhorns","witch","jester","mushroom","icecrown","saturn","froghat","dragonhorns","pumpkin","coralcrown","chickhat","steamhat","sombrero","leafcrown","flowerpot","cupcake","bow","pharaoh","pizza","ninjaband","buckethat","cloudcrown","tiara","vampcrown","mohawk","antenna","cone","lichcrown","mooncrown","bladecrown","shark");
 	public static final List<String> TRAILS = List.of("", "flame", "hearts", "notes", "snow", "stardust", "enchant", "soul", "magic", "cherry", "spark", "bubbles", "glow");
 
 	public static List<String> pets() {
@@ -302,8 +302,7 @@ public final class Cosmetics {
 				o.addProperty("aura", cur.aura());
 				o.addProperty("back", cur.back());
 				o.addProperty("face", cur.face());
-				java.nio.file.Files.createDirectories(f.getParent());
-				java.nio.file.Files.writeString(f, o.toString());
+				net.aurora.boost.util.SafeFile.write(f, o.toString());
 				lastMtime = java.nio.file.Files.getLastModifiedTime(f).toMillis();
 				lastKey = key(cur);
 			}

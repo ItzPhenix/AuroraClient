@@ -15,8 +15,10 @@ const MODS = {
 const OPTIONS = {
   low: { renderDistance: 6, simulationDistance: 5, maxFps: 260, enableVsync: false, graphicsMode: 0, particles: 2, entityShadows: false, biomeBlendRadius: 0, mipmapLevels: 0, renderClouds: '"false"', entityDistanceScaling: 0.5,
     prioritizeChunkUpdates: 0, chunkSectionFadeInTime: 0.0, ao: false, cutoutLeaves: false, improvedTransparency: false, weatherRadius: 3, maxAnisotropyBit: 0, menuBackgroundBlurriness: 0 },
-  balanced: { renderDistance: 12, simulationDistance: 8, maxFps: 260, enableVsync: false, graphicsMode: 0, particles: 1, entityShadows: false, biomeBlendRadius: 1, mipmapLevels: 2, entityDistanceScaling: 0.75 },
-  quality: { renderDistance: 18, simulationDistance: 12, maxFps: 144, enableVsync: true, graphicsMode: 1, particles: 0, entityShadows: true, biomeBlendRadius: 3, mipmapLevels: 4, entityDistanceScaling: 1 },
+  balanced: { renderDistance: 12, simulationDistance: 8, maxFps: 260, enableVsync: false, graphicsMode: 0, particles: 1, entityShadows: false, biomeBlendRadius: 1, mipmapLevels: 2, renderClouds: '"fast"', entityDistanceScaling: 0.75,
+    prioritizeChunkUpdates: 0, chunkSectionFadeInTime: 0.25, ao: true, cutoutLeaves: true, improvedTransparency: false, weatherRadius: 5, maxAnisotropyBit: 1, menuBackgroundBlurriness: 5 },
+  quality: { renderDistance: 18, simulationDistance: 12, maxFps: 144, enableVsync: true, graphicsMode: 1, particles: 0, entityShadows: true, biomeBlendRadius: 3, mipmapLevels: 4, renderClouds: '"true"', entityDistanceScaling: 1,
+    prioritizeChunkUpdates: 1, chunkSectionFadeInTime: 0.75, ao: true, cutoutLeaves: true, improvedTransparency: false, weatherRadius: 10, maxAnisotropyBit: 1, menuBackgroundBlurriness: 5 },
 };
 
 const GAME_PRESET = { low: 'max_fps', balanced: 'balanced', quality: 'quality' };

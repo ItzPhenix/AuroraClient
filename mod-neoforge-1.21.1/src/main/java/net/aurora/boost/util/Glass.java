@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 
 public final class Glass {
 	public static final ResourceLocation BLUR = ResourceLocation.fromNamespaceAndPath(AuroraBoost.MOD_ID, "glass");
-	private static final int FILL = 0, SHEEN = 1, RING = 2, SHADOW = 3, ARROW = 4, LOGO = 5;
+	private static final int FILL = 0, SHEEN = 1, RING = 2, SHADOW = 3, ARROW = 4, LOGO = 5, MARK = 6;
 	private static final int MAX_TEXTURES = 240;
 
 	private record Key(int kind, int a, int b, int c, int d) {
@@ -73,11 +73,32 @@ public final class Glass {
 		push(g, s);
 		if (r < 1) {
 			g.fill(px, py, px + w, py + h, color);
+		} else if (w == h && w <= 64) {
+			Tex t = texture(new Key(FILL, r, w, 0, 0), w, w, (x, y) -> (int) (cover(sdf(x, y, w, w, r)) * 255) << 24 | 0xFFFFFF);
+			blit(g, t, px, py, w, w, 0, 0, w, w, color);
 		} else {
 			int d = 2 * r + 1;
 			Tex t = texture(new Key(FILL, r, 0, 0, 0), d, d, (x, y) -> (int) (cover(sdf(x, y, d, d, r)) * 255) << 24 | 0xFFFFFF);
 			nine(g, t, px, py, w, h, r, r, color);
 		}
+		g.pose().popMatrix();
+	}
+
+	public static void marker(GuiGraphicsExtractor g, float half, float inner, int rim, int color) {
+		double s = scale(g);
+		int d = Math.max(2, 2 * px(half, s)), c = Math.max(1, 2 * px(inner, s));
+		Tex t = texture(new Key(MARK, d, c, rim, color), d, d, (x, y) -> {
+			double dist = Math.hypot(x - d / 2.0, y - d / 2.0);
+			double in = cover(dist - c / 2.0) * (color >>> 24) / 255.0;
+			double back = cover(dist - d / 2.0) * (rim >>> 24) / 255.0 * (1 - in);
+			double a = in + back;
+			if (a <= 0) return 0;
+			int out = (int) (a * 255) << 24;
+			for (int shift = 0; shift <= 16; shift += 8) out |= (int) (((color >> shift & 255) * in + (rim >> shift & 255) * back) / a) << shift;
+			return out;
+		});
+		push(g, s);
+		blit(g, t, -d / 2, -d / 2, d, d, 0, 0, d, d, 0xFFFFFFFF);
 		g.pose().popMatrix();
 	}
 

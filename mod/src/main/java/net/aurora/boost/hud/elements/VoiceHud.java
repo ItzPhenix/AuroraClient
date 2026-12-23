@@ -16,7 +16,7 @@ public final class VoiceHud extends HudElement {
 	private int width;
 
 	public VoiceHud() {
-		super("voice", true, HudAnchor.TOP_RIGHT, 4, 60);
+		super("voice", true, HudAnchor.TOP_RIGHT, 4, 160);
 	}
 
 	@Override

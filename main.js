@@ -156,6 +156,7 @@ handle('profile:save', (p) => {
 });
 
 handle('profile:delete', (id, deleteFiles) => {
+  if (games.has(id) || starting.has(id)) throw new Error(Tx('Beende zuerst das Spiel.'));
   const cfg = S.get();
   cfg.profiles = cfg.profiles.filter((p) => p.id !== id);
   if (cfg.selectedProfile === id) cfg.selectedProfile = cfg.profiles[0]?.id || null;
@@ -175,13 +176,13 @@ handle('profile:duplicate', (id) => {
 
 const curAccount = () => { const c = S.get(); const a = c.accounts.find((x) => x.id === c.selectedAccount); if (!a) throw new Error(Tx('Kein Account gewählt.')); return a; };
 const COS = {
-  cape: ['', 'aurora', 'flame', 'ocean', 'forest', 'sakura', 'gold', 'void', 'galaxy', 'rainbow', 'lava', 'frost', 'sunset', 'matrix', 'neon', 'toxic', 'candy', 'carbon', 'royal', 'ember', 'midnight', 'cherry', 'emerald', 'steel', 'pixel', 'monster', 'spezi', 'advent2026', 'crafti08', 'storm', 'honey', 'alpen', 'koi', 'synthwave', 'scales', 'eclipse', 'holo', 'celestial', 'abyss', 'solar', 'borealis', 'nebula', 'starfall', 'thunder', 'cascade', 'circuit', 'glitch', 'blossom', 'lavalamp', 'tempest', 'shogun', 'hyperspace', 'inferno', 'koipond', 'prism', 'frostking', 'cosmos', 'dragonfire', 'deepsea', 'chrono', 'grove', 'sugarland', 'pharaoh', 'shadowclan', 'rainbowsky', 'bloodmoon', 'reactor'],
+  cape: ['', 'aurora', 'flame', 'ocean', 'forest', 'sakura', 'gold', 'void', 'galaxy', 'rainbow', 'lava', 'frost', 'sunset', 'matrix', 'neon', 'toxic', 'candy', 'carbon', 'royal', 'ember', 'midnight', 'cherry', 'emerald', 'steel', 'pixel', 'monster', 'spezi', 'advent2026', 'crafti08', 'storm', 'honey', 'alpen', 'koi', 'synthwave', 'scales', 'eclipse', 'holo', 'celestial', 'abyss', 'solar', 'borealis', 'nebula', 'starfall', 'thunder', 'cascade', 'circuit', 'glitch', 'blossom', 'lavalamp', 'tempest', 'shogun', 'hyperspace', 'inferno', 'koipond', 'prism', 'frostking', 'cosmos', 'dragonfire', 'deepsea', 'chrono', 'grove', 'sugarland', 'pharaoh', 'shadowclan', 'rainbowsky', 'bloodmoon', 'reactor', 'soulking', 'moonlight', 'bladestorm', 'eventhorizon', 'greatwave', 'arcade'],
   title: ['', 'pro', 'legend', 'builder', 'pvp', 'dev', 'vip', 'mvp', 'king', 'ninja', 'sniper', 'speed', 'ghost', 'elite', 'fire', 'ice', 'champ'],
   color: ['', 'violet', 'cyan', 'gold', 'red', 'green', 'pink', 'white', 'orange', 'mint', 'rainbow', 'auroragrad', 'sunfire', 'oceanwave', 'goldshine', 'candyflow', 'nightfall', 'lavaflow', 'custom'],
   wings: ['', 'angel', 'dragon', 'butterfly', 'phoenix', 'aurora', 'ender', 'bat'],
   halo: ['', 'gold', 'ice', 'fire', 'pink', 'aurora', 'toxic', 'void', 'rainbow'],
-  wing3: ['','angel','demon','dragon','fairy','phoenix','crystal','aurora','raven','monarch','frost','mecha','storm','sakura','void','cyber','bone','icewing','starwing','dragonlord','manta','gearwing','leafwing','candywing','scarab','shadowwing','rainbowwing','vampwing','jetwing'],
-  hat: ['','tophat','crown','wizard','cap','cowboy','pirate','santa','party','viking','bunny','cat','propeller','headphones','halo3d','devil','shades','auroracrown','beanie','chef','graduate','flowers','antlers','unicorn','kabuto','neonhorns','witch','jester','mushroom','icecrown','saturn','froghat','dragonhorns','pumpkin','coralcrown','chickhat','steamhat','sombrero','leafcrown','flowerpot','cupcake','bow','pharaoh','pizza','ninjaband','buckethat','cloudcrown','tiara','vampcrown','mohawk','antenna','cone'],
+  wing3: ['','angel','demon','dragon','fairy','phoenix','crystal','aurora','raven','monarch','frost','mecha','storm','sakura','void','cyber','bone','icewing','starwing','dragonlord','manta','gearwing','leafwing','candywing','scarab','shadowwing','rainbowwing','vampwing','jetwing','soulwing','moonwing','swordwing','stainedglass'],
+  hat: ['','tophat','crown','wizard','cap','cowboy','pirate','santa','party','viking','bunny','cat','propeller','headphones','halo3d','devil','shades','auroracrown','beanie','chef','graduate','flowers','antlers','unicorn','kabuto','neonhorns','witch','jester','mushroom','icecrown','saturn','froghat','dragonhorns','pumpkin','coralcrown','chickhat','steamhat','sombrero','leafcrown','flowerpot','cupcake','bow','pharaoh','pizza','ninjaband','buckethat','cloudcrown','tiara','vampcrown','mohawk','antenna','cone','lichcrown','mooncrown','bladecrown','shark'],
   trail: ['', 'flame', 'hearts', 'notes', 'snow', 'stardust', 'enchant', 'soul', 'magic', 'cherry', 'spark', 'bubbles', 'glow'],
 };
 try {
@@ -215,6 +216,28 @@ function cosWriteOwned(owned, plus) {
     fs.writeFileSync(cosFile(), JSON.stringify({ ...ex, owned, plus }));
   } catch {  }
 }
+const outfitFile = () => path.join(P.root, 'outfits.json');
+const outfitLook = (l) => { const c = cosClean(l); return Object.fromEntries(Object.keys(COS).map((k) => [k, c[k]])); };
+const outfitName = (n) => String(n || '').replace(/[\p{C}\u00a7]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 24) || 'Look';
+function outfitList() {
+  if (!fs.existsSync(outfitFile())) return [];
+  const j = JSON.parse(fs.readFileSync(outfitFile(), 'utf8'));
+  return (Array.isArray(j.list) ? j.list : []).filter((o) => o && typeof o === 'object').map((o) => ({ id: String(o.id), name: outfitName(o.name), look: outfitLook(o.look) }));
+}
+function outfitSave(list) {
+  fs.mkdirSync(P.root, { recursive: true });
+  fs.writeFileSync(outfitFile() + '.tmp', JSON.stringify({ list }));
+  fs.renameSync(outfitFile() + '.tmp', outfitFile());
+  return list;
+}
+handle('outfits:get', () => outfitList());
+handle('outfits:add', (name, look) => {
+  const l = outfitList();
+  if (l.length >= 30) throw new Error(Tx('Du kannst höchstens 30 Outfits speichern.'));
+  return outfitSave([...l, { id: Date.now().toString(36), name: outfitName(name), look: outfitLook(look) }]);
+});
+handle('outfits:update', (id, o) => outfitSave(outfitList().map((x) => (x.id === String(id) ? { ...x, ...(o?.name ? { name: outfitName(o.name) } : {}), ...(o?.look ? { look: outfitLook(o.look) } : {}) } : x))));
+handle('outfits:delete', (id) => outfitSave(outfitList().filter((x) => x.id !== String(id))));
 handle('cosmetics:get', () => cosRead());
 handle('coins:state', () => Hub.coins || null);
 handle('coins:refresh', () => { Hub.getCoins(); return Hub.coins || null; });
@@ -737,7 +760,7 @@ function writeCliShims() {
         'type "%T%"', 'del "%T%" >nul 2>&1', 'chcp %CP% >nul', 'exit /b %RC%', ''];
       fs.writeFileSync(path.join(dir, 'aurora.cmd'), lines.join('\r\n'));
     } else {
-      const q = (x) => "'" + x.replace(/'/g, "'\''") + "'";
+      const q = (x) => "'" + x.replace(/'/g, "'\\''") + "'";
       const f = path.join(dir, 'aurora');
       fs.writeFileSync(f, `#!/bin/sh\nAURORA_EXE=${q(exe)} ELECTRON_RUN_AS_NODE=1 exec ${q(exe)} ${q(cli)} "$@"\n`, { mode: 0o755 });
       fs.chmodSync(f, 0o755);
@@ -923,7 +946,7 @@ handle('update:check', async () => {
 });
 handle('update:install', async () => {
   if (!pendingUpdate) throw new Error(Tx('Kein Update vorbereitet'));
-  if (games.size) throw new Error(Tx('Bitte erst Minecraft beenden, dann aktualisieren.'));
+  if (!idle()) throw new Error(Tx('Bitte erst Minecraft beenden, dann aktualisieren.'));
   let how;
   try {
     how = await Upd.install(pendingUpdate, (done, total) => emit('update-progress', { done, total }), {
@@ -1035,13 +1058,15 @@ function cloudAuto(profile, since = 0) {
 handle('worlds:names', (pid) => X.worldNames(pid));
 handle('worlds:list', (pid) => ({ worlds: X.worlds(pid), backups: X.backups(pid) }));
 handle('worlds:backup', (pid, name) => X.backupWorld(pid, name));
-handle('worlds:restore', (pid, file) => X.restoreBackup(pid, file));
+handle('worlds:restore', (pid, file) => { notRunning(pid); return X.restoreBackup(pid, file); });
 handle('worlds:deleteBackup', (pid, file) => X.deleteBackup(pid, file));
 handle('project:get', (id) => Mod.details(String(id)));
 handle('project:versions', (id) => Mod.allVersions(String(id)));
 handle('project:changelog', (versionId) => Mod.changelog(String(versionId)));
 handle('mods:installPack', async (projectId, versionId) => {
-  emit('game-state', { state: 'installing' });
+  emit('game-state', { state: idle() ? 'installing' : aggState() });
+  const before = S.get().selectedProfile;
+  let made = null;
   try {
     const p = await Mod.installModpack(projectId, (info) => {
       const cfg = S.get();
@@ -1049,10 +1074,20 @@ handle('mods:installPack', async (projectId, versionId) => {
       cfg.profiles.push(prof);
       cfg.selectedProfile = prof.id;
       S.save();
+      made = prof;
       return prof;
     }, (done, total) => emit('progress', { stage: 'Modpack', done, total }), versionId ? String(versionId) : null);
     return p.id;
-  } finally { emit('game-state', { state: 'idle' }); }
+  } catch (e) {
+    if (made) {
+      const cfg = S.get();
+      cfg.profiles = cfg.profiles.filter((x) => x.id !== made.id);
+      if (cfg.selectedProfile === made.id) cfg.selectedProfile = before;
+      S.save();
+      fs.rmSync(P.instance(made.id), { recursive: true, force: true });
+    }
+    throw e;
+  } finally { emit('game-state', { state: aggState() }); }
 });
 
 function createWindow() {
@@ -1074,7 +1109,8 @@ function createWindow() {
   win.setMenuBarVisibility(false);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'), { query: process.env.AURORA_SHOT || process.env.AURORA_EVAL ? { nosplash: '1' } : { v: app.getVersion() } });
   win.once('ready-to-show', () => win.show());
-  win.on('closed', () => { win = null; });
+  win.on('closed', () => { win = null; if (idle() && clipWin && !clipWin.isDestroyed()) clipWin.destroy(); });
+  win.webContents.on('will-navigate', (e, url) => { if (!/\/renderer\/index\.html(\?|#|$)/.test(url) || !url.startsWith('file:')) e.preventDefault(); });
   if (process.env.AURORA_SPLASHSHOT) {
     win.webContents.once('did-finish-load', async () => {
       const t0 = Date.now();

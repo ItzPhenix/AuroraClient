@@ -46,6 +46,7 @@ public final class AuroraBoost implements ClientModInitializer {
 	public static KeyMapping voiceDeafKey;
 	public static KeyMapping mapZoomInKey;
 	public static KeyMapping mapZoomOutKey;
+	public static KeyMapping mapBigKey;
 	public static KeyMapping notesKey;
 	public static KeyMapping toolsKey;
 	public static KeyMapping stopwatchKey;
@@ -81,11 +82,12 @@ public final class AuroraBoost implements ClientModInitializer {
 		afkKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.afk", InputConstants.KEY_END, CATEGORY));
 		freecamKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.freecam", InputConstants.KEY_F4, CATEGORY));
 		spawnOverlayKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.spawn_overlay", InputConstants.KEY_F7, CATEGORY));
-		emoteKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.emote", InputConstants.KEY_B, CATEGORY));
+		emoteKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.emote", InputConstants.KEY_H, CATEGORY));
 		voiceMuteKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.voice_mute", InputConstants.KEY_COMMA, CATEGORY));
 		voiceDeafKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.voice_deaf", InputConstants.KEY_PERIOD, CATEGORY));
 		mapZoomInKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.map_zoom_in", InputConstants.KEY_PAGEUP, CATEGORY));
 		mapZoomOutKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.map_zoom_out", InputConstants.KEY_PAGEDOWN, CATEGORY));
+		mapBigKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.map_big", InputConstants.KEY_Z, CATEGORY));
 
 		notesKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.notes", InputConstants.KEY_N, CATEGORY));
 		toolsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aurora_boost.tools", InputConstants.UNKNOWN.getValue(), CATEGORY));
@@ -108,6 +110,7 @@ public final class AuroraBoost implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> net.aurora.boost.feature.AutoRelog.joined());
 		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
 			mc.updateTitle();
+			separateEmoteKey(mc);
 			net.aurora.boost.feature.AfkMode.recover(mc);
 		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
@@ -177,6 +180,17 @@ public final class AuroraBoost implements ClientModInitializer {
 		if (System.getProperty("aurora.boost.styletest") != null) StyleTest.install();
 		if (System.getProperty("aurora.boost.openworld") != null) WorldTest.install();
 		LOGGER.info("Aurora Boost {} geladen{}", VERSION, launchedByAurora() ? " (Aurora Client)" : "");
+	}
+
+	private static void separateEmoteKey(Minecraft mc) {
+		AuroraConfig c = AuroraConfig.get();
+		if (c.emoteKeyMoved) return;
+		c.emoteKeyMoved = true;
+		AuroraConfig.markDirty();
+		if (!emoteKey.saveString().equals("key.keyboard.b") || !waypointAddKey.saveString().equals("key.keyboard.b")) return;
+		emoteKey.setKey(emoteKey.getDefaultKey());
+		KeyMapping.resetMapping();
+		mc.options.save();
 	}
 
 	private static void tick(Minecraft mc) {
@@ -261,7 +275,7 @@ public final class AuroraBoost implements ClientModInitializer {
 		net.aurora.boost.map.MapStore.tick(mc);
 	}
 
-	private static final int[] RANGES = {24, 32, 48, 64, 96, 128};
+	private static final int[] RANGES = {16, 24, 32, 48, 64, 96, 128, 192};
 
 	private static void zoomMap(int dir) {
 		AuroraConfig c = AuroraConfig.get();

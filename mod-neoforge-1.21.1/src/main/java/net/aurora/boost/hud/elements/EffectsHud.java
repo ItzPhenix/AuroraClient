@@ -25,7 +25,7 @@ public final class EffectsHud extends HudElement {
 	private int width;
 
 	public EffectsHud() {
-		super("effects", true, HudAnchor.TOP_RIGHT, 4, 54);
+		super("effects", true, HudAnchor.TOP_RIGHT, 4, 106);
 	}
 
 	@Override

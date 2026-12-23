@@ -152,7 +152,7 @@ public final class CosmeticLayer extends RenderLayer<AbstractClientPlayer, Playe
 				ps.popPose();
 			}
 		}
-		extras(ps, nc, st, c, glider, light);
+		extras(ps, nc, st, pl, c, glider, light);
 		if (!c.hat().isEmpty() && st.headEquipment.isEmpty()) {
 			CosmeticModels.Model m = CosmeticModels.get("hat", c.hat());
 			if (m != null) {
@@ -164,10 +164,16 @@ public final class CosmeticLayer extends RenderLayer<AbstractClientPlayer, Playe
 		}
 	}
 
-	private void extras(PoseStack ps, MultiBufferSource nc, State st, Cosmetics.Cosm c, boolean glider, int light) {
+	private void extras(PoseStack ps, MultiBufferSource nc, State st, AbstractClientPlayer pl, Cosmetics.Cosm c, boolean glider, int light) {
 		PlayerModel<AbstractClientPlayer> model = getParentModel();
+		org.joml.Matrix4f root = pl == null ? null : Emotes.root(pl);
+		if (root != null) {
+			ps.pushPose();
+			ps.mulPose(root.invert());
+		}
 		if (!c.aura().isEmpty()) aura(ps, nc, st, CosmeticModels.get("aura", c.aura()), light);
 		if (!c.pet().isEmpty()) drawAt(ps, nc, CosmeticModels.get("pet", c.pet()), st, light, null, 0F);
+		if (root != null) ps.popPose();
 		if (!c.back().isEmpty() && !glider) {
 			float dz = !c.cape().isEmpty() ? 1.2F : st.chestEquipment.isEmpty() ? 0F : 0.8F;
 			drawAt(ps, nc, CosmeticModels.get("back", c.back()), st, light, model.body, dz);

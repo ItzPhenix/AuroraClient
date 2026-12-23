@@ -1,0 +1,16 @@
+.cos-fits { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; margin-top: 12px; }
+.cos-fits > p { grid-column: 1 / -1; margin: 4px 2px; }
+.cf-acts { gap: 8px; margin-top: 12px; }
+.st .cos-fit { padding: 0; overflow: hidden; cursor: pointer; border-radius: 18px; background: rgba(255, 255, 255, .03); }
+.st .cos-fit canvas { display: block; width: 100%; height: auto; aspect-ratio: 30 / 38; background: radial-gradient(70% 60% at 50% 48%, rgba(255, 255, 255, .07), transparent 72%); }
+.st .cos-fit.locked canvas { filter: saturate(.75) brightness(.85); }
+.st .cos-fit.locked:hover canvas { filter: none; }
+.st .cos-fit.on { border-color: color-mix(in srgb, var(--a1) 80%, transparent); background: color-mix(in srgb, var(--a1) 10%, rgba(255, 255, 255, .03)); }
+.cf-t { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 40px; padding: 0 8px 10px 14px; font-size: 13px; }
+.cf-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-t .sub { flex: none; font-size: 11.5px; padding-right: 6px; }
+.cf-t .btn { padding: 6px; }
+.cos-try { width: 100%; margin-top: 10px; padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--a1) 12%, rgba(255, 255, 255, .03)); border: 1px solid color-mix(in srgb, var(--a1) 35%, transparent); font-size: 13px; text-align: left; }
+.cos-try[hidden] { display: none; }
+.ct-h { display: flex; gap: 8px; align-items: baseline; margin-bottom: 4px; }
+.ct-b { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }

@@ -149,7 +149,7 @@
     <circle cx="57" cy="25" r="6" fill="url(#evh3)"/>
     <path d="M9 40c3-2 5-1 7-2 3-1.500 5 0 8-.8s5-.7 8-.2 5-1 8 .2 5-.4 8 .8 5 .4 7 2c4 2.500 4 8.500 0 10.500-3 1.600-5 .4-8 1.400s-5-.2-8 .6-5 0-7 .2-5 .4-8-.4-5 .4-8-.6-5 .2-7-1.200c-4-2-4-8 0-10.500z" fill="url(#evh2)"/></svg>`;
 
-  const CAP_HOSTS = '.card:not(.mrow):not(.cos-quest):not(.cos-card):not(.plus-perk), .scard, .hstat, .set-nav';
+  const CAP_HOSTS = '.card:not(.mrow):not(.cos-quest):not(.cos-card):not(.cos-fit):not(.plus-perk), .scard, .hstat, .set-nav';
   const CAP_UP = 30; const CAP_DOWN = 40; const CAP_SIDE = 12;
   const capCache = new Map(); let capMo = null; let capRo = null;
   const rng = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

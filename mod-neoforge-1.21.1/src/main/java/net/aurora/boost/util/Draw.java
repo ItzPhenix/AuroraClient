@@ -47,6 +47,15 @@ public final class Draw {
 		else g.fill(x0, y0, x1, y1, color);
 	}
 
+	public static void marker(GuiGraphicsExtractor g, int half, int inner, int rim, int color) {
+		if (Theme.clean) {
+			Glass.marker(g, half, inner, rim, color);
+			return;
+		}
+		g.fill(-half, -half, half, half, rim);
+		g.fill(-inner, -inner, inner, inner, color);
+	}
+
 	public static void accentBar(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, float alpha) {
 		int w = x1 - x0;
 		if (w <= 0) return;

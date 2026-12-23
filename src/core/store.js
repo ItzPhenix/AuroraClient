@@ -13,10 +13,27 @@ const defaults = () => ({
 
 let cfg = null;
 
+const read = (f) => {
+  const v = JSON.parse(fs.readFileSync(f, 'utf8'));
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('config');
+  return v;
+};
+
+function load() {
+  const bak = P.config + '.bak';
+  try {
+    const raw = read(P.config);
+    try { fs.copyFileSync(P.config, bak); } catch {  }
+    return raw;
+  } catch (e) {
+    if (e.code !== 'ENOENT') { try { fs.copyFileSync(P.config, `${P.config}.defekt-${Date.now()}`); } catch {  } }
+    try { return read(bak); } catch { return {}; }
+  }
+}
+
 function get() {
   if (!cfg) {
-    let raw = {};
-    try { raw = JSON.parse(fs.readFileSync(P.config, 'utf8')); } catch {  }
+    const raw = load();
     const d = defaults();
     cfg = { ...d, ...raw, settings: { ...d.settings, ...(raw.settings || {}) } };
     cfg.accounts = (cfg.accounts || []).filter((a) => a.type !== 'offline');

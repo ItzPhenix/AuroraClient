@@ -501,6 +501,11 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		add(new UiCycle<>(Tr.get("opt.outline.color"), net.aurora.boost.feature.Visuals.OUTLINE_COLORS, () -> c.outlineColor, v -> c.outlineColor = v, v -> Tr.get("color." + v)), "outline.color");
 		slider("outline.alpha", 10, 100, 5, () -> c.outlineAlpha, v -> c.outlineAlpha = v, suffix(" %"));
 		slider("outline.width", 50, 500, 25, () -> c.outlineWidth, v -> c.outlineWidth = v, suffix(" %"));
+		toggle("handview", () -> c.handView, v -> c.handView = v);
+		slider("handview.scale", 30, 150, 5, () -> c.handScale, v -> c.handScale = v, suffix(" %"));
+		slider("handview.x", -60, 60, 5, () -> c.handX, v -> c.handX = v, v -> String.valueOf(v));
+		slider("handview.y", -60, 60, 5, () -> c.handY, v -> c.handY = v, v -> String.valueOf(v));
+		slider("handview.z", -60, 60, 5, () -> c.handZ, v -> c.handZ = v, v -> String.valueOf(v));
 		toggle("healthtags", () -> c.healthTags, v -> c.healthTags = v);
 		toggle("healthtags.players", () -> c.healthTagsPlayers, v -> c.healthTagsPlayers = v);
 		slider("healthtags.distance", 4, 64, 2, () -> c.healthTagDistance, v -> c.healthTagDistance = v, suffix(" m"));
@@ -597,6 +602,7 @@ public final class AuroraScreen extends AuroraBaseScreen {
 
 	private static final List<Integer> HIT_COLORS = List.of(0xFF0000, 0x8B5CF6, 0x22D3EE, 0x22C55E, 0xFACC15, 0xF472B6, 0xFFFFFF);
 	private static final List<Integer> LOCAL_TIMES = List.of(-1, 0, 6000, 12000, 13000, 18000);
+	private static final List<Integer> MAP_ICONS = List.of(0, 1, 2);
 	private static final List<Integer> SKY_TIMES = List.of(0, 1, 2, 3, 4, 5, 6);
 	private static final List<Integer> SKY_CLOUDS = List.of(0, 1, 2, 3);
 
@@ -613,14 +619,42 @@ public final class AuroraScreen extends AuroraBaseScreen {
 		header("minimap");
 		HudElementConfigToggle();
 		slider("minimap.size", 64, 192, 8, () -> c.minimapSize, v -> c.minimapSize = v, suffix(" px"));
-		slider("minimap.range", 24, 128, 8, () -> c.minimapRange, v -> c.minimapRange = v, suffix(" m"));
+		slider("minimap.range", 16, 192, 8, () -> c.minimapRange, v -> c.minimapRange = v, suffix(" m"));
 		toggle("minimap.round", () -> c.minimapRound, v -> c.minimapRound = v);
 		toggle("minimap.rotate", () -> c.minimapRotate, v -> c.minimapRotate = v);
+		slider("minimap.opacity", 30, 100, 5, () -> c.minimapOpacity, v -> c.minimapOpacity = v, suffix(" %"));
+		toggle("minimap.autozoom", () -> c.minimapAutoZoom, v -> c.minimapAutoZoom = v);
+		toggle("minimap.cone", () -> c.minimapCone, v -> c.minimapCone = v);
+		toggle("minimap.cardinals", () -> c.minimapCardinals, v -> c.minimapCardinals = v);
+		header("minimap_layers");
+		toggle("minimap.textures", () -> c.minimapTextures, v -> c.minimapTextures = v);
+		toggle("minimap.night", () -> c.minimapNight, v -> c.minimapNight = v);
+		toggle("minimap.caves", () -> c.minimapCaves, v -> c.minimapCaves = v);
+		toggle("minimap.trail", () -> c.minimapTrail, v -> c.minimapTrail = v);
+		toggle("minimap.contours", () -> c.minimapContours, v -> c.minimapContours = v);
+		toggle("minimap.grid", () -> c.minimapGrid, v -> c.minimapGrid = v);
+		toggle("minimap.slime", () -> c.minimapSlime, v -> c.minimapSlime = v);
+		header("minimap_radar");
+		toggle("minimap.waypoints", () -> c.minimapWaypoints, v -> c.minimapWaypoints = v);
 		toggle("minimap.players", () -> c.minimapPlayers, v -> c.minimapPlayers = v);
+		toggle("minimap.names", () -> c.minimapNames, v -> c.minimapNames = v);
 		toggle("minimap.mobs", () -> c.minimapMobs, v -> c.minimapMobs = v);
+		toggle("minimap.hostile", () -> c.minimapHostile, v -> c.minimapHostile = v);
+		toggle("minimap.passive", () -> c.minimapPassive, v -> c.minimapPassive = v);
 		toggle("minimap.items", () -> c.minimapItems, v -> c.minimapItems = v);
-		slider("freecam.speed", 1, 20, 1, () -> c.freecamSpeed, v -> c.freecamSpeed = v, suffix("x"));
+		add(new UiCycle<>(Tr.get("opt.minimap.icons"), MAP_ICONS, () -> c.minimapIcons, v -> {
+			c.minimapIcons = v;
+			changed();
+		}, v -> Tr.get("minimap.icons." + v)), "minimap.icons");
+		toggle("minimap.heights", () -> c.minimapHeights, v -> c.minimapHeights = v);
+		header("minimap_info");
 		toggle("minimap.coords", () -> c.minimapCoords, v -> c.minimapCoords = v);
+		toggle("minimap.portal", () -> c.minimapPortal, v -> c.minimapPortal = v);
+		toggle("minimap.biome", () -> c.minimapBiome, v -> c.minimapBiome = v);
+		toggle("minimap.time", () -> c.minimapTime, v -> c.minimapTime = v);
+		toggle("minimap.light", () -> c.minimapLight, v -> c.minimapLight = v);
+		header("freecam");
+		slider("freecam.speed", 1, 20, 1, () -> c.freecamSpeed, v -> c.freecamSpeed = v, suffix("x"));
 		header("afk");
 		UiButton afk = new UiButton(Tr.get("afk.start"), true, () -> {
 			if (minecraft.player != null) {

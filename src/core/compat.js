@@ -54,7 +54,20 @@ function parseV(v) {
   const s = String(v).split('+')[0];
   const m = /^([0-9]+(?:\.[0-9xX*]+)*)(?:-(.*))?$/.exec(s);
   if (!m) return { nums: [0], pre: null };
-  return { nums: m[1].split('.').map((x) => (/^[xX*]$/.test(x) ? 'x' : parseInt(x, 10))), pre: m[2] || null };
+  return { nums: m[1].split('.').map((x) => (/^[xX*]$/.test(x) ? 'x' : parseInt(x, 10))), pre: m[2] ?? null };
+}
+function cmpPre(a, b) {
+  const x = a ? a.split('.') : []; const y = b ? b.split('.') : [];
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    if (x[i] === undefined) return -1;
+    if (y[i] === undefined) return 1;
+    if (x[i] === y[i]) continue;
+    const p = /^\d+$/.test(x[i]); const q = /^\d+$/.test(y[i]);
+    if (p && q) { if (+x[i] !== +y[i]) return +x[i] < +y[i] ? -1 : 1; continue; }
+    if (p !== q) return p ? -1 : 1;
+    return x[i] < y[i] ? -1 : 1;
+  }
+  return 0;
 }
 function cmp(a, b) {
   const x = parseV(a); const y = parseV(b);
@@ -66,14 +79,13 @@ function cmp(a, b) {
   if (x.pre === y.pre) return 0;
   if (x.pre === null) return 1;
   if (y.pre === null) return -1;
-  return x.pre < y.pre ? -1 : 1;
+  return cmpPre(x.pre, y.pre);
 }
 function matchOne(version, cond) {
   cond = cond.trim();
   if (!cond || cond === '*') return true;
   const m = /^(>=|<=|>|<|=|~|\^)?\s*(.+)$/.exec(cond);
-  const op = m[1] || '='; let ref = m[2];
-  if (ref.endsWith('-')) ref = ref.slice(0, -1);
+  const op = m[1] || '='; const ref = m[2];
   if (/[xX*]/.test(ref)) {
     const r = parseV(ref).nums; const v = parseV(version).nums;
     for (let i = 0; i < r.length; i++) if (r[i] !== 'x' && r[i] !== (v[i] ?? 0)) return false;

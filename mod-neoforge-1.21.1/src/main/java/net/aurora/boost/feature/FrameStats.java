@@ -1,13 +1,12 @@
 package net.aurora.boost.feature;
 
-import java.util.Arrays;
 
 public final class FrameStats {
-	private static final int CAPACITY = 2048;
+	private static final int CAPACITY = 16384;
 	private static final long WINDOW_NS = 5_000_000_000L;
 	private static final long[] frameNs = new long[CAPACITY];
 	private static final long[] stampNs = new long[CAPACITY];
-	private static final long[] scratch = new long[CAPACITY];
+	private static final long[] slowest = new long[CAPACITY / 100 + 1];
 	private static int head;
 	private static int count;
 	private static long lastFrame;
@@ -42,7 +41,7 @@ public final class FrameStats {
 		for (int i = 0; i < count; i++) {
 			int idx = (head - 1 - i + CAPACITY) % CAPACITY;
 			if (now - stampNs[idx] > WINDOW_NS) break;
-			scratch[n++] = frameNs[idx];
+			n++;
 			sum += frameNs[idx];
 		}
 		if (n < 10) {
@@ -51,10 +50,27 @@ public final class FrameStats {
 			return;
 		}
 		average = (int) Math.round(1e9 / (sum / (double) n));
-		Arrays.sort(scratch, 0, n);
 		int worst = Math.max(1, n / 100);
+		int kept = 0;
+		for (int i = 0; i < n; i++) {
+			long dt = frameNs[(head - 1 - i + CAPACITY) % CAPACITY];
+			if (kept == worst && dt <= slowest[0]) continue;
+			int at = kept < worst ? kept++ : 0;
+			if (at == 0 && kept == worst) {
+				while (at + 1 < kept && slowest[at + 1] < dt) {
+					slowest[at] = slowest[at + 1];
+					at++;
+				}
+			} else {
+				while (at > 0 && slowest[at - 1] > dt) {
+					slowest[at] = slowest[at - 1];
+					at--;
+				}
+			}
+			slowest[at] = dt;
+		}
 		long worstSum = 0;
-		for (int i = n - worst; i < n; i++) worstSum += scratch[i];
+		for (int i = 0; i < kept; i++) worstSum += slowest[i];
 		onePercentLow = (int) Math.round(1e9 / (worstSum / (double) worst));
 	}
 

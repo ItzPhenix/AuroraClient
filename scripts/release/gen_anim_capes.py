@@ -778,6 +778,276 @@ def reactor(t):
 
 
 
+def _mask(draw):
+    im = Image.new('L', (W * 2, H * 2), 0)
+    draw(ImageDraw.Draw(im), W * 2, H * 2)
+    return np.asarray(im.resize((W, H), Image.LANCZOS), np.float32) / 255
+
+
+def _over(img, m, col):
+    m = np.clip(m, 0, 1)[..., None]
+    return img * (1 - m) + m * (col if isinstance(col, np.ndarray) else hx(col))
+
+
+def soulking(t):
+    img = ramp(Y, [(0, '030A0C'), (0.55, '06221F'), (1, '0B3B36')])
+    fire = np.zeros((H, W), np.float32)
+    for f, sp, a, ph in ((3, 1, 0.5, 0.1), (5, 2, 0.32, 0.4), (9, 3, 0.2, 0.7)):
+        fire += a * np.sin(TAU * (X * f + ph) + 1.6 * np.sin(TAU * (Y * 1.5 + t * sp + ph)) + TAU * t * sp)
+    h = np.clip((Y - 0.72 + 0.13 * fire) / 0.28, 0, 1)
+    img = _over(img, h ** 1.1, ramp(h, [(0, '0F766E'), (0.45, '2DD4BF'), (0.8, 'CCFBF1'), (1, 'FFFFFF')]))
+    bobv = 0.012 * math.sin(TAU * t)
+
+    def P(x, y, w, hh): return (x * w, (y + bobv) * hh)
+
+    def sk(d, w, hh):
+        d.ellipse([*P(0.24, 0.235, w, hh), *P(0.76, 0.535, w, hh)], fill=255)
+        d.rounded_rectangle([*P(0.34, 0.45, w, hh), *P(0.66, 0.605, w, hh)], int(0.04 * w), fill=255)
+
+    def holes(d, w, hh):
+        for s in (-1, 1):
+            cx = 0.5 + s * 0.118
+            d.ellipse([*P(cx - 0.085, 0.375, w, hh), *P(cx + 0.085, 0.475, w, hh)], fill=255)
+        d.polygon([P(0.5, 0.468, w, hh), P(0.462, 0.515, w, hh), P(0.538, 0.515, w, hh)], fill=255)
+        for k in range(6): d.line([P(0.375 + k * 0.05, 0.545, w, hh), P(0.375 + k * 0.05, 0.6, w, hh)], fill=255, width=max(1, int(0.012 * w)))
+        d.line([P(0.35, 0.572, w, hh), P(0.65, 0.572, w, hh)], fill=255, width=max(1, int(0.01 * w)))
+
+    def cr(d, w, hh):
+        d.polygon([P(x, y, w, hh) for x, y in ((0.24, 0.29), (0.2, 0.13), (0.32, 0.205), (0.36, 0.07), (0.44, 0.19), (0.5, 0.035), (0.56, 0.19), (0.64, 0.07), (0.68, 0.205), (0.8, 0.13), (0.76, 0.29), (0.5, 0.255))], fill=255)
+    S0, HO, C0 = _mask(sk), _mask(holes), _mask(cr)
+    img += glow(np.clip(S0 + C0, 0, 1)[..., None] * hx('14B8A6'), 9 * SS, 0.85)
+    img = _over(img, S0, ramp(np.clip((Y - 0.23) / 0.38 + 0.5 * np.abs(X - 0.44), 0, 1), [(0, 'FBF7E8'), (0.6, 'D3C8A8'), (1, '7E7357')]))
+    img = _over(img, HO, '04090A')
+    img = _over(img, C0, ramp(np.clip((Y - 0.03) / 0.26, 0, 1), [(0, 'E6FFFA'), (0.4, '5EAFA8'), (1, '17383B')]))
+    eye = np.zeros((H, W), np.float32)
+    for s in (-1, 1): eye += np.exp(-(((X - 0.5 - s * 0.118) / 0.034) ** 2 + ((Y - 0.428 - bobv) / 0.02) ** 2))
+    img += eye[..., None] * hx('99F6E4') * (1 + 0.25 * math.sin(TAU * t * 2)) + glow(eye[..., None] * hx('2DD4BF'), 4 * SS, 1.3)
+    rr = random.Random(1701)
+    for k in range(16):
+        x0, ph, r0 = rr.uniform(0.06, 0.94), rr.random(), rr.uniform(0.006, 0.014)
+        u = (ph + t) % 1
+        y = 0.95 - 0.9 * u
+        x = x0 + 0.03 * math.sin(TAU * (2 * t + ph))
+        img += (np.exp(-(((X - x) / r0) ** 2 + ((Y - y) / (r0 * 1.1)) ** 2)) * math.sin(math.pi * u))[..., None] * hx('A7F3E4')
+    return frame(img, '0B2B2A', '2DD4BF')
+
+
+def moonlight(t):
+    hz = 0.6
+    img = ramp(Y / hz, [(0, '080B24'), (0.6, '1E2560'), (1, '5B66B8')])
+    img += stars(t, 1711, 60, 1.1, True, 'EEF2FF') * (Y < hz)[..., None]
+    asp = W / H
+    r = np.sqrt(((X - 0.5) * asp) ** 2 + (Y - 0.27) ** 2)
+    R = 0.155
+    disc = np.clip((R - r) * H / 2, 0, 1)
+    crat = 0.5 * waves(0, 1712, 5, (3, 9), (0, 0)) + 0.5 * waves(0, 1713, 4, (8, 15), (0, 0))
+    img += (np.exp(-np.clip(r - R, 0, 9) * 11) * (0.42 + 0.05 * math.sin(TAU * t)))[..., None] * hx('C7D2FE')
+    img = _over(img, disc, ramp(np.clip(crat * 1.05 - 0.1 + 0.35 * (r / R) ** 3, 0, 1), [(0, 'FFFFFF'), (0.5, 'FFF6D8'), (1, 'C9B98A')]))
+    for k, (y0, sp, a) in enumerate(((0.36, 1, 0.75), (0.2, -1, 0.5), (0.47, 1, 0.65))):
+        cl = np.zeros((H, W), np.float32)
+        x0 = (0.2 + 0.33 * k + sp * t) % 1
+        for dx in (-1, 0, 1):
+            for j in range(5): cl = np.maximum(cl, np.exp(-(((X - x0 - dx - (j - 2) * 0.09) / 0.085) ** 2 + ((Y - y0 - 0.008 * (j % 2)) / 0.013) ** 2)))
+        img = _over(img, cl * a, 'A5B0E8')
+
+    def hills(d, w, hh):
+        d.polygon([(0, hz * hh)] + [(x / 40 * w, (hz - 0.035 - 0.028 * math.sin(x * 0.33) - 0.016 * math.sin(x * 0.9 + 1)) * hh) for x in range(41)] + [(w, hz * hh)], fill=255)
+    img = _over(img, _mask(hills), '0B0F2E')
+    sea = Y > hz
+    d = np.clip((Y - hz) / (1 - hz), 0, 1)
+    water = ramp(d, [(0, '48539F'), (0.35, '1B2258'), (1, '070A22')])
+    img = np.where(sea[..., None], water, img)
+    wob = 0.03 * d * np.sin(TAU * (Y * 26 / (0.5 + d) - t * 2)) + 0.016 * np.sin(TAU * (Y * 47 + t * 3))
+    width = 0.1 + 0.1 * d
+    glit = np.clip(1 - np.abs(X - 0.5 + wob) / width, 0, 1) ** 0.7 * (0.45 + 0.55 * np.sin(TAU * (Y * 44 / (0.6 + d) - t * 2) + 3 * np.sin(X * 22)))
+    img += (np.clip(glit, 0, 1) * sea * (1 - 0.45 * d))[..., None] * hx('FFF3CC') * 0.95
+    img += ((np.sin(TAU * (Y * 60 / (0.6 + d) - t) + 5 * np.sin(X * 14 + TAU * t)) > 0.93) * sea * 0.16)[..., None] * hx('A5B4FC')
+    return frame(img, '141A45', 'E0E7FF')
+
+
+def _blade(d, w, hh, cx, y0, y1, bw, tilt=0.0):
+    def p(u, v): return ((cx + v + tilt * (u - 0.5)) * w, (y0 + (y1 - y0) * u) * hh)
+    return p
+
+
+def bladestorm(t):
+    asp = W / H
+    img = ramp(Y, [(0, '1A0509'), (0.5, '4A0A16'), (1, '14060A')])
+    r, a = np.sqrt(((X - 0.5) * asp) ** 2 + (Y - 0.45) ** 2), np.arctan2(Y - 0.45, (X - 0.5) * asp)
+    img += ((0.5 + 0.5 * np.cos(a * 14 + TAU * t)) ** 3 * np.exp(-r * 4.5))[..., None] * hx('F59E0B') * 0.55
+    ringm = np.exp(-((r - 0.27) / 0.006) ** 2) + np.exp(-((r - 0.235) / 0.004) ** 2) * 0.7
+    ringm += (np.abs(r - 0.2525) < 0.013) * (np.cos(a * 18 - TAU * t) > 0.55) * 0.75
+    img += ringm[..., None] * hx('FBBF24') + glow(ringm[..., None] * hx('F59E0B'), 4 * SS, 0.8)
+
+    def sw(cx, cy, L, ang, bw):
+        ca, sa = math.cos(ang), math.sin(ang)
+
+        def q(u, v, w, hh): return ((cx + (u * ca - v * sa) / asp) * w, (cy + u * sa + v * ca) * hh)
+        def left(d, w, hh): d.polygon([q(u, v, w, hh) for u, v in ((-L * 0.42, 0), (-L * 0.42, bw), (L * 0.42, bw * 0.8), (L * 0.55, 0))], fill=255)
+        def right(d, w, hh): d.polygon([q(u, v, w, hh) for u, v in ((-L * 0.42, 0), (-L * 0.42, -bw), (L * 0.42, -bw * 0.8), (L * 0.55, 0))], fill=255)
+        def gold(d, w, hh):
+            d.polygon([q(u, v, w, hh) for u, v in ((-L * 0.42, bw * 2.9), (-L * 0.455, bw * 2.9), (-L * 0.475, 0), (-L * 0.455, -bw * 2.9), (-L * 0.42, -bw * 2.9), (-L * 0.435, 0))], fill=255)
+            x, y = q(-L * 0.625, 0, w, hh)
+            k = bw * 0.95 * hh
+            d.ellipse([x - k, y - k, x + k, y + k], fill=255)
+        def grip(d, w, hh): d.polygon([q(u, v, w, hh) for u, v in ((-L * 0.45, bw * 0.45), (-L * 0.6, bw * 0.4), (-L * 0.6, -bw * 0.4), (-L * 0.45, -bw * 0.45))], fill=255)
+        def core(d, w, hh): d.line([q(-L * 0.38, 0, w, hh), q(L * 0.36, 0, w, hh)], fill=255, width=max(2, int(bw * 0.45 * hh)))
+        return [_mask(f) for f in (left, right, grip, gold, core)]
+    for k in range(6):
+        b = TAU * k / 6 + TAU * t / 6
+        cx, cy = 0.5 + 0.335 * math.cos(b), 0.45 + 0.335 * math.sin(b) * 1.05
+        l, r_, g_, o_, c_ = sw(cx, cy, 0.19, b, 0.0125)
+        img = _over(img, np.clip(l + r_ + o_, 0, 1) * 0.95, 'D8A23A')
+        img = _over(img, l, 'E2E8F0'); img = _over(img, r_, '7C8BA1'); img = _over(img, c_ * 0.9, 'FFF3C4')
+    l, r_, g_, o_, c_ = sw(0.5, 0.47, 0.72, math.pi / 2, 0.036)
+    allm = np.clip(l + r_ + g_ + o_, 0, 1)
+    img += glow(allm[..., None] * hx('F59E0B'), 7 * SS, 0.8)
+    sweep = np.exp(-(((Y - X * 0.3) - (t * 1.7 - 0.45)) / 0.035) ** 2)[..., None]
+    img = _over(img, l, ramp(Y, [(0, 'FFFFFF'), (0.6, 'DCE4EF'), (1, 'A7B4C7')]) + sweep * 0.6)
+    img = _over(img, r_, ramp(Y, [(0, 'A9B6C9'), (0.6, '75849B'), (1, '4B5A70')]) + sweep * 0.6)
+    img = _over(img, g_, '5B1A2C'); img = _over(img, o_, ramp(np.abs(X - 0.5) * 3 + 0.2, [(0, 'FFF3C4'), (0.5, 'F2C14E'), (1, '9A6516')]))
+    img = _over(img, c_, ramp(np.full((H, W), 0.5 + 0.5 * math.sin(TAU * t), np.float32), [(0, 'F59E0B'), (1, 'FFFBEB')]))
+    rr = random.Random(1721)
+    for k in range(20):
+        x0, ph, s0 = rr.random(), rr.random(), rr.uniform(0.004, 0.009)
+        u = (ph + t) % 1
+        img += (np.exp(-(((X - x0 - 0.03 * math.sin(TAU * (t + ph))) / s0) ** 2 + ((Y - 1 + u) / s0) ** 2)) * math.sin(math.pi * u))[..., None] * hx('FDBA74') * 1.2
+    return frame(img, '3B0A14', 'F2C14E')
+
+
+def greatwave(t):
+    asp = W / H
+    img = ramp(Y, [(0, 'F6E7C8'), (0.45, 'F3C9A5'), (0.7, 'E89B83'), (1, 'E89B83')])
+    rs = np.sqrt(((X - 0.68) * asp) ** 2 + (Y - 0.2) ** 2)
+    img = _over(img, np.clip((0.092 - rs) * H / 2, 0, 1), 'D93A2B')
+
+    def fuji(d, w, hh): d.polygon([(0.0 * w, 0.62 * hh), (0.2 * w, 0.44 * hh), (0.27 * w, 0.44 * hh), (0.52 * w, 0.62 * hh)], fill=255)
+    def snow(d, w, hh): d.polygon([(x * w, y * hh) for x, y in ((0.125, 0.508), (0.2, 0.44), (0.27, 0.44), (0.36, 0.504), (0.31, 0.492), (0.275, 0.52), (0.235, 0.492), (0.19, 0.518))], fill=255)
+    img = _over(img, _mask(fuji), '5C7FA6'); img = _over(img, _mask(snow), 'FFFDF5')
+    s = math.sin(TAU * t)
+    c = math.cos(TAU * t)
+
+    def cr(pts, n=9):
+        ext = [pts[0]] + pts + [pts[-1]]
+        out = []
+        for i in range(1, len(ext) - 2):
+            p0, p1, p2, p3 = ext[i - 1:i + 3]
+            for k in range(n):
+                q = k / n
+                out.append(tuple(0.5 * (2 * p1[j] + (p2[j] - p0[j]) * q + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * q * q + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * q ** 3) for j in (0, 1)))
+        return out + [pts[-1]]
+    sx, sy = 0.012 * s, 0.01 * c
+    crest = cr([(1.06, 0.44), (0.9, 0.355), (0.72, 0.29), (0.52, 0.285), (0.34, 0.345), (0.23, 0.44), (0.2, 0.52)])
+    lip = cr([(0.2, 0.52), (0.29, 0.455), (0.4, 0.425), (0.51, 0.455), (0.565, 0.54), (0.53, 0.65), (0.4, 0.75), (0.2, 0.8)])
+    shape = [(x + sx, y + sy) for x, y in crest + lip] + [(0.2, 0.95), (1.06, 0.95)]
+    body = _mask(lambda d, w, hh: d.polygon([(x * w, y * hh) for x, y in shape], fill=255))
+    cxw, cyw = 0.42 + sx, 0.62 + sy
+    rw = np.sqrt(((X - cxw) * asp * 1.25) ** 2 + (Y - cyw) ** 2)
+    lines = 0.5 + 0.5 * np.sin(TAU * (rw * 21 + 0.5 * np.sin(np.arctan2(Y - cyw, X - cxw) * 2) - t * 2))
+    img = _over(img, body, ramp(np.clip(lines, 0, 1), [(0, '0F2C59'), (0.5, '1D4F8F'), (0.78, '3C7FB8'), (0.9, 'DCEBF2'), (1, 'FFFFFF')]))
+    rr = random.Random(1731)
+    for k, (x, y) in enumerate(crest[::2] + lip[:22:2]):
+        q = rr.uniform(0.013, 0.026) * (1 + 0.15 * math.sin(TAU * (t + rr.random()))) * (1 if k < 27 else 0.6)
+        for m_ in range(2):
+            ox, oy = rr.uniform(-0.02, 0.02), rr.uniform(-0.012, 0.012)
+            d2 = np.sqrt(((X - x - sx - ox) * asp) ** 2 + (Y - y - sy - oy) ** 2)
+            img = _over(img, np.clip((q - d2) * H / 1.6, 0, 1), 'FFFFFF')
+    for k in range(22):
+        ph, x0 = rr.random(), rr.uniform(0.0, 0.5)
+        u = (ph + t) % 1
+        x, y, q = x0 - 0.06 * u, 0.36 + 0.3 * u * u - 0.05 * math.sin(math.pi * u), rr.uniform(0.004, 0.009)
+        img = _over(img, np.clip((q - np.sqrt(((X - x) * asp) ** 2 + (Y - y) ** 2)) * H / 1.4, 0, 1) * math.sin(math.pi * u), 'FFFFFF')
+    for k, (y0, amp, c0, c1) in enumerate(((0.76, 0.02, '2E6BA6', 'EAF4F8'), (0.84, 0.024, '1B4B87', 'D5E9F2'), (0.92, 0.02, '0F2C59', 'B9D7E8'))):
+        dirn = 1 if k % 2 else -1
+        yy = y0 + amp * np.sin(TAU * (X * 2 + dirn * t + k * 0.3)) + amp * 0.35 * np.sin(TAU * (X * 5 - dirn * t))
+        img = _over(img, np.clip((Y - yy) * H / 2, 0, 1), c0)
+        img = _over(img, np.exp(-((Y - yy - 0.006) / 0.008) ** 2), c1)
+        img = _over(img, np.exp(-((Y - yy - 0.034) / 0.004) ** 2) * 0.5, c1)
+    return frame(img, '0F2C59', 'F6E7C8')
+
+
+def eventhorizon(t):
+    asp = W / H
+    img = ramp(Y, [(0, '03020A'), (0.5, '0B0618'), (1, '04030C')])
+    img += (np.clip(waves(t, 1741, 6, (1, 4), (1, 1)) - 0.45, 0, 1) ** 1.3)[..., None] * hx('4C1D95') * 0.9
+    dx, dy = (X - 0.5) * asp, Y - 0.45
+    ca, sa = math.cos(-0.32), math.sin(-0.32)
+    u, v = dx * ca - dy * sa, dx * sa + dy * ca
+    r = np.hypot(u, v)
+    img += stars(t, 1742, 55, 1.1, True, 'E9E5FF') * np.clip((r - 0.17) * 20, 0, 1)[..., None]
+    R = 0.112
+    fire = [(0, '7C1D0B'), (0.35, 'EA580C'), (0.7, 'FDBA74'), (1, 'FFFBEB')]
+    halo = np.exp(-np.abs(r - R * 1.17) / 0.011)
+    ang = np.arctan2(v, u)
+    tex = 0.72 + 0.28 * np.sin(ang * 5 - TAU * t + 9 * r * 6)
+    img = img * (1 - np.clip(halo, 0, 1)[..., None]) + ramp(np.clip(halo * tex, 0, 1), fire) * np.clip(halo * 1.15, 0, 1)[..., None]
+    arch = np.exp(-(((np.hypot(u, v * 1.02) - R * 1.42) / 0.022) ** 2)) * (v < 0.01) * 0.8
+    img += arch[..., None] * ramp(np.clip(tex, 0, 1), fire) * 0.75
+    img *= np.clip((r - R) * 60, 0, 1)[..., None]
+    e = np.hypot(u, v / 0.155)
+    band = np.clip((e - R * 1.25) * 18, 0, 1) * np.clip((0.315 - e) * 8, 0, 1)
+    a2 = np.arctan2(v / 0.155, u)
+    swirl = 0.5 + 0.26 * np.sin(a2 * 4 - TAU * t * 2 + e * 60) + 0.24 * np.sin(e * 170 + a2 * 2 - TAU * t)
+    heat = np.clip(swirl * 0.7 + (1 - (e - 0.12) / 0.2) * 0.45, 0, 1) * (1 - 0.3 * u / 0.3)
+    front = band * ((v > -0.004) | (r > R * 1.05))
+    img = _over(img, np.clip(front * 1.1, 0, 1), ramp(np.clip(heat, 0, 1), fire))
+    img += glow((front * np.clip(heat, 0, 1) + halo * 0.7)[..., None] * hx('FB923C'), 7 * SS, 0.75)
+    jet = np.exp(-(u / (0.006 + 0.05 * np.abs(v))) ** 2) * np.clip((np.abs(v) - R * 1.1) * 12, 0, 1) * np.exp(-np.abs(v) * 3.2) * (0.75 + 0.25 * np.sin(TAU * (np.abs(v) * 9 - t * 2)))
+    img += jet[..., None] * hx('93C5FD') * 0.9
+    return frame(img, '0B0618', 'FB923C')
+
+
+PIX = {
+    'inv': ('00100000100', '00010001000', '00111111100', '01101110110', '11111111111', '10111111101', '10100000101', '00011011000'),
+    'inv2': ('00100000100', '10010001001', '10111111101', '11101110111', '11111111111', '01111111110', '00100000100', '01000000010'),
+    'ship': ('0000001000000', '0000011100000', '0000011100000', '0111111111110', '1111111111111', '1111111111111', '1111111111111'),
+    'heart': ('0110110', '1111111', '1111111', '0111110', '0011100', '0001000'),
+}
+
+
+def arcade(t):
+    gw, gh = 40, 64
+    g = np.zeros((gh, gw, 3), np.float32)
+    g[:] = hx('07071A')
+    f = int(round(t * N)) % N
+    rr = random.Random(1751)
+    for k in range(34):
+        x, y, s = rr.randrange(2, gw - 2), rr.randrange(gh), rr.choice([1, 1, 2])
+        g[(y + f * gh * s // N) % gh, x] = hx(('3B3F78', '6B70B8')[s - 1])
+
+    def put(name, x, y, col):
+        for j, row in enumerate(PIX[name]):
+            for i, ch in enumerate(row):
+                if ch == '1' and 0 <= x + i < gw and 0 <= y + j < gh: g[y + j, x + i] = hx(col)
+    step = [0, 1, 2, 3, 3, 2, 1, 0, -1, -2, -2, -1][f]
+    hit = 6 <= f <= 8
+    for r, col in enumerate(('F472B6', '22D3EE', 'A3E635')):
+        for c in range(2):
+            x, y = 7 + c * 15 + step, 12 + r * 11
+            if r == 2 and c == 1 and f >= 6:
+                if hit:
+                    for q in range(8):
+                        a = q * math.pi / 4
+                        rad = 2 + (f - 6) * 2
+                        yy, xx = int(y + 4 + rad * math.sin(a)), int(x + 5 + rad * math.cos(a))
+                        if 0 <= yy < gh and 0 <= xx < gw: g[yy, xx] = hx(('FFFFFF', 'FDE047', 'FB923C')[f - 6])
+                continue
+            put('inv' if f // 2 % 2 == 0 else 'inv2', x, y, col)
+    put('ship', 21, 53, 'FDE047')
+    if f < 6:
+        y = 51 - f * 2
+        for q in range(3): g[max(0, y - q), 27] = hx('FFFFFF')
+    for q in range(3): put('heart', 4 + q * 9, 3, 'EF4444' if q < 2 or f % 4 < 2 else '4B1520')
+    for b in range(2):
+        for j in range(3):
+            for i in range(7):
+                if not (j == 2 and 2 <= i <= 4) and (i + j * 3 + b) % 9 != 8: g[46 + j, 6 + b * 21 + i] = hx('34D399')
+    big = np.repeat(np.repeat(g, H // gh, 0), W // gw, 1)
+    scan = 0.86 + 0.14 * (np.arange(H) % (H // gh) < H // gh * 0.75)[:, None, None]
+    img = big * scan + glow(big, 3 * SS, 0.55)
+    return frame(img, '1E1B4B', 'F472B6')
+
+
 MOTIFS = {
     'celestial': (celestial, 'feather', 'F7D774', 'FFF7D6', 'FFFFFF'),
     'abyss': (abyss, 'bat', '1A0B2E', 'A855F7', 'F0ABFC'),
@@ -809,6 +1079,12 @@ MOTIFS = {
     'rainbowsky': (rainbowsky, 'feather', 'F9A8D4', 'C4B5FD', 'FFFFFF'),
     'bloodmoon': (bloodmoon, 'bat', '1C0306', 'BE123C', 'FDA4AF'),
     'reactor': (reactor, 'tech', '1F2937', '22D3EE', 'E0F2FE'),
+    'soulking': (soulking, 'bat', '0B3B36', '2DD4BF', 'F0FDFA'),
+    'moonlight': (moonlight, 'feather', '1E2560', 'A5B4FC', 'FFF6D8'),
+    'bladestorm': (bladestorm, 'tech', '4A0A16', 'F2C14E', 'E2E8F0'),
+    'greatwave': (greatwave, 'petal', '0F2C59', '3C7FB8', 'FFFFFF'),
+    'eventhorizon': (eventhorizon, 'flame', '0B0618', 'EA580C', 'FFFBEB'),
+    'arcade': (arcade, 'tech', '07071A', 'F472B6', '22D3EE'),
 }
 
 

@@ -3,6 +3,7 @@ package net.aurora.boost.feature;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import org.joml.Matrix4f;
 
 public final class Emotes {
 	private Emotes() {
@@ -26,7 +28,10 @@ public final class Emotes {
 	private record Key(float t, float x, float y, float z) {
 	}
 
-	private record Def(float len, boolean loop, Map<String, Key[]> parts) {
+	private record Def(float len, boolean loop, Map<String, Key[]> parts, Key[] root, Key[] move, float pivot, boolean linear) {
+	}
+
+	private record Frame(Def def, float t, float w) {
 	}
 
 	private static final class Play {
@@ -55,22 +60,24 @@ public final class Emotes {
 					JsonObject o = root.getAsJsonObject(id);
 					Map<String, Key[]> parts = new LinkedHashMap<>();
 					JsonObject p = o.getAsJsonObject("parts");
-					for (String part : p.keySet()) {
-						JsonArray a = p.getAsJsonArray(part);
-						Key[] k = new Key[a.size()];
-						for (int i = 0; i < k.length; i++) {
-							JsonArray e = a.get(i).getAsJsonArray();
-							k[i] = new Key(e.get(0).getAsFloat(), e.get(1).getAsFloat(), e.get(2).getAsFloat(), e.get(3).getAsFloat());
-						}
-						parts.put(part, k);
-					}
-					m.put(id, new Def(o.get("len").getAsFloat(), o.has("loop") && o.get("loop").getAsBoolean(), parts));
+					for (String part : p.keySet()) parts.put(part, keys(p.getAsJsonArray(part)));
+					m.put(id, new Def(o.get("len").getAsFloat(), o.has("loop") && o.get("loop").getAsBoolean(), parts, o.has("root") ? keys(o.getAsJsonArray("root")) : null, o.has("move") ? keys(o.getAsJsonArray("move")) : null,
+						o.has("pivot") ? o.get("pivot").getAsFloat() : 12F, o.has("lin") && o.get("lin").getAsBoolean()));
 				}
 			}
 		} catch (Exception e) {
 			AuroraBoost.LOGGER.warn("emotes.json nicht lesbar: {}", e.toString());
 		}
 		return defs = m;
+	}
+
+	private static Key[] keys(JsonArray a) {
+		Key[] k = new Key[a.size()];
+		for (int i = 0; i < k.length; i++) {
+			JsonArray e = a.get(i).getAsJsonArray();
+			k[i] = new Key(e.get(0).getAsFloat(), e.get(1).getAsFloat(), e.get(2).getAsFloat(), e.get(3).getAsFloat());
+		}
+		return k;
 	}
 
 	public static List<String> ids() {
@@ -141,12 +148,12 @@ public final class Emotes {
 		return !d.loop && (now - p.start) / 1000F >= d.len;
 	}
 
-	private static float value(Key[] k, float t, int axis) {
+	private static float value(Key[] k, float t, int axis, boolean linear) {
 		if (t <= k[0].t) return pick(k[0], axis);
 		for (int i = 0; i + 1 < k.length; i++) {
 			if (t < k[i + 1].t) {
 				float u = (t - k[i].t) / Math.max(1e-4F, k[i + 1].t - k[i].t);
-				u = u * u * (3 - 2 * u);
+				if (!linear) u = u * u * (3 - 2 * u);
 				return pick(k[i], axis) + (pick(k[i + 1], axis) - pick(k[i], axis)) * u;
 			}
 		}
@@ -159,21 +166,9 @@ public final class Emotes {
 
 	public static void apply(PlayerModel m, AvatarRenderState st) {
 		if (playing.isEmpty()) return;
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null || !(mc.level.getEntity(st.id) instanceof AbstractClientPlayer pl)) return;
-		Play p = playing.get(pl.getGameProfile().name().toLowerCase(Locale.ROOT));
-		if (p == null) return;
-		Def d = defs().get(p.id);
-		if (d == null) return;
-		long now = System.currentTimeMillis();
-		float t = (now - p.start) / 1000F;
-		float w = Math.min(1F, t / 0.15F);
-		if (!d.loop) w = Math.min(w, (d.len - t) / 0.25F);
-		if (p.stop >= 0) w = Math.min(w, 1F - (now - p.stop) / 300F);
-		w = Math.max(0F, Math.min(1F, w));
-		if (w <= 0F) return;
-		float tt = d.loop ? t % d.len : Math.min(t, d.len);
-		for (Map.Entry<String, Key[]> e : d.parts.entrySet()) {
+		Frame f = frame(st.id);
+		if (f == null) return;
+		for (Map.Entry<String, Key[]> e : f.def.parts.entrySet()) {
 			ModelPart part = switch (e.getKey()) {
 				case "head" -> m.head;
 				case "body" -> m.body;
@@ -185,9 +180,54 @@ public final class Emotes {
 			};
 			if (part == null) continue;
 			Key[] k = e.getValue();
-			part.xRot += ((float) Math.toRadians(value(k, tt, 0)) - part.xRot) * w;
-			part.yRot += ((float) Math.toRadians(value(k, tt, 1)) - part.yRot) * w;
-			part.zRot += ((float) Math.toRadians(value(k, tt, 2)) - part.zRot) * w;
+			part.xRot += ((float) Math.toRadians(value(k, f.t, 0, false)) - part.xRot) * f.w;
+			part.yRot += ((float) Math.toRadians(value(k, f.t, 1, false)) - part.yRot) * f.w;
+			part.zRot += ((float) Math.toRadians(value(k, f.t, 2, false)) - part.zRot) * f.w;
 		}
+	}
+
+	private static Frame frame(int entityId) {
+		Minecraft mc = Minecraft.getInstance();
+		return mc.level != null && mc.level.getEntity(entityId) instanceof AbstractClientPlayer pl ? frame(pl.getGameProfile().name()) : null;
+	}
+
+	private static Frame frame(String name) {
+		Play p = playing.get(name.toLowerCase(Locale.ROOT));
+		Def d = p == null ? null : defs().get(p.id);
+		if (d == null) return null;
+		long now = System.currentTimeMillis();
+		float t = (now - p.start) / 1000F;
+		float w = Math.min(1F, t / 0.15F);
+		if (!d.loop) w = Math.min(w, (d.len - t) / 0.25F);
+		if (p.stop >= 0) w = Math.min(w, 1F - (now - p.stop) / 300F);
+		if (w <= 0F) return null;
+		return new Frame(d, d.loop ? t % d.len : Math.min(t, d.len), Math.min(1F, w));
+	}
+
+	private static float turn(Frame f, int axis) {
+		if (f.def.root == null) return 0F;
+		float v = value(f.def.root, f.t, axis, f.def.linear);
+		if (f.w < 1F) v = (v - 360F * Math.round(v / 360F)) * f.w;
+		return (float) Math.toRadians(v);
+	}
+
+	private static float shift(Frame f, int axis) {
+		return f.def.move == null ? 0F : value(f.def.move, f.t, axis, false) * f.w / 16F;
+	}
+
+	public static Matrix4f root(int entityId) {
+		if (playing.isEmpty()) return null;
+		Frame f = frame(entityId);
+		if (f == null || f.def.root == null && f.def.move == null) return null;
+		float pivot = (24F - f.def.pivot) / 16F;
+		return new Matrix4f().translate(shift(f, 0), shift(f, 1) + pivot, shift(f, 2)).rotateZYX(turn(f, 2), turn(f, 1), turn(f, 0)).translate(0F, -pivot, 0F);
+	}
+
+	public static void body(PoseStack ps, int entityId) {
+		Matrix4f m = root(entityId);
+		if (m == null) return;
+		ps.translate(0F, -1.501F, 0F);
+		ps.mulPose(m);
+		ps.translate(0F, 1.501F, 0F);
 	}
 }

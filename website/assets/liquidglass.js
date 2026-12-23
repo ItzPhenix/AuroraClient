@@ -1,5 +1,5 @@
 (() => {
-    const SEL = '.site-header, .btn, .card, .tile, details, .callout, .tbl-wrap, .nav-toggle, .st-item, .st-bar';
+  const SEL = '.site-header, .hero .btn';
   const NS = 'http://www.w3.org/2000/svg';
   const made = new Map();
   let svg = null;

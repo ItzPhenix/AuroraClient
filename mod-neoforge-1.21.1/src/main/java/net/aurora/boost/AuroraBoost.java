@@ -46,6 +46,7 @@ public final class AuroraBoost {
 	public static KeyMapping voiceDeafKey;
 	public static KeyMapping mapZoomInKey;
 	public static KeyMapping mapZoomOutKey;
+	public static KeyMapping mapBigKey;
 	public static KeyMapping notesKey;
 	public static KeyMapping toolsKey;
 	public static KeyMapping stopwatchKey;
@@ -83,11 +84,12 @@ public final class AuroraBoost {
 		afkKey = Bridge.key(new KeyMapping("key.aurora_boost.afk", InputConstants.Type.KEYSYM, InputConstants.KEY_END, CATEGORY));
 		freecamKey = Bridge.key(new KeyMapping("key.aurora_boost.freecam", InputConstants.Type.KEYSYM, InputConstants.KEY_F4, CATEGORY));
 		spawnOverlayKey = Bridge.key(new KeyMapping("key.aurora_boost.spawn_overlay", InputConstants.Type.KEYSYM, InputConstants.KEY_F7, CATEGORY));
-		emoteKey = Bridge.key(new KeyMapping("key.aurora_boost.emote", InputConstants.Type.KEYSYM, InputConstants.KEY_B, CATEGORY));
+		emoteKey = Bridge.key(new KeyMapping("key.aurora_boost.emote", InputConstants.Type.KEYSYM, InputConstants.KEY_H, CATEGORY));
 		voiceMuteKey = Bridge.key(new KeyMapping("key.aurora_boost.voice_mute", InputConstants.Type.KEYSYM, InputConstants.KEY_COMMA, CATEGORY));
 		voiceDeafKey = Bridge.key(new KeyMapping("key.aurora_boost.voice_deaf", InputConstants.Type.KEYSYM, InputConstants.KEY_PERIOD, CATEGORY));
 		mapZoomInKey = Bridge.key(new KeyMapping("key.aurora_boost.map_zoom_in", InputConstants.Type.KEYSYM, InputConstants.KEY_PAGEUP, CATEGORY));
 		mapZoomOutKey = Bridge.key(new KeyMapping("key.aurora_boost.map_zoom_out", InputConstants.Type.KEYSYM, InputConstants.KEY_PAGEDOWN, CATEGORY));
+		mapBigKey = Bridge.key(new KeyMapping("key.aurora_boost.map_big", InputConstants.Type.KEYSYM, InputConstants.KEY_Z, CATEGORY));
 
 		notesKey = Bridge.key(new KeyMapping("key.aurora_boost.notes", InputConstants.Type.KEYSYM, InputConstants.KEY_N, CATEGORY));
 		toolsKey = Bridge.key(new KeyMapping("key.aurora_boost.tools", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY));
@@ -264,7 +266,7 @@ public final class AuroraBoost {
 		net.aurora.boost.map.MapStore.tick(mc);
 	}
 
-	private static final int[] RANGES = {24, 32, 48, 64, 96, 128};
+	private static final int[] RANGES = {16, 24, 32, 48, 64, 96, 128, 192};
 
 	private static void zoomMap(int dir) {
 		AuroraConfig c = AuroraConfig.get();

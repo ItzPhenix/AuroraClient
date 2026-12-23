@@ -13,10 +13,15 @@ import net.minecraft.world.level.material.MapColor;
 public final class ColorSampler {
 	public static final int UNKNOWN = 0;
 
+	static int lastTone;
+	static int lastHeight;
+
 	private ColorSampler() {
 	}
 
 	public static int sample(ClientLevel level, ChunkAccess chunk, int wx, int wz, int py, boolean ceiling, BlockPos.MutableBlockPos pos) {
+		lastTone = UNKNOWN;
+		lastHeight = Short.MIN_VALUE;
 		int c = sampleFrom(level, chunk, wx, wz, py, ceiling, pos, false);
 		if (c == UNKNOWN && !ceiling) c = sampleFrom(level, chunk, wx, wz, py, false, pos, true);
 		return c;
@@ -51,27 +56,34 @@ public final class ColorSampler {
 		}
 		if (state == null || y < minY || color == MapColor.NONE) return UNKNOWN;
 		int rgb = color.col;
+		int real;
 		float shade = 1.0F;
 		boolean water = !state.getFluidState().isEmpty() && state.getFluidState().is(net.minecraft.tags.FluidTags.WATER);
 		if (water) {
 			int tint = tint(BiomeColors.WATER_COLOR_RESOLVER, level, pos.set(wx, y, wz), 0xFF3F76E4);
 			int depth = 0;
 			int floorRgb = 0x3A3A44;
+			int floorTone = floorRgb;
 			for (int yy = y - 1; yy >= minY && depth < 48; yy--) {
 				pos.set(wx, yy, wz);
 				BlockState below = chunk.getBlockState(pos);
 				if (below.getFluidState().isEmpty()) {
 					MapColor mc = below.isAir() ? MapColor.NONE : below.getMapColor(level, pos);
-					if (mc != MapColor.NONE) floorRgb = mc.col;
+					if (mc != MapColor.NONE) {
+						floorRgb = mc.col;
+						floorTone = BlockTones.of(below.getBlock(), mc.col);
+					}
 					break;
 				}
 				depth++;
 			}
 			float cover = Math.min(0.92F, 0.38F + depth * 0.075F);
 			rgb = mix(mix(floorRgb, 0x000000, Math.min(0.5F, depth * 0.02F)), tint, cover);
+			real = mix(mix(floorTone, 0x000000, Math.min(0.5F, depth * 0.02F)), mix(tint, 0x000000, Math.min(0.34F, depth * 0.016F)), cover);
 			shade = 1.04F;
 		} else {
-			if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.LARGE_FERN) || state.is(Blocks.SUGAR_CANE)) {
+			real = tone(level, state, pos.set(wx, y, wz));
+			if (grass(state)) {
 				rgb = tint(BiomeColors.GRASS_COLOR_RESOLVER, level, pos.set(wx, y, wz), 0xFF79C05A);
 			} else if (state.is(BlockTags.LEAVES) || state.is(Blocks.VINE)) {
 				rgb = mix(tint(BiomeColors.FOLIAGE_COLOR_RESOLVER, level, pos.set(wx, y, wz), 0xFF59AE30), 0x000000, 0.12F);
@@ -86,11 +98,30 @@ public final class ColorSampler {
 				shade = 0.78F + 0.22F * Math.max(0, 1 - Math.abs(y - py) / 16.0F);
 			}
 		}
-		rgb = saturate(rgb, 1.14F);
+		lastTone = shaded(real, shade);
+		lastHeight = y;
+		return shaded(saturate(rgb, 1.14F), shade);
+	}
+
+	static int shaded(int rgb, float shade) {
 		int r = clamp(Math.round(((rgb >> 16) & 255) * shade));
 		int g = clamp(Math.round(((rgb >> 8) & 255) * shade));
 		int b = clamp(Math.round((rgb & 255) * shade));
 		return 0xFF000000 | (r << 16) | (g << 8) | b;
+	}
+
+	private static boolean grass(BlockState state) {
+		return state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.LARGE_FERN) || state.is(Blocks.SUGAR_CANE);
+	}
+
+	static int tone(ClientLevel level, BlockState state, BlockPos pos) {
+		if (grass(state)) return BlockTones.tint(BlockTones.of(Blocks.GRASS_BLOCK, 0xAEAEAE), tint(BiomeColors.GRASS_COLOR_RESOLVER, level, pos, 0xFF79C05A));
+		int raw = BlockTones.of(state.getBlock(), state.getMapColor(level, pos).col);
+		if (state.is(Blocks.SPRUCE_LEAVES)) return BlockTones.tint(raw, 0x619961);
+		if (state.is(Blocks.BIRCH_LEAVES)) return BlockTones.tint(raw, 0x80A755);
+		if ((state.is(BlockTags.LEAVES) || state.is(Blocks.VINE)) && BlockTones.gray(raw)) return BlockTones.tint(raw, tint(BiomeColors.FOLIAGE_COLOR_RESOLVER, level, pos, 0xFF59AE30));
+		if (state.is(Blocks.LILY_PAD)) return 0x208030;
+		return raw;
 	}
 
 	private static int heightAt(ClientLevel level, ChunkAccess chunk, int wx, int wz, int fallback) {

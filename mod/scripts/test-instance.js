@@ -9,6 +9,7 @@ const P = require(path.join(ROOT, 'src', 'core', 'paths'));
 const MC = process.env.AURORA_MC || '26.3';
 
 function findJar() {
+  if (process.env.AURORA_JAR) return process.env.AURORA_JAR;
   const dir = path.join(__dirname, '..', 'build', 'libs');
   const jar = fs.readdirSync(dir).filter((f) => (f.startsWith(`aurora-boost-${MC}-`) || (MC === '26.3' && /^aurora-boost-[\d.]+\.jar$/.test(f))) && f.endsWith('.jar') && !f.includes('sources'))
     .sort((a, b) => fs.statSync(path.join(dir, b)).mtimeMs - fs.statSync(path.join(dir, a)).mtimeMs)[0];

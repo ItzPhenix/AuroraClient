@@ -286,7 +286,7 @@ class Cloud extends EventEmitter {
   dataEntries() {
     const { profiles, selectedProfile, servers, settings } = S.get(); const out = [];
     out.push({ name: 'launcher/config.json', data: Buffer.from(JSON.stringify({ profiles, selectedProfile, servers, settings }, null, 1)) });
-    for (const f of ['cosmetics.json', 'stream.json']) { const p = path.join(P.root, f); if (fs.existsSync(p)) out.push({ name: 'launcher/' + f, file: p }); }
+    for (const f of ['cosmetics.json', 'outfits.json', 'stream.json']) { const p = path.join(P.root, f); if (fs.existsSync(p)) out.push({ name: 'launcher/' + f, file: p }); }
     for (const d of ['settings-profiles', 'skins']) {
       let l = []; try { l = fs.readdirSync(path.join(P.root, d), { withFileTypes: true }); } catch {  }
       for (const e of l) if (e.isFile()) out.push({ name: `launcher/${d}/${e.name}`, file: path.join(P.root, d, e.name) });
@@ -326,7 +326,7 @@ class Cloud extends EventEmitter {
       await Zip.extract(zip, P.root, { map: (n) => {
         let m = /^instances\/([a-z0-9-]+)\/files\/(.+[^/])$/.exec(n);
         if (m) return ids.has(m[1]) && allowed(m[2]) ? `instances/${m[1]}/${m[2]}` : null;
-        m = /^launcher\/((?:settings-profiles|skins)\/[^/]+)$/.exec(n);
+        m = /^launcher\/((?:settings-profiles|skins)\/[^/]+|outfits\.json)$/.exec(n);
         return m && !fs.existsSync(path.join(P.root, m[1])) ? m[1] : null;
       } });
       const cos = get('launcher/cosmetics.json');

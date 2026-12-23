@@ -26,7 +26,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 public final class MapStore {
 	private static final int MAX_CHUNKS = 60_000;
-	private static final int SCAN_RADIUS = 7;
+	private static final int SCAN_RADIUS = 10;
 	private static final Path DIR = net.aurora.boost.platform.Loader.configDir().resolve("aurora_map");
 
 	private static final Map<Long, int[]> chunks = new HashMap<>();
@@ -46,6 +46,9 @@ public final class MapStore {
 	private static int mismatches;
 	private static final Map<Long, int[]> probe = new HashMap<>();
 	private static boolean dirty;
+	private static boolean busy;
+	private static int generation;
+	private static volatile Ready ready;
 	private static long lastSave;
 	private static int tickCounter;
 	private static int version;
@@ -63,6 +66,9 @@ public final class MapStore {
 		Snapshot(Map<Long, int[]> chunks) {
 			this.chunks = chunks;
 		}
+	}
+
+	private record Ready(int generation, Runnable apply) {
 	}
 
 	private MapStore() {
@@ -98,7 +104,14 @@ public final class MapStore {
 		return (key + "_" + Waypoints.dimension(mc)).replaceAll("[^A-Za-z0-9._-]", "_");
 	}
 
+	private static int interval(int dx, int dz) {
+		int d = Math.max(Math.abs(dx), Math.abs(dz));
+		return d <= 1 ? 20 : d <= 3 ? 80 : 120 + d * 40;
+	}
+
 	public static void tick(Minecraft mc) {
+		MapTrail.tick(mc);
+		CaveMap.tick(mc);
 		ClientLevel level = mc.level;
 		if (level == null || mc.player == null) {
 			if (!current.isEmpty()) {
@@ -107,6 +120,8 @@ public final class MapStore {
 				base = "";
 				lastLevel = null;
 				probing = false;
+				busy = false;
+				generation++;
 				synchronized (MapStore.class) {
 					chunks.clear();
 					age.clear();
@@ -123,9 +138,11 @@ public final class MapStore {
 			ownsLegacy = local && Waypoints.ownsLegacy(mc);
 			legacy = local ? file(Waypoints.legacyKey(mc), mc) : "";
 			lastLevel = level;
+			MapDetail.clear();
 			startProbe();
 		}
-		if (probing && tickCounter - probeStart > PROBE_TIMEOUT) finishProbe();
+		collect();
+		if (probing && !busy && (probe.size() >= PROBE_CHUNKS || tickCounter - probeStart > PROBE_TIMEOUT)) finishProbe();
 		tickCounter++;
 		int pcx = mc.player.getBlockX() >> 4;
 		int pcz = mc.player.getBlockZ() >> 4;
@@ -140,8 +157,9 @@ public final class MapStore {
 			for (int dx = -SCAN_RADIUS; dx <= SCAN_RADIUS; dx++) {
 				for (int dz = -SCAN_RADIUS; dz <= SCAN_RADIUS; dz++) {
 					Integer a = age.get(key(pcx + dx, pcz + dz));
-					if (a != null && (n > 0 || tickCounter - a <= 100)) continue;
-					long score = a == null ? -1000L + dx * dx + dz * dz : a;
+					int due = a == null ? 0 : (tickCounter - a) * 1000 / interval(dx, dz);
+					if (a != null && (n > 0 || due <= 1000)) continue;
+					long score = a == null ? -1000L + dx * dx + dz * dz : 1_000_000_000L - due;
 					if (score >= bestScore || level.getChunk(pcx + dx, pcz + dz, ChunkStatus.FULL, false) == null) continue;
 					bestScore = score;
 					bx = pcx + dx;
@@ -160,22 +178,26 @@ public final class MapStore {
 		long k = key(cx, cz);
 		if (chunk == null) return false;
 		int[] data = new int[256];
+		int[] tone = new int[256];
+		short[] height = new short[256];
 		boolean any = false;
 		for (int z = 0; z < 16; z++) {
 			for (int x = 0; x < 16; x++) {
 				int c = ColorSampler.sample(level, chunk, (cx << 4) + x, (cz << 4) + z, py, ceiling, pos);
 				data[(z << 4) | x] = c;
+				tone[(z << 4) | x] = ColorSampler.lastTone;
+				height[(z << 4) | x] = (short) ColorSampler.lastHeight;
 				if (c != 0) any = true;
 			}
 		}
 		age.put(k, any ? tickCounter : tickCounter - 80);
 		if (!any) return true;
+		MapDetail.put(k, tone, height);
 		if (probing) {
 			synchronized (MapStore.class) {
 				probe.put(k, data);
 				version++;
 			}
-			if (probe.size() >= PROBE_CHUNKS) finishProbe();
 			return true;
 		}
 		boolean restart = false;
@@ -212,10 +234,10 @@ public final class MapStore {
 		return n < 64 ? -1 : (double) same / n;
 	}
 
-	private static double matchScore(Map<Long, int[]> stored) {
+	private static double matchScore(Map<Long, int[]> stored, Map<Long, int[]> seen) {
 		int overlap = 0;
 		double sum = 0;
-		for (Map.Entry<Long, int[]> e : probe.entrySet()) {
+		for (Map.Entry<Long, int[]> e : seen.entrySet()) {
 			int[] o = stored.get(e.getKey());
 			if (o == null) continue;
 			double s = similarity(o, e.getValue());
@@ -226,27 +248,36 @@ public final class MapStore {
 		return overlap < MIN_OVERLAP ? -1 : sum / overlap;
 	}
 
-	private static void adoptLegacy() {
+	private static Runnable adoptLegacy(Map<Long, int[]> seen, String old, boolean own) {
 		double best = 0.6;
 		Map<Long, int[]> found = null;
 		String from = "";
-		for (String v : variants(legacy)) {
-			if (v.equals(legacy) && !ownsLegacy) continue;
+		for (String v : variants(old)) {
+			if (v.equals(old) && !own) continue;
 			Map<Long, int[]> m = read(v);
-			double score = m == null ? -1 : matchScore(m);
+			double score = m == null ? -1 : matchScore(m, seen);
 			if (score < best) continue;
 			best = score;
 			found = m;
 			from = v;
 		}
-		if (found == null) return;
-		chunks.putAll(found);
-		try {
-			Files.move(DIR.resolve(from + ".bin"), DIR.resolve(from + ".bin.alt"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-		} catch (IOException e) {
-			AuroraBoost.LOGGER.warn("Alte Karte nicht umbenannt: {}", e.toString());
-		}
-		AuroraBoost.LOGGER.info("Bisherige Karte uebernommen: {} Chunks, Uebereinstimmung {}", found.size(), Math.round(best * 100) + " %");
+		if (found == null) return MapStore::merge;
+		Map<Long, int[]> map = found;
+		String source = from;
+		long percent = Math.round(best * 100);
+		return () -> {
+			replace(map);
+			merge();
+			saveNow();
+			writer.execute(() -> {
+				try {
+					Files.move(DIR.resolve(source + ".bin"), DIR.resolve(source + ".bin.alt"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+				} catch (IOException e) {
+					AuroraBoost.LOGGER.warn("Alte Karte nicht umbenannt: {}", e.toString());
+				}
+			});
+			AuroraBoost.LOGGER.info("Bisherige Karte uebernommen: {} Chunks, Uebereinstimmung {}", map.size(), percent + " %");
+		};
 	}
 
 	private static java.util.List<String> variants(String base) {
@@ -264,53 +295,98 @@ public final class MapStore {
 	}
 
 	private static synchronized void startProbe() {
-		current = base;
-		load(base);
+		String id = base;
+		current = id;
+		chunks.clear();
+		age.clear();
 		probe.clear();
+		dirty = false;
+		version++;
 		probing = true;
 		probeStart = tickCounter;
 		mismatches = 0;
+		background(() -> {
+			Map<Long, int[]> m = read(id);
+			return () -> replace(m);
+		});
 	}
 
 	private static synchronized void finishProbe() {
-		probing = false;
-		if (local && chunks.isEmpty()) adoptLegacy();
-		double here = local ? -1 : matchScore(chunks);
-		if (here >= 0 && here < SAME_WORLD) {
-			String chosen = null;
-			java.util.List<String> all = variants(base);
-			for (String v : all) {
-				if (v.equals(current)) continue;
-				Map<Long, int[]> m = read(v);
-				if (m != null && matchScore(m) >= SAME_WORLD) {
-					chosen = v;
-					break;
-				}
-			}
-			if (chosen == null) {
-				int n = 2;
-				while (all.contains(base + "~" + n)) n++;
-				chosen = base + "~" + n;
-				AuroraBoost.LOGGER.info("Ganz andere Welt unter '{}' erkannt: beginne neue Karte {}", base, chosen);
-			}
-			saveNow();
-			current = chosen;
-			load(chosen);
+		Map<Long, int[]> seen = new HashMap<>(probe);
+		if (local && chunks.isEmpty()) {
+			String old = legacy;
+			boolean own = ownsLegacy;
+			background(() -> adoptLegacy(seen, old, own));
+			return;
 		}
-		for (Map.Entry<Long, int[]> e : probe.entrySet()) chunks.put(e.getKey(), e.getValue());
+		double here = local ? -1 : matchScore(chunks, seen);
+		if (here < 0 || here >= SAME_WORLD) {
+			merge();
+			return;
+		}
+		String root = base;
+		String now = current;
+		background(() -> otherWorld(seen, root, now));
+	}
+
+	private static Runnable otherWorld(Map<Long, int[]> seen, String root, String now) {
+		java.util.List<String> all = variants(root);
+		for (String v : all) {
+			if (v.equals(now)) continue;
+			Map<Long, int[]> m = read(v);
+			if (m != null && matchScore(m, seen) >= SAME_WORLD) return () -> switchTo(v, m);
+		}
+		int n = 2;
+		while (all.contains(root + "~" + n)) n++;
+		String fresh = root + "~" + n;
+		AuroraBoost.LOGGER.info("Ganz andere Welt unter '{}' erkannt: beginne neue Karte {}", root, fresh);
+		return () -> switchTo(fresh, null);
+	}
+
+	private static void switchTo(String id, Map<Long, int[]> m) {
+		current = id;
+		replace(m);
+		merge();
+	}
+
+	private static void merge() {
+		probing = false;
+		chunks.putAll(probe);
 		probe.clear();
 		dirty = true;
 		version++;
 	}
 
-	private static synchronized void load(String id) {
+	private static void replace(Map<Long, int[]> m) {
 		chunks.clear();
-		age.clear();
-		dirty = false;
-		Map<Long, int[]> m = read(id);
-		if (m != null) {
-			chunks.putAll(m);
-			version++;
+		if (m != null) chunks.putAll(m);
+		version++;
+	}
+
+	private static void background(java.util.function.Supplier<Runnable> work) {
+		int g = ++generation;
+		busy = true;
+		writer.execute(() -> {
+			Runnable result = null;
+			try {
+				result = work.get();
+			} catch (RuntimeException e) {
+				AuroraBoost.LOGGER.warn("Karte nicht geladen: {}", e.toString());
+			}
+			ready = new Ready(g, result);
+		});
+	}
+
+	private static void collect() {
+		Ready r = ready;
+		if (r == null) return;
+		ready = null;
+		if (r.generation != generation) return;
+		busy = false;
+		if (r.apply != null) {
+			synchronized (MapStore.class) {
+				r.apply.run();
+			}
 		}
 	}
 

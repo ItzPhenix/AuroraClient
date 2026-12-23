@@ -86,14 +86,20 @@
     if (!def.loop && t >= def.len) return null;
     const w = Math.max(0, Math.min(1, t / 0.15, def.loop ? 1 : (def.len - t) / 0.25));
     const tt = def.loop ? t % def.len : t; const out = {};
-    for (const [part, keys] of Object.entries(def.parts)) {
-      let v = keys[keys.length - 1].slice(1);
-      if (tt <= keys[0][0]) v = keys[0].slice(1);
-      else for (let i = 0; i + 1 < keys.length; i++) if (tt < keys[i + 1][0]) { let u = (tt - keys[i][0]) / Math.max(1e-4, keys[i + 1][0] - keys[i][0]); u = u * u * (3 - 2 * u); v = [1, 2, 3].map((j) => keys[i][j] + (keys[i + 1][j] - keys[i][j]) * u); break; }
-      out[JSON_PART[part]] = v.map((d) => rad(d) * w);
+    const at = (keys, lin) => {
+      if (tt <= keys[0][0]) return keys[0].slice(1);
+      for (let i = 0; i + 1 < keys.length; i++) if (tt < keys[i + 1][0]) { let u = (tt - keys[i][0]) / Math.max(1e-4, keys[i + 1][0] - keys[i][0]); if (!lin) u = u * u * (3 - 2 * u); return [1, 2, 3].map((j) => keys[i][j] + (keys[i + 1][j] - keys[i][j]) * u); }
+      return keys[keys.length - 1].slice(1);
+    };
+    for (const [part, keys] of Object.entries(def.parts)) out[JSON_PART[part]] = at(keys).map((d) => rad(d) * w);
+    if (def.root || def.move) {
+      const wrap = (d) => d - 360 * Math.round(d / 360);
+      out.root = { ang: (def.root ? at(def.root, def.lin) : [0, 0, 0]).map((d) => rad(w < 1 ? wrap(d) * w : d)), move: (def.move ? at(def.move) : [0, 0, 0]).map((v) => v * w), piv: [0, 24 - (def.pivot ?? 12), 0] };
     }
     return out;
   }
+  const rooted = (v, r) => { const p = turn(v, r.ang, r.piv); return [p[0] + r.move[0], p[1] + r.move[1], p[2] + r.move[2]]; };
+  const rootQuads = (quads, r) => (r ? quads.map((q) => ({ ...q, v: q.v.map((v) => rooted(v, r)), n: turn(q.n, r.ang, r.piv, true) })) : quads);
   const posedQuads = (quads, pose) => quads.map((q) => { const a = pose[q.part]; if (!a) return q; const p = PIVOT[q.part]; return { ...q, v: q.v.map((v) => turn(v, a, p)), n: turn(q.n, a, p, true) }; });
 
   const glowOf = (g, t) => (g.anim === 'pulse' ? Math.min(1.25, g.glow * (0.86 + 0.28 * Math.sin(t * 2.6 + g.pos[0] * 0.5))) : g.glow);
@@ -230,6 +236,8 @@
         animate(m, gr, o.t, m.wing ? o.flap : null, pBuf, nBuf, o.pose);
         const ep = o.emote && o.emote[m.slot === 'hat' || m.slot === 'face' ? 'head' : m.slot === 'wing' || m.slot === 'back' ? 'body' : ''];
         if (ep) for (let i = 0; i < gr.q * 12; i += 3) { const pv = turn([pBuf[i], pBuf[i + 1], pBuf[i + 2]], ep, [0, 0, 0]); const nv = turn([nBuf[i], nBuf[i + 1], nBuf[i + 2]], ep, null, true); pBuf[i] = pv[0]; pBuf[i + 1] = pv[1]; pBuf[i + 2] = pv[2]; nBuf[i] = nv[0]; nBuf[i + 1] = nv[1]; nBuf[i + 2] = nv[2]; }
+        const rt = o.emote?.root && m.slot !== 'aura' && m.slot !== 'pet' ? o.emote.root : null;
+        if (rt) for (let i = 0; i < gr.q * 12; i += 3) { const pv = rooted([pBuf[i], pBuf[i + 1], pBuf[i + 2]], rt); const nv = turn([nBuf[i], nBuf[i + 1], nBuf[i + 2]], rt.ang, null, true); pBuf[i] = pv[0]; pBuf[i + 1] = pv[1]; pBuf[i + 2] = pv[2]; nBuf[i] = nv[0]; nBuf[i + 1] = nv[1]; nBuf[i + 2] = nv[2]; }
         const T = o.pose?.colors;
         const gl0 = glowOf(gr, o.t); const dz = m.wing ? o.wingShift || 0 : m.slot === 'back' ? o.backShift || 0 : 0;
         for (let i = 0; i < gr.q * 4; i++) {
@@ -257,14 +265,14 @@
         drawBatch(S, buf, gr.q);
       }
     };
-    if (o.emote && o.skinQuads) o = { ...o, skinQuads: posedQuads(o.skinQuads, o.emote) };
+    if (o.emote && o.skinQuads) o = { ...o, skinQuads: rootQuads(posedQuads(o.skinQuads, o.emote), o.emote.root) };
     const skin = o.skin && o.skinQuads;
     const pass = (mode) => {
       g.uniform1f(S.uni.mode, mode); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
       const vs = skin && legacyOf(o.skin) ? 2 : 1;
       const over = skin ? o.skinQuads.filter((q) => q.over) : [];
       if (skin) { textured(o.skinQuads.filter((q) => !q.over), o.skin, vs); textured(over, o.skin, vs, [0.98, 2, 0]); }
-      if (o.pose?.elytra) { if (o.pose.img?.naturalWidth) cloth(o.pose.img); } else if (o.cape && !o.pose) { const an = o.capeAnim; const fr = an ? Math.floor(o.t * an[1]) % an[0] : 0; const cq = o.emote?.body ? capeQuads(o.t).map((q) => ({ ...q, v: q.v.map((v) => turn(v, o.emote.body, [0, 0, 0])), n: turn(q.n, o.emote.body, null, true) })) : capeQuads(o.t); textured(cq, o.cape, 2 / (an ? an[0] : 1), undefined, an ? fr / an[0] : 0); }
+      if (o.pose?.elytra) { if (o.pose.img?.naturalWidth) cloth(o.pose.img); } else if (o.cape && !o.pose) { const an = o.capeAnim; const fr = an ? Math.floor(o.t * an[1]) % an[0] : 0; const cq = rootQuads(o.emote?.body ? capeQuads(o.t).map((q) => ({ ...q, v: q.v.map((v) => turn(v, o.emote.body, [0, 0, 0])), n: turn(q.n, o.emote.body, null, true) })) : capeQuads(o.t), o.emote?.root); textured(cq, o.cape, 2 / (an ? an[0] : 1), undefined, an ? fr / an[0] : 0); }
       meshes(false);
       if (over.length) {
         const depth = (q) => q.v.reduce((s, [x, y, z]) => s + sp * y + cp * (-x * sy + z * cy), 0);
@@ -320,7 +328,7 @@
     if (opts.dummy !== false && !img.complete && img.addEventListener) { img.addEventListener('load', () => { if (cv.isConnected) draw(cv, models, opts); }, { once: true }); }
     const has = opts.dummy !== false && img && (img.complete !== false) && (img.naturalWidth || img.width);
     const only = list.some((m) => m.wing) || opts.body ? BUST : HEAD;
-    const o = { models: list, t: opts.t ?? 0.6, flap: { base: opts.flap ?? 8, amp: 0, speed: 1 }, skin: has ? img : null, skinQuads: has ? quadsFor(!!opts.slim, legacyOf(img), opts.full ? undefined : opts.parts || only) : null, yaw: opts.yaw ?? 25, pitch: opts.pitch ?? 14, scale: opts.scale || 3, cx: opts.cx ?? cv.width / 2, cy: opts.cy ?? cv.height / 2, wingShift: 0.4 };
+    const o = { models: list, t: opts.t ?? 0.6, flap: { base: opts.flap ?? 8, amp: 0, speed: 1 }, skin: has ? img : null, skinQuads: has ? quadsFor(!!opts.slim, legacyOf(img), opts.full ? undefined : opts.parts || only) : null, yaw: opts.yaw ?? 25, pitch: opts.pitch ?? 14, scale: opts.scale || 3, cx: opts.cx ?? cv.width / 2, cy: opts.cy ?? cv.height / 2, wingShift: opts.cape ? 1.4 : 0.4, backShift: opts.cape ? 1.2 : 0, cape: opts.cape || null, capeAnim: opts.capeAnim || null };
     if (opts.focus) {
       const [x, y, z] = opts.focus; const cy = Math.cos(rad(o.yaw)), sy = Math.sin(rad(o.yaw)), cp = Math.cos(rad(o.pitch)), sp = Math.sin(rad(o.pitch));
       o.cx -= (cy * x + sy * z) * o.scale; o.cy -= (sp * sy * x + cp * y - sp * cy * z) * o.scale;
@@ -340,16 +348,28 @@
     c.set(k, r);
     return r;
   }
+  const riseOf = new WeakMap();
+  function rise(m, pitch) {
+    let c = riseOf.get(m); if (!c) riseOf.set(m, (c = new Map()));
+    const k = Math.round(pitch); let v = c.get(k); if (v != null) return v;
+    const cp = Math.cos(rad(k)), sp = Math.abs(Math.sin(rad(k)));
+    v = 0;
+    for (const gr of m.groups) for (let i = 0; i < gr.pos.length; i += 3) v = Math.max(v, (12 - gr.pos[i + 1]) * cp + Math.hypot(gr.pos[i], gr.pos[i + 2]) * sp);
+    v += 2;
+    c.set(k, v);
+    return v;
+  }
   function player(cv, opt = {}) {
     const st = { yaw: -22, pitch: 8, drag: false, last: 0, skin: null, slim: false, cape: null, capeImg: null, wing: null, hat: null, pet: null, aura: null, back: null, face: null, elytra: false, capeId: '', wingId: '', flap: 100, ph: 0, raf: 0, t0: performance.now(), auto: false, lazy: !!opt.lazy, hover: false, fit: 1, spread: 0 };
-    cv.style.cursor = 'grab';
-    cv.onpointerdown = (e) => { st.drag = true; st.auto = false; st.last = e.clientX; st.lastY = e.clientY; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; if (!st.raf) st.raf = requestAnimationFrame(frame); };
-    cv.onpointermove = (e) => { if (!st.drag) return; st.yaw -= (e.clientX - st.last) * 0.8; st.pitch = Math.max(-35, Math.min(45, st.pitch + (e.clientY - st.lastY) * 0.4)); st.last = e.clientX; st.lastY = e.clientY; };
-    cv.onpointerup = () => { st.drag = false; cv.style.cursor = 'grab'; };
-    cv.ondblclick = () => { st.yaw = -22; st.pitch = 8; };
+    const hit = opt.grab || cv; const padT = opt.top || 0, padB = opt.bottom || 0;
+    hit.style.cursor = 'grab';
+    hit.onpointerdown = (e) => { st.drag = true; st.auto = false; st.last = e.clientX; st.lastY = e.clientY; hit.setPointerCapture(e.pointerId); hit.style.cursor = 'grabbing'; if (!st.raf) st.raf = requestAnimationFrame(frame); };
+    hit.onpointermove = (e) => { if (!st.drag) return; st.yaw -= (e.clientX - st.last) * 0.8; st.pitch = Math.max(-35, Math.min(45, st.pitch + (e.clientY - st.lastY) * 0.4)); st.last = e.clientX; st.lastY = e.clientY; };
+    hit.onpointerup = () => { st.drag = false; hit.style.cursor = 'grab'; };
+    hit.ondblclick = () => { st.yaw = -22; st.pitch = 8; };
     if (st.lazy) {
-      cv.onpointerenter = () => { st.hover = true; st.auto = true; if (!st.raf) st.raf = requestAnimationFrame(frame); };
-      cv.onpointerleave = () => { st.hover = false; st.auto = false; };
+      hit.onpointerenter = () => { st.hover = true; st.auto = true; if (!st.raf) st.raf = requestAnimationFrame(frame); };
+      hit.onpointerleave = () => { st.hover = false; st.auto = false; };
     }
     function frame() {
       if (!cv.isConnected) { st.raf = 0; return; }
@@ -368,14 +388,19 @@
       const pose = st.elytra && (st.wing || cp) ? { elytra: !!cp, img: cp ? st.elyImg : null, fold: st.wing ? 1 - sp : 0, x: 0.26 + 0.09 * sp, y: 0, z: -0.26 - 1.2 * sp, dy: 0, bend: 0.5 + 0.5 * sp, flex: 0.35 + 0.9 * sp, flexPhase: st.ph, beat: cp ? gAmp * sp : 0, lag: gl[3], colors: cp ? cp.slice(1).map((c) => [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16) / 255)) : null } : null;
       const models = [st.aura, st.back, st.wing, st.hat, st.face, st.pet, cp && COS3D.models.elytra[cp[0]]].filter(Boolean).map(prepare);
       const w = models.find((m) => m.wing);
-      const base = (cv.height / 58) * (opt.zoom || 1);
+      const H = cv.height / (1 + padT + padB); const base = (H / 58) * (opt.zoom || 1);
       const span = models.reduce((r, m) => Math.max(r, reach(m, -22)), 9);
       const pref = st.aura || st.pet ? 0.84 : w || (cp && st.elytra === 'fly') ? 0.8 : 1;
-      const want = Math.min(pref, Math.max(pref * 0.9, (cv.width * 0.5) / span / base));
+      const want = Math.min(pref, Math.max(pref * (opt.shrink || 0.9), (cv.width * 0.5) / span / base));
       st.fit += (want - st.fit) * 0.15;
+      if (opt.clip) {
+        const room = H * (0.58 + padT) - Math.max(0, opt.clip()) * (cv.height / (cv.clientHeight || cv.height));
+        const up = models.reduce((r, m) => Math.max(r, rise(m, st.pitch)), 22);
+        st.fit = Math.min(st.fit, Math.max(pref * 0.5, room / up / base));
+      }
       const sc = base * st.fit;
       const drop = Math.max(0, base * pref - sc) * (opt.feet ?? 0);
-      const o = { models, t, pose, flap: w ? (pose ? { base: 44 - 41 * sp + (gl[4] - 3) * sp, amp: 2 + (gAmp - 2) * sp, phase: st.ph, lag: 0.075 + (gl[3] - 0.075) * sp, skew: 0.4 * sp } : { base: w.flap[1] * 0.55, amp: w.flap[1] * 0.62, phase: st.ph }) : null, skin: st.skin, skinQuads: st.skin ? quadsFor(st.slim, legacyOf(st.skin)) : null, cape: st.capeImg, yaw: st.yaw, pitch: st.pitch, scale: sc, cx: cv.width / 2, cy: cv.height * 0.58 + drop, lift: 12, wingShift: st.capeImg && !pose ? 1.4 : 0.4, backShift: st.capeImg && !pose ? 1.2 : 0, capeAnim: st.capeAnim, emote: null };
+      const o = { models, t, pose, flap: w ? (pose ? { base: 44 - 41 * sp + (gl[4] - 3) * sp, amp: 2 + (gAmp - 2) * sp, phase: st.ph, lag: 0.075 + (gl[3] - 0.075) * sp, skew: 0.4 * sp } : { base: w.flap[1] * 0.55, amp: w.flap[1] * 0.62, phase: st.ph }) : null, skin: st.skin, skinQuads: st.skin ? quadsFor(st.slim, legacyOf(st.skin)) : null, cape: st.capeImg, yaw: st.yaw, pitch: st.pitch, scale: sc, cx: cv.width / 2, cy: H * (0.58 + padT) + drop, lift: 12, wingShift: st.capeImg && !pose ? 1.4 : 0.4, backShift: st.capeImg && !pose ? 1.2 : 0, capeAnim: st.capeAnim, emote: null };
       if (st.emote) { const et = (performance.now() - st.emote.t0) / 1000; o.emote = st.emote.until && et > st.emote.until ? null : emotePose(st.emote.def, et); if (!o.emote) { st.emote = null; st.onEmoteEnd?.(); } }
       try { render(cv, o); } catch (e) { o.skin = null; o.cape = null; st.skin = null; st.capeImg = null; try { render(cv, o); } catch {  } }
       st.raf = st.lazy && !st.drag && !st.hover ? 0 : requestAnimationFrame(frame);

@@ -49,9 +49,12 @@ async function pickVersion(profile, projectId, type, forced = null) {
 }
 
 async function installProject(profile, projectId, type = 'mod', ctx = null, auto = false) {
+  const byUser = !ctx && !auto;
   ctx = ctx || { seen: new Set(), installed: [], warnings: [] };
   if (ctx.seen.has(projectId)) return ctx;
   ctx.seen.add(projectId);
+  const pinned = loadMeta(profile).items.find((i) => i.pinned && (i.projectId === projectId || (i.slug && i.slug === projectId)));
+  if (pinned && !byUser && !ctx.force?.[projectId] && [pinned.file, pinned.file + '.disabled'].some((f) => fs.existsSync(path.join(dirOf(profile, type), f)))) return ctx;
 
   const ver = await pickVersion(profile, projectId, type, ctx.force?.[projectId] || null);
   if (!ver) throw new Error(Tx`Keine kompatible Version für ${profile.mc}${loaders(profile, type) ? ' / ' + profile.loader : ''}`);
@@ -66,6 +69,7 @@ async function installProject(profile, projectId, type = 'mod', ctx = null, auto
     return ctx;
   }
   const file = ver.files.find((f) => f.primary) || ver.files[0];
+  const wasOff = !!existing && !fs.existsSync(path.join(dir, existing.file)) && fs.existsSync(path.join(dir, existing.file + '.disabled'));
   fs.mkdirSync(dir, { recursive: true });
   await U.download(file.url, path.join(dir, file.filename), { sha1: file.hashes?.sha1, size: file.size });
 
@@ -78,6 +82,7 @@ async function installProject(profile, projectId, type = 'mod', ctx = null, auto
       }
     }
   }
+  if (wasOff) fs.renameSync(path.join(dir, file.filename), path.join(dir, file.filename + '.disabled'));
   let info = {};
   try { info = await U.getJson(`${API}/project/${projectId}`); } catch {  }
   meta.items.push({
@@ -267,7 +272,8 @@ async function installModpack(projectId, createProfile, progress, versionId = nu
   const f = ver.files.find((x) => x.primary) || ver.files[0];
   const tmp = path.join(os.tmpdir(), `aurora-${Date.now()}.mrpack`);
   await U.download(f.url, tmp, { sha1: f.hashes?.sha1 });
-  const zip = new AdmZip(tmp);
+  const zip = new AdmZip(fs.readFileSync(tmp));
+  fs.rmSync(tmp, { force: true });
   const idx = JSON.parse(zip.readAsText('modrinth.index.json'));
   const d = idx.dependencies || {};
   const loader = d['fabric-loader'] ? 'fabric' : d['quilt-loader'] ? 'quilt' : d.neoforge ? 'neoforge' : d.forge ? 'forge' : 'vanilla';
@@ -291,7 +297,6 @@ async function installModpack(projectId, createProfile, progress, versionId = nu
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, e.getData());
   }
-  try { fs.unlinkSync(tmp); } catch {  }
   return profile;
 }
 

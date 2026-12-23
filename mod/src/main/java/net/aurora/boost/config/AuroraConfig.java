@@ -50,6 +50,11 @@ public final class AuroraConfig {
 	public String outlineColor = "cyan";
 	public int outlineAlpha = 80;
 	public int outlineWidth = 200;
+	public boolean handView = false;
+	public int handScale = 100;
+	public int handX = 0;
+	public int handY = 0;
+	public int handZ = 0;
 	public boolean healthTags = false;
 	public boolean healthTagsPlayers = true;
 	public int healthTagDistance = 24;
@@ -96,6 +101,8 @@ public final class AuroraConfig {
 	public boolean chatTimestamps = false;
 	public boolean screenshotHint = true;
 
+	public boolean emoteKeyMoved;
+	public boolean hudBelowMinimap;
 	public String launcherPreset = "";
 
 	public String guiStyle = "clean";
@@ -144,6 +151,27 @@ public final class AuroraConfig {
 	public boolean minimapPlayers = true;
 	public boolean minimapMobs = true;
 	public boolean minimapItems = true;
+	public int minimapOpacity = 100;
+	public int minimapIcons = 1;
+	public boolean minimapTextures = true;
+	public boolean minimapHostile = true;
+	public boolean minimapPassive = true;
+	public boolean minimapHeights = true;
+	public boolean minimapNames = false;
+	public boolean minimapWaypoints = true;
+	public boolean minimapCaves = true;
+	public boolean minimapCone = true;
+	public boolean minimapNight = true;
+	public boolean minimapCardinals = true;
+	public boolean minimapAutoZoom = true;
+	public boolean minimapTrail = false;
+	public boolean minimapGrid = false;
+	public boolean minimapSlime = false;
+	public boolean minimapContours = false;
+	public boolean minimapBiome = false;
+	public boolean minimapTime = false;
+	public boolean minimapLight = false;
+	public boolean minimapPortal = false;
 	public String cosCape = "";
 	public String cosTitle = "";
 	public String cosColor = "";
@@ -235,7 +263,21 @@ public final class AuroraConfig {
 		return c;
 	}
 
+	private void below(String id, int from, int to) {
+		HudElementConfig c = hudElements.get(id);
+		if (c != null && c.anchor == HudAnchor.TOP_RIGHT && c.x == 4 && c.y == from) c.y = to;
+	}
+
 	private void sanitize() {
+		if (!hudBelowMinimap) {
+			HudElementConfig map = hudElements.get("minimap");
+			if (map != null && map.enabled && map.anchor == HudAnchor.TOP_RIGHT && map.x == 6 && map.y == 6) {
+				below("effects", 54, 106);
+				below("voice", 60, 160);
+				below("stream", 40, 200);
+			}
+			hudBelowMinimap = true;
+		}
 		if (!crosshairOutlineOff) {
 			crosshairOutline = false;
 			crosshairOutlineOff = true;
@@ -253,6 +295,10 @@ public final class AuroraConfig {
 		spawnOverlayRadius = clamp(spawnOverlayRadius, 4, 32);
 		outlineAlpha = clamp(outlineAlpha, 10, 100);
 		outlineWidth = clamp(outlineWidth, 50, 500);
+		handScale = clamp(handScale, 30, 150);
+		handX = clamp(handX, -60, 60);
+		handY = clamp(handY, -60, 60);
+		handZ = clamp(handZ, -60, 60);
 		healthTagDistance = clamp(healthTagDistance, 4, 64);
 		entityDistance = clamp(entityDistance, 8, 256);
 		decorationDistance = clamp(decorationDistance, 8, 256);
@@ -277,6 +323,10 @@ public final class AuroraConfig {
 		}
 		waypointMaxDist = clamp(waypointMaxDist, 100, 5_000_000);
 		waypointScale = clamp(waypointScale, 50, 200);
+		minimapSize = clamp(minimapSize, 64, 192);
+		minimapRange = clamp(minimapRange, 16, 192);
+		minimapOpacity = clamp(minimapOpacity, 30, 100);
+		minimapIcons = clamp(minimapIcons, 0, 2);
 		timerMinutes = clamp(timerMinutes, 1, 600);
 		if (commandSlots == null) commandSlots = new java.util.ArrayList<>();
 		while (commandSlots.size() < 8) commandSlots.add("");
@@ -299,6 +349,7 @@ public final class AuroraConfig {
 				if (loaded != null) instance = loaded;
 			} catch (IOException | JsonParseException e) {
 				AuroraBoost.LOGGER.warn("Konnte {} nicht lesen, nutze Standardwerte: {}", FILE, e.toString());
+				net.aurora.boost.util.SafeFile.keepBroken(FILE);
 			}
 		}
 		instance.sanitize();

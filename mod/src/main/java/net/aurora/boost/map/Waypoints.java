@@ -74,6 +74,7 @@ public final class Waypoints {
 				}
 			} catch (IOException | RuntimeException e) {
 				AuroraBoost.LOGGER.warn("Wegpunkte nicht lesbar: {}", e.toString());
+				net.aurora.boost.util.SafeFile.keepBroken(FILE);
 			}
 		}
 		return all;
@@ -239,7 +240,7 @@ public final class Waypoints {
 		dirty = false;
 		lastSave = System.currentTimeMillis();
 		try {
-			Files.writeString(FILE, GSON.toJson(all));
+			net.aurora.boost.util.SafeFile.write(FILE, GSON.toJson(all));
 		} catch (IOException e) {
 			AuroraBoost.LOGGER.warn("Wegpunkte nicht speicherbar: {}", e.toString());
 		}

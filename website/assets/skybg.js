@@ -218,7 +218,7 @@ void main(){
 
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    if (document.hidden) return;
+    if (document.hidden || scrollY > root.offsetHeight) return;
     const fps = reduced() ? 2 : innerWidth < 700 ? 20 : 30;
     if (now - last < 1000 / fps - 2) return;
     last = now;

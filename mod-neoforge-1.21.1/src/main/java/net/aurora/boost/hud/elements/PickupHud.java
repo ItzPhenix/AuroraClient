@@ -38,17 +38,19 @@ public final class PickupHud extends HudElement {
 	private static final Map<String, Entry> feed = new LinkedHashMap<>();
 	private static Map<String, Integer> last;
 	private static Object owner;
+	private static PickupHud self;
 	private final List<Entry> shown = new ArrayList<>();
 	private int width = 100;
 
 	public PickupHud() {
 		super("pickup", true, HudAnchor.BOTTOM_RIGHT, 4, 60);
+		self = this;
 	}
 
 	public static void tick(Minecraft mc) {
 		long now = System.currentTimeMillis();
 		feed.values().removeIf(e -> now - e.at > SHOW_MS);
-		if (mc.player == null || net.aurora.boost.compat.Compat.screen(mc) != null || mc.player.isCreative()) {
+		if (self == null || !self.config().enabled || mc.player == null || net.aurora.boost.compat.Compat.screen(mc) != null || mc.player.isCreative()) {
 			last = null;
 			return;
 		}

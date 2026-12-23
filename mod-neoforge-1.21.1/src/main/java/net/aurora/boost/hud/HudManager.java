@@ -29,7 +29,8 @@ public final class HudManager {
 		new MemoryHud(), new ClockHud(), new CompassHud(), new ComboHud(), new ReachHud(), new SpeedHud(), new ServerHud(), new MinimapHud(),
 		new net.aurora.boost.hud.elements.NetGraphHud(), new net.aurora.boost.hud.elements.SessionHud(), new net.aurora.boost.hud.elements.CompassBarHud(), new net.aurora.boost.hud.elements.ItemCounterHud(), new net.aurora.boost.hud.elements.TargetHud(),
 		new net.aurora.boost.hud.elements.HungerHud(),
-		new net.aurora.boost.hud.elements.ElytraHud(), new net.aurora.boost.hud.elements.PickupHud(), new net.aurora.boost.hud.elements.WorldTimeHud(), new net.aurora.boost.hud.elements.TodoHud(), new net.aurora.boost.hud.elements.TimerHud(), new net.aurora.boost.hud.elements.ChatHud(), new net.aurora.boost.hud.elements.SprintHud(), new net.aurora.boost.hud.elements.PackHud(), new net.aurora.boost.hud.elements.DiscordHud()
+		new net.aurora.boost.hud.elements.ElytraHud(), new net.aurora.boost.hud.elements.PickupHud(), new net.aurora.boost.hud.elements.WorldTimeHud(), new net.aurora.boost.hud.elements.TodoHud(), new net.aurora.boost.hud.elements.TimerHud(), new net.aurora.boost.hud.elements.ChatHud(), new net.aurora.boost.hud.elements.SprintHud(), new net.aurora.boost.hud.elements.PackHud(), new net.aurora.boost.hud.elements.DiscordHud(),
+		new net.aurora.boost.hud.elements.BlockInfoHud(), new net.aurora.boost.hud.elements.CooldownHud(), new net.aurora.boost.hud.elements.XpHud()
 	);
 
 	private static long frames;

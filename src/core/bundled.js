@@ -37,7 +37,7 @@ async function ensure(profile, progress = () => {}, force = false) {
     const dest = path.join(modsDir, m.file);
     if (!fs.existsSync(dest) || (await U.sha1File(dest)) !== (await U.sha1File(src))) fs.copyFileSync(src, dest);
     if (m.loaders.some((l) => l === 'fabric' || l === 'quilt') && profile.loader !== 'forge' && profile.loader !== 'neoforge') {
-      try { await Mod.installBySlug(profile, 'fabric-api', 'mod'); } catch {  }
+      try { await Mod.installBySlug(profile, 'fabric-api', 'mod', { seen: new Set(), installed: [], warnings: [] }); } catch {  }
     }
     done.push(m.name);
     profile.boostSeen = true;

@@ -55,17 +55,20 @@ async function status(address, timeout = 4000) {
       sock.write(packet(0, varint(767), str(shown), p, varint(1)));
       sock.write(packet(0));
     });
-    sock.on('data', (d) => {
+    const feed = (d) => {
       buf = Buffer.concat([buf, d]);
       if (buf.length > 2 * 1024 * 1024) return end(new Error('Antwort zu gross'));
       for (;;) {
         const l = readVarint(buf, 0); if (!l) return;
         const [len, o] = l; if (buf.length < o + len) return;
         const body = buf.subarray(o, o + len); buf = buf.subarray(o + len);
-        const [id, p2] = readVarint(body, 0);
+        const head = readVarint(body, 0); if (!head) throw new Error('Ungueltige Antwort');
+        const [id, p2] = head;
         if (id === 0 && !info) {
-          const [sl, p3] = readVarint(body, p2);
+          const sz = readVarint(body, p2); if (!sz) throw new Error('Ungueltige Antwort');
+          const [sl, p3] = sz;
           info = JSON.parse(body.subarray(p3, p3 + sl).toString('utf8'));
+          if (!info || typeof info !== 'object') throw new Error('Ungueltige Antwort');
           const ping = Buffer.alloc(8); ping.writeBigInt64BE(BigInt(Date.now()));
           sent = Date.now(); sock.write(packet(1, ping));
         } else if (id === 1 && info) {
@@ -77,7 +80,9 @@ async function status(address, timeout = 4000) {
           });
         }
       }
-    });
+    };
+    sock.on('data', (d) => { try { feed(d); } catch (e) { end(e); } });
+    sock.on('close', () => end(new Error('Verbindung getrennt')));
   });
 }
 

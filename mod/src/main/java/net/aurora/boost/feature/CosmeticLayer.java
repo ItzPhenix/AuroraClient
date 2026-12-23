@@ -89,8 +89,14 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
 
 	private void extras(PoseStack ps, SubmitNodeCollector nc, AvatarRenderState st, Cosmetics.Cosm c, boolean glider, int light) {
 		PlayerModel model = getParentModel();
+		org.joml.Matrix4f root = Emotes.root(st.id);
+		if (root != null) {
+			ps.pushPose();
+			ps.mulPose(root.invert());
+		}
 		if (!c.aura().isEmpty()) aura(ps, nc, st, CosmeticModels.get("aura", c.aura()), light);
 		if (!c.pet().isEmpty()) drawAt(ps, nc, CosmeticModels.get("pet", c.pet()), st, light, null, 0F);
+		if (root != null) ps.popPose();
 		if (!c.back().isEmpty() && !glider) {
 			float dz = !c.cape().isEmpty() ? 1.2F : st.chestEquipment.isEmpty() ? 0F : 0.8F;
 			drawAt(ps, nc, CosmeticModels.get("back", c.back()), st, light, model.body, dz);
