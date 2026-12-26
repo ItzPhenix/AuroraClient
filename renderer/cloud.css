@@ -4,7 +4,7 @@
 .cl-intro .sub { max-width: 640px; margin-bottom: 18px; }
 .cl-err { color: #fb7185; margin-bottom: 14px; }
 .cl-meter b { font-size: 18px; }
-.cl-bar { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .1); overflow: hidden; margin-top: 10px; }
+.cl-bar { height: 8px; border-radius: 99px; background: rgba(var(--ink, 255, 255, 255), .1); overflow: hidden; margin-top: 10px; }
 .cl-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--a1), var(--a2)); transition: width .3s; }
 .cl-bar.full i { background: #fb7185; }
 .cl-busy { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }

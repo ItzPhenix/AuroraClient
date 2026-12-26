@@ -45,16 +45,16 @@ class Cloud extends EventEmitter {
     return this.st;
   }
   save() { fs.writeFileSync(FILE, JSON.stringify(this.load(), null, 1), { mode: 0o600 }); }
-  token() {
+  async token() {
     const t = this.load().token; if (!t) return null;
-    try { return t.enc ? this.safe.decryptString(Buffer.from(t.v, 'base64')) : t.v; } catch { return null; }
+    try { return t.enc ? (await this.safe.decryptStringAsync(Buffer.from(t.v, 'base64'))).result : t.v; } catch { return null; }
   }
-  setToken(v) {
-    const enc = !!this.safe?.isEncryptionAvailable?.();
-    this.load().token = v ? { enc, v: enc ? this.safe.encryptString(v).toString('base64') : v } : null;
+  async setToken(v) {
+    const enc = !!(await this.safe?.isAsyncEncryptionAvailable?.());
+    this.load().token = v ? { enc, v: enc ? (await this.safe.encryptStringAsync(v)).toString('base64') : v } : null;
     this.save();
   }
-  connected() { return !!this.token(); }
+  connected() { return !!this.load().token; }
   plus() { return !!this.hub?.coins?.premium?.active; }
   settings(patch) {
     const s = this.load().settings;
@@ -71,7 +71,7 @@ class Cloud extends EventEmitter {
     const r = await fetch(`${ACCOUNT}/api/token.php`, { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', client_id: CLIENT, code, redirect_uri: redirect, code_verifier: verifier }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.access_token) throw new Error(Tx('Anmeldung fehlgeschlagen: ') + (j.message || j.error || r.status));
-    this.setToken(j.access_token);
+    await this.setToken(j.access_token);
     try { await this.link(); } catch (e) { await this.disconnect().catch(() => {}); throw e; }
   }
   waitForCode(open, state, challenge) {
@@ -108,7 +108,7 @@ class Cloud extends EventEmitter {
   }
   cancelLogin() { this.login?.stop(); }
   async disconnect() {
-    const t = this.token();
+    const t = await this.token();
     this.load().token = null; this.st.done = {}; this.save();
     if (!t) return;
     try { await this.call('unlink', { method: 'POST', json: {}, token: t }); } catch {  }
@@ -116,7 +116,8 @@ class Cloud extends EventEmitter {
   }
   async link() { return this.call('link', { method: 'POST', json: { ticket: await this.hub.cloudTicket() } }); }
 
-  async call(action, { method = 'GET', json, body, query = {}, token = this.token(), tries = 1 } = {}) {
+  async call(action, { method = 'GET', json, body, query = {}, token: given, tries = 1 } = {}) {
+    const token = given === undefined ? await this.token() : given;
     if (!token) throw err('login', Tx('Nicht mit der AuroraCloud verbunden.'));
     for (let i = 1; ; i++) {
       try {
@@ -125,7 +126,7 @@ class Cloud extends EventEmitter {
         const j = await r.json().catch(() => null);
         if (r.ok && j) return j;
         const e = Object.assign(err(j?.error || 'http', this.message(j, r.status)), { status: r.status, data: j });
-        if (r.status === 401 && j?.error === 'unauthorized' && token === this.token()) this.setToken(null);
+        if (r.status === 401 && j?.error === 'unauthorized' && token === await this.token()) await this.setToken(null);
         throw e;
       } catch (e) {
         const again = !e.status || (e.status >= 500 && e.status !== 507);
@@ -202,7 +203,7 @@ class Cloud extends EventEmitter {
         this.check();
         try {
           const u = new URL(API); u.searchParams.set('action', 'file'); u.searchParams.set('id', f.id);
-          const r = await fetch(u, { headers: { Authorization: 'Bearer ' + this.token(), Range: `bytes=${off}-${Math.min(f.size, off + 4 * PART) - 1}` } });
+          const r = await fetch(u, { headers: { Authorization: 'Bearer ' + await this.token(), Range: `bytes=${off}-${Math.min(f.size, off + 4 * PART) - 1}` } });
           if (r.status !== 206) throw Object.assign(err('http', this.message(await r.json().catch(() => null), r.status)), { status: r.status });
           for await (const c of r.body) {
             const b = Buffer.from(c);

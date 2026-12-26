@@ -1,9 +1,9 @@
-#modal:has(> .cs-sheet) { background: rgba(4, 5, 12, .38); backdrop-filter: blur(4px); }
-html.lg #modal:has(> .cs-sheet) { background: rgba(4, 5, 12, .3); backdrop-filter: none; }
+#modal:has(> .cs-sheet) { background: rgba(var(--paper, 4, 5, 12), .38); backdrop-filter: blur(4px); }
+html.lg #modal:has(> .cs-sheet) { background: rgba(var(--paper, 4, 5, 12), .3); backdrop-filter: none; }
 .dialog.sheet.cs-sheet { background: none; backdrop-filter: none; border: 0; box-shadow: none; overflow: visible; }
-.cs { --cs-line: rgba(255, 255, 255, .07); --cs-fill: rgba(255, 255, 255, .05); --cs-muted: #9aa0c0; display: grid; grid-template-columns: 250px 1fr; gap: 14px; height: 100%; min-height: 0; }
-.cs-card { border-radius: 24px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(13, 16, 32, .64); backdrop-filter: blur(30px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 30px 80px -20px rgba(0, 0, 0, .6); }
-html.lg .cs-card.lgx { --lg-tint: rgba(10, 13, 26, .5); --lg-blur: 1.5px; }
+.cs { --cs-line: rgba(var(--ink, 255, 255, 255), .07); --cs-fill: rgba(var(--ink, 255, 255, 255), .05); --cs-muted: #9aa0c0; display: grid; grid-template-columns: 250px 1fr; gap: 14px; height: 100%; min-height: 0; }
+.cs-card { border-radius: 24px; border: 1px solid rgba(var(--ink, 255, 255, 255), .12); background: rgba(var(--paper, 13, 16, 32), .64); backdrop-filter: blur(30px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 30px 80px -20px rgba(0, 0, 0, .6); }
+html.lg .cs-card.lgx { --lg-tint: rgba(var(--paper, 10, 13, 26), .5); --lg-blur: 1.5px; }
 .cs-side { display: flex; flex-direction: column; gap: 18px; padding: 20px 14px 14px; min-height: 0; overflow: auto; }
 .cs-prof { display: flex; align-items: center; gap: 12px; padding: 0 4px; }
 .cs-prof > div { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
@@ -22,10 +22,10 @@ html.lg .cs-card.lgx { --lg-tint: rgba(10, 13, 26, .5); --lg-blur: 1.5px; }
 .cs-pt { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin-bottom: 7px; }
 .cs-pt b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cs-pt span { color: var(--cs-muted); font-variant-numeric: tabular-nums; }
-.cs-bar { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.cs-bar { height: 3px; border-radius: 3px; background: rgba(var(--ink, 255, 255, 255), .08); overflow: hidden; }
 .cs-bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--c); transition: width .3s; }
 .cs-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; border-radius: 16px; overflow: hidden; background: var(--cs-line); }
-.cs-stats > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; background: rgba(12, 15, 30, .55); }
+.cs-stats > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; background: rgba(var(--paper, 12, 15, 30), .55); }
 .cs-stats span { color: var(--cs-muted); font-size: 11px; }
 .cs-stats b { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .cs-stats .w b { color: #fbbf24; }
@@ -33,7 +33,7 @@ html.lg .cs-card.lgx { --lg-tint: rgba(10, 13, 26, .5); --lg-blur: 1.5px; }
 .cs-acts { display: flex; flex-direction: column; gap: 2px; }
 .cs-btn { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 11px; border: 0; background: none; color: #c9ccf0; font: inherit; font-size: 13px; font-weight: 550; text-align: left; cursor: pointer; transition: background .15s, color .15s; }
 .cs-btn svg { flex: none; color: var(--cs-muted); }
-.cs-btn:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.cs-btn:hover { background: rgba(var(--ink, 255, 255, 255), .07); color: var(--strong, #fff); }
 .cs-btn.done svg { color: #34d399; }
 .cs-grow { flex: 1; }
 .cs-stop { height: 38px; border-radius: 99px; border: 1px solid rgba(251, 113, 133, .28); background: rgba(251, 113, 133, .08); color: #fecdd3; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; transition: background .15s, border-color .15s; }
@@ -45,20 +45,20 @@ html.lg .cs-card.lgx { --lg-tint: rgba(10, 13, 26, .5); --lg-blur: 1.5px; }
 .dialog .cs-head h1 { margin: 0 4px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
 .cs-head .cs-state { margin-right: 6px; }
 .cs-search { flex: 1; max-width: 340px; display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 34px; border-radius: 99px; background: var(--cs-fill); color: var(--cs-muted); transition: background .15s, box-shadow .15s; }
-.cs-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: #eef0fb; font: inherit; font-size: 13px; padding: 0; height: auto; box-shadow: none; }
-.cs-search:focus-within { background: rgba(255, 255, 255, .08); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent); }
+.cs-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--strong, #eef0fb); font: inherit; font-size: 13px; padding: 0; height: auto; box-shadow: none; }
+.cs-search:focus-within { background: rgba(var(--ink, 255, 255, 255), .08); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent); }
 .cs-seg { display: flex; padding: 3px; gap: 2px; border-radius: 99px; background: var(--cs-fill); margin-right: auto; }
 .cs-seg button { border: 0; background: none; color: var(--cs-muted); font: inherit; font-weight: 600; font-size: 12px; padding: 5px 12px; border-radius: 99px; cursor: pointer; transition: background .15s, color .15s; }
-.cs-seg button:hover { color: #eef0fb; }
-.cs-seg button.on { color: #fff; background: rgba(255, 255, 255, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
+.cs-seg button:hover { color: var(--strong, #eef0fb); }
+.cs-seg button.on { color: var(--strong, #fff); background: rgba(var(--ink, 255, 255, 255), .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
 .cs-tb { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 0; background: var(--cs-fill); color: var(--cs-muted); cursor: pointer; transition: background .15s, color .15s; }
-.cs-tb:hover { color: #fff; background: rgba(255, 255, 255, .1); }
+.cs-tb:hover { color: var(--strong, #fff); background: rgba(var(--ink, 255, 255, 255), .1); }
 .cs-tb.on { color: #67e8f9; }
-.cs-log { flex: 1; min-height: 0; overflow: auto; padding: 8px 0; border-radius: 16px; background: rgba(2, 3, 10, .42); box-shadow: inset 0 1px 0 rgba(0, 0, 0, .25), inset 0 0 0 1px rgba(255, 255, 255, .04); font: 12px/1.62 "Cascadia Mono", Consolas, monospace; user-select: text; }
+.cs-log { flex: 1; min-height: 0; overflow: auto; padding: 8px 0; border-radius: 16px; background: rgba(var(--paper, 2, 3, 10), .42); box-shadow: inset 0 1px 0 rgba(0, 0, 0, .25), inset 0 0 0 1px rgba(255, 255, 255, .04); font: 12px/1.62 "Cascadia Mono", Consolas, monospace; user-select: text; }
 .cs-log::-webkit-scrollbar { width: 10px; }
-.cs-log::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .12); border: 3px solid transparent; background-clip: padding-box; border-radius: 10px; }
+.cs-log::-webkit-scrollbar-thumb { background: rgba(var(--ink, 255, 255, 255), .12); border: 3px solid transparent; background-clip: padding-box; border-radius: 10px; }
 .cs-log .l { display: flex; gap: 10px; padding: 0 14px; white-space: pre-wrap; word-break: break-word; }
-.cs-log .l:hover { background: rgba(255, 255, 255, .035); }
+.cs-log .l:hover { background: rgba(var(--ink, 255, 255, 255), .035); }
 .cs-log .t { color: #565b7c; flex: none; }
 .cs-log .th { color: #6a7099; flex: none; width: 13ch; overflow: hidden; white-space: nowrap; }
 .cs-log .m { flex: 1; min-width: 0; color: #d4d7ea; }

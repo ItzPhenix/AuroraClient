@@ -7,6 +7,7 @@ function next(v, dir) { return dir ? STEPS[Math.max(0, Math.min(STEPS.length - 1
 
 function attach(win, read, write, emit) {
   let last = 0;
+  let symbol = '#e6e8ff';
   const state = () => { const [w, h] = win.getContentSize(); const value = clean(read()); return { value, factor: Math.min(value, limit(w, h)) }; };
   const apply = (force) => {
     if (win.isDestroyed()) return null;
@@ -14,7 +15,7 @@ function attach(win, read, write, emit) {
     if (force || s.factor !== last) {
       last = s.factor;
       win.webContents.setZoomFactor(s.factor);
-      if (process.platform !== 'darwin') { try { win.setTitleBarOverlay({ color: '#00000000', symbolColor: '#e6e8ff', height: Math.round(40 * s.factor) }); } catch {  } }
+      if (process.platform !== 'darwin') { try { win.setTitleBarOverlay({ color: '#00000000', symbolColor: symbol, height: Math.round(40 * s.factor) }); } catch {  } }
       emit('ui-scale', s);
     }
     return s;
@@ -30,7 +31,8 @@ function attach(win, read, write, emit) {
     if (v !== clean(read())) write(v);
     emit('ui-scale', { ...apply(true), key: true });
   });
-  return { apply, state };
+  const tint = (color) => { if (color === symbol) return; symbol = color; apply(true); };
+  return { apply, state, tint };
 }
 
 module.exports = { STEPS, attach, clean, limit, next };

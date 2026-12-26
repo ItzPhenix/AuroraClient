@@ -4,7 +4,7 @@
 .tm-row { position: relative; display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; }
 .tm-row + .tm-row { border-top: 1px solid var(--line); }
 .tm-row:hover { background: var(--glass-2); }
-.tm-dot { position: relative; z-index: 1; flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: rgba(28, 32, 56, 1); border: 1px solid var(--line); color: var(--muted); }
+.tm-dot { position: relative; z-index: 1; flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: rgba(var(--paper, 28, 32, 56), 1); border: 1px solid var(--line); color: var(--muted); }
 .tm-row:not(:last-child) .tm-dot::after { content: ""; position: absolute; left: 50%; top: 31px; width: 1px; height: 400px; background: var(--line); }
 .tm-row { overflow: hidden; }
 .tm-row.cur .tm-dot { color: #fff; border-color: var(--a1); }
@@ -15,7 +15,7 @@
 .tm-s { color: var(--muted); font-size: 12.5px; }
 .tm-d, .tm-prev > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .tm-d > small, .tm-prev > div > small { color: var(--muted); font-size: 12px; margin-right: 2px; }
-.tm-c { display: inline-flex; align-items: center; gap: 6px; max-width: 320px; padding: 2px 10px 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, .06); font-size: 12.5px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tm-c { display: inline-flex; align-items: center; gap: 6px; max-width: 320px; padding: 2px 10px 2px 8px; border-radius: 99px; background: rgba(var(--ink, 255, 255, 255), .06); font-size: 12.5px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tm-c i { font-style: normal; font-weight: 700; color: var(--muted); }
 .tm-c small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .tm-c.k-add i, .tm-c.k-on i { color: #4ade80; }
@@ -23,7 +23,7 @@
 .tm-c.k-update i { color: #60a5fa; }
 .tm-a { flex: none; display: flex; gap: 6px; }
 .tm-all { display: flex; margin: 12px auto 0; }
-.tm-prev { max-height: 38vh; overflow-y: auto; margin: 14px 0; padding: 4px 14px 12px; border-radius: 16px; background: rgba(0, 0, 0, .2); border: 1px solid var(--line); }
+.tm-prev { max-height: 38vh; overflow-y: auto; margin: 14px 0; padding: 4px 14px 12px; border-radius: 16px; background: rgba(var(--paper, 0, 0, 0), .2); border: 1px solid var(--line); }
 .tm-prev > div > small { flex-basis: 100%; }
 .tm-prev > p { margin-top: 10px; }
 .tm-prev > .tm-miss { display: block; padding: 10px 12px; border-radius: 12px; background: rgba(251, 191, 36, .1); font-size: 13px; }

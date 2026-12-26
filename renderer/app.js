@@ -183,7 +183,7 @@ function renderSide(soft = false) {
     <img class="logo-mark" src="assets/logo.png" alt="Aurora">
     ${groups.map((g, ix) => { const n = g.views.reduce((a, [v]) => a + navBadge(v), 0); const on = groupOf(S.view)?.id === g.id; return `<div style="--i:${ix}" class="nav ${on ? 'on' : ''}" data-act="navg" data-id="${g.id}">${icon(g.icon, 22)}<span>${g.label}</span>${n ? `<i class="badge">${n}</i>` : ''}</div>`; }).join('')}
     <div class="spacer"></div>
-    <div class="avatar${a ? '' : ' none'}" data-act="nav" data-id="settings" title="${esc(a?.name || Tx('Kein Account'))}">${a ? esc(a.name[0].toUpperCase()) : icon('user', 18)}${a ? `<img src="https://minotar.net/helm/${encodeURIComponent(a.name)}/64" alt="">` : ''}</div>`;
+    <div class="avatar${a ? '' : ' none'}" data-act="acc-menu" title="${esc(a?.name || Tx('Kein Account'))}">${a ? esc(a.name[0].toUpperCase()) : icon('user', 18)}${a ? `<img src="https://minotar.net/helm/${encodeURIComponent(a.name)}/64" alt="">` : ''}</div>`;
   window.EventPacks?.afterSide();
   fitRail();
 }
@@ -205,7 +205,14 @@ const VIEWS = { stats: vStats, servers: () => window.ServerBrowser.view(), cloud
 
 let lastView = null;
 const cleanOn = (k) => (k === 'calm' ? lsGet('aurora-clean-calm') === 'on' : lsGet('aurora-clean-' + k) !== 'off');
-function applyClean() { for (const k of ['thin', 'calm']) document.documentElement.classList.toggle(k, cleanOn(k)); window.Sizing?.apply(); }
+const lightMode = () => lsGet('aurora-mode') === 'light';
+let sentMode = '';
+function applyMode() {
+  const mode = lightMode() ? 'light' : 'dark';
+  document.documentElement.classList.toggle('light', mode === 'light');
+  if (mode !== sentMode) { sentMode = mode; api('ui:mode', mode).catch(() => { sentMode = ''; }); }
+}
+function applyClean() { applyMode(); for (const k of ['thin', 'calm'])document.documentElement.classList.toggle(k, cleanOn(k)); window.Sizing?.apply(); }
 
 let goSeq = 0;
 async function go(view, fresh = false) {
@@ -1327,8 +1334,24 @@ function popMenu(anchor, items) {
   setTimeout(() => { document.addEventListener('click', closePop, { once: true }); addEventListener('keydown', popKey); }, 0);
 }
 const POP = { anchor: null };
+function accountMenu(anchor) {
+  const again = POP.anchor === anchor && $('#popmenu');
+  closePop();
+  if (again) return;
+  POP.anchor = anchor;
+  const m = document.createElement('div');
+  m.className = 'popmenu accpop'; m.id = 'popmenu';
+  m.innerHTML = `${S.accounts.map((a) => `<button class="acc-row ${a.id === S.selectedAccount ? 'on' : ''}" data-act="acc-select" data-id="${esc(a.id)}"><i class="avatar">${esc(a.name[0].toUpperCase())}<img src="https://minotar.net/helm/${encodeURIComponent(a.name)}/64" alt=""></i><span>${esc(a.name)}</span>${a.id === S.selectedAccount ? icon('check', 15) : ''}</button>`).join('')}
+    <button class="acc-row add" data-act="acc-ms"><i class="accpop-ic">${icon('plus', 15)}</i><span>${Tx('Konto hinzufügen')}</span></button><hr>${quickSettings(true)}<hr>
+    <button class="acc-more" data-act="acc-advanced">${icon('settings', 16)}<span>${Tx('Erweiterte Optionen')}</span><em>›</em></button>`;
+  document.body.append(m);
+  const r = anchor.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(r.right + 12, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.style.top = Math.max(8, Math.min(r.bottom - m.offsetHeight, innerHeight - m.offsetHeight - 8)) + 'px';
+  setTimeout(() => { document.addEventListener('click', closePop, { once: true }); addEventListener('keydown', popKey); }, 0);
+}
 function popKey(e) { if (e.key === 'Escape') closePop(); }
-function closePop() { window.Motion.leaveMenu($('#popmenu')); POP.anchor = null; document.removeEventListener('click', closePop); removeEventListener('keydown', popKey); }
+function closePop(e) { if (e?.target?.closest?.('.accpop .quickset')) { document.addEventListener('click', closePop, { once: true }); return; } window.Motion.leaveMenu($('#popmenu')); POP.anchor = null; document.removeEventListener('click', closePop); removeEventListener('keydown', popKey); }
 
 const TYPES = { mod: 'Mods', modpack: 'Modpacks', resourcepack: Tx('Resourcepacks'), shader: Tx('Shader') };
 async function vMods() {
@@ -1775,9 +1798,21 @@ function setSection(tab) {
       ${srow(Tx('Prozessor'), Tx('Verfügbare Threads.'), Tx`<b>${S.sys.cpus} Threads</b>`)}</div>`;
 }
 const ccBadge = () => `<span class="cc-badge"><img src="assets/logo-64.png" alt=""><span><b>CUSTOM CLIENT</b><small>${Tx('Kein offizielles Minecraft-Produkt')}</small></span></span>`;
+const MODE_SVG = (d) => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const MOON_SVG = MODE_SVG('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>');
+const SUN_SVG = MODE_SVG('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
+function quickSettings(labels = false) {
+  const lang = S.settings.lang || 'auto';
+  const tgl = (cls, act, value, opts) => `<div class="tgl ${cls}" style="--n:${opts.length};--i:${Math.max(0, opts.findIndex((o) => o[0] === value))}">${opts.map(([id, inner, title]) => `<button class="${id === value ? 'on' : ''}" data-act="${act}" data-id="${id}" title="${title}" aria-label="${title}">${inner}</button>`).join('')}</div>`;
+  const row = (label, ctrl) => (labels ? `<div class="qs-row"><span>${label}</span>${ctrl}</div>` : ctrl);
+  return `<div class="quickset">
+    ${row(Tx('Design'), tgl('qs-mode', 'set-mode', lightMode() ? 'light' : 'dark', [['dark', MOON_SVG, Tx('Dunkles Design')], ['light', SUN_SVG, Tx('Helles Design')]]))}
+    ${row(Tx('Sprache'), tgl('qs-lang', 'set-lang', lang, [['auto', 'Auto', Tx('Automatisch')], ['de', 'DE', 'Deutsch'], ['en', 'EN', 'English']]))}
+  </div>`;
+}
 function vSettings() {
   return Tx`
-  <div class="head"><div><h1>Einstellungen</h1><p class="sub">Accounts, Design und Launcher-Verhalten.</p></div></div>
+  <div class="head"><div><h1>Einstellungen</h1><p class="sub">Accounts, Design und Launcher-Verhalten.</p></div>${quickSettings()}</div>
   <div class="set-layout">
     <nav class="set-nav">${SET_TABS.map(([id, label, ic]) => `<button class="${SET.tab === id ? 'on' : ''}" data-act="set-tab" data-id="${id}">${icon(ic, 18)}<span>${label}</span></button>`).join('')}</nav>
     <div class="set-body" id="setbody">${setSection(SET.tab)}</div>
@@ -2831,7 +2866,10 @@ const actions = {
   cloud: (el) => window.AuroraCloud.act(el),
   'ev-act': (el) => window.EventPacks?.act(el),
   'ev-toggle': (el) => { const on = !EventPacks.enabled(); EventPacks.setEnabled(on); el.classList.toggle('on', on); toast(on ? Tx('Event-Design an') : Tx('Event-Design aus: dein Farbthema ist zurück'), 'ok'); },
-  'set-lang': async (el) => { if (el.dataset.id === (S.settings.lang || 'auto')) return; await guard(() => api('lang:set', el.dataset.id)); },
+  'set-lang': async (el) => { if (el.dataset.id === (S.settings.lang || 'auto')) return; await guard(() => api('lang:set', el.dataset.id, SET.tab, S.view === 'instance' ? 'profiles' : S.view)); },
+  'set-mode': (el) => { lsSet('aurora-mode', el.dataset.id); applyMode(); $$('.qs-mode button').forEach((b) => b.classList.toggle('on', b.dataset.id === el.dataset.id)); $$('.qs-mode').forEach((t) => t.style.setProperty('--i', el.dataset.id === 'light' ? 1 : 0)); },
+  'acc-menu': (el) => accountMenu(el),
+  'acc-advanced': () => { SET.tab = 'account'; go('settings', true); },
   'set-tab': (el) => { SET.tab = el.dataset.id; $$('.set-nav button').forEach((b) => b.classList.toggle('on', b === el)); $('#setbody').innerHTML = setSection(SET.tab); const bd = $('#setbody'); bd.classList.remove('swap'); void bd.offsetWidth; bd.classList.add('swap'); },
   'gal-tab': (el) => { G.tab = el.dataset.id; lsSet('aurora-gal-tab', G.tab); $$('#gtabs button').forEach((b) => b.classList.toggle('on', b === el)); drawGallery(); },
   'gal-size': (el) => { G.size = el.dataset.id; lsSet('aurora-gal-size', G.size); $$('#gsize button').forEach((b) => b.classList.toggle('on', b === el)); drawGallery(); },
@@ -2839,7 +2877,7 @@ const actions = {
   theme: (el) => { if (PLUS_THEMES[el.dataset.id] && !isPlus()) return toast(Tx('Dieses Farbthema gibt es nur mit Aurora+.')); if (window.CustomBg?.accent()) { window.CustomBg.release(); go('settings'); } applyTheme(el.dataset.id); $$('#themes i').forEach((i) => i.classList.toggle('on', i === el)); },
   'copy-log': () => { navigator.clipboard.writeText(S.logs.join('\n')); toast(Tx('Log kopiert'), 'ok'); },
   'clear-log': () => { S.logs = []; go('console'); },
-  'acc-select': async (el) => { await api('account:select', el.dataset.id); await reload(); go('settings'); },
+  'acc-select': async (el) => { await api('account:select', el.dataset.id); await reload(); go(S.view); },
   'acc-remove': async (el) => { await api('account:remove', el.dataset.id); await reload(); go('settings'); },
   'settings-export': async (el) => {
     const id = el.dataset.id;
@@ -2920,7 +2958,7 @@ const actions = {
     await guard(() => api('account:msLogin'));
     closeModal();
     await reload();
-    if (S.view === 'settings') go('settings');
+    go(S.view);
   },
   'skin-name': () => { lsSet('aurora-skin-name', $('#skinname').value.trim()); lsSet('aurora-skin-file', ''); toast(Tx('Skin gesetzt'), 'ok'); },
   'skin-reset': () => { lsSet('aurora-skin-name', ''); lsSet('aurora-skin-file', ''); go('settings'); toast(Tx('Skin zurückgesetzt'), 'ok'); },

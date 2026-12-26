@@ -17,15 +17,15 @@ html.wbg-on .bg, html.wbg-on .noise, html.wbg-on .hbg { display: none; }
 .wbg-shade { position: absolute; inset: 0; background: linear-gradient(rgba(6, 8, 18, .22), rgba(6, 8, 18, .22)), linear-gradient(90deg, rgba(6, 8, 18, .55) 0, rgba(6, 8, 18, .18) 22%, rgba(6, 8, 18, 0) 45%), linear-gradient(180deg, rgba(6, 8, 18, .25) 0, rgba(6, 8, 18, 0) 18%, rgba(6, 8, 18, 0) 60%, rgba(6, 8, 18, .5) 100%); }
 @media (prefers-reduced-motion: reduce) { .wbg-lights img { animation: none; } }
 
-html.lg .lgx { --lg-tint: rgba(12, 16, 30, .2); --lg-blur: 0px; background-color: var(--lg-tint); border-color: rgba(255, 255, 255, .22); backdrop-filter: var(--lgf, none) blur(var(--lg-blur)) saturate(1.45) brightness(.9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 1px 0 0 rgba(255, 255, 255, .2), inset -1px 0 0 rgba(255, 255, 255, .08), inset 0 -1px 0 rgba(255, 255, 255, .14), inset 0 0 22px rgba(255, 255, 255, .06), 0 12px 32px -14px rgba(0, 0, 0, .55); }
-html.lg :is(.card, .scard, .hcard, .subnav).lgx { --lg-tint: rgba(10, 13, 26, .42); --lg-blur: .6px; }
-html.lg .dialog.lgx { --lg-tint: rgba(12, 15, 30, .58); --lg-blur: 2px; }
+html.lg .lgx { --lg-tint: rgba(var(--paper, 12, 16, 30), .2); --lg-blur: 0px; background-color: var(--lg-tint); border-color: rgba(var(--ink, 255, 255, 255), .22); backdrop-filter: var(--lgf, none) blur(var(--lg-blur)) saturate(1.45) brightness(.9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 1px 0 0 rgba(255, 255, 255, .2), inset -1px 0 0 rgba(255, 255, 255, .08), inset 0 -1px 0 rgba(255, 255, 255, .14), inset 0 0 22px rgba(255, 255, 255, .06), 0 12px 32px -14px rgba(0, 0, 0, .55); }
+html.lg :is(.card, .scard, .hcard, .subnav).lgx { --lg-tint: rgba(var(--paper, 10, 13, 26), .42); --lg-blur: .6px; }
+html.lg .dialog.lgx { --lg-tint: rgba(var(--paper, 12, 15, 30), .58); --lg-blur: 2px; }
 html.lg .btn.pri.lgx, html.lg .btn.play.lgx { background-color: transparent; }
 html.lg .rail .nav.lgx:not(.on) { background-color: transparent; box-shadow: none; backdrop-filter: none; border-color: transparent; }
-html.lg .rail .nav.lgx:not(.on):hover { background-color: rgba(255, 255, 255, .05); }
-html.lg .btn.lgx:hover { --lg-tint: rgba(40, 46, 70, .38); }
+html.lg .rail .nav.lgx:not(.on):hover { background-color: rgba(var(--ink, 255, 255, 255), .05); }
+html.lg .btn.lgx:hover { --lg-tint: rgba(var(--paper, 40, 46, 70), .38); }
 html.lg .pill.lgx { --lg-blur: 0px; }
-html.lg .home .hero { background-color: rgba(10, 13, 26, .42); backdrop-filter: var(--lgf, none) saturate(1.45) brightness(.9); border-color: rgba(255, 255, 255, .22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 1px 0 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(255, 255, 255, .14), 0 12px 32px -14px rgba(0, 0, 0, .55); }
+html.lg .home .hero { background-color: rgba(var(--paper, 10, 13, 26), .42); backdrop-filter: var(--lgf, none) saturate(1.45) brightness(.9); border-color: rgba(var(--ink, 255, 255, 255), .22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 1px 0 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(255, 255, 255, .14), 0 12px 32px -14px rgba(0, 0, 0, .55); }
 html.lg .view:not(.still):not(.sub), html.lg .update { animation-name: lg-enter; }
 @media (prefers-reduced-motion: no-preference) { html.lg .view.sub > :not(.subnav) { animation-name: lg-subswap; } }
 html.lg body.boot #view { animation-name: lg-boot-view; }
@@ -33,13 +33,13 @@ html.lg body.boot .titlebar, html.lg #modal.open { animation: none; }
 @keyframes lg-enter { from { transform: translateY(14px) scale(.995); } }
 @keyframes lg-subswap { from { transform: translateX(18px); } }
 @keyframes lg-boot-view { from { transform: translateY(26px) scale(.985); } }
-html.lg #modal { background: rgba(4, 5, 12, .22); backdrop-filter: none; }
-html.lg .dialog.lgx:not(.cs-sheet) { --lg-tint: rgba(12, 15, 30, .42); --lg-blur: 7px; }
-html.lg:root :is(.ddmenu, .popmenu).lgx { --lg-tint: rgba(14, 17, 32, .62); --lg-blur: 16px; border-color: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 16px 40px -12px rgba(0, 0, 0, .5); backdrop-filter: blur(16px) saturate(1.3) brightness(.85) var(--lgf, none); animation-name: lg-menu; }
-html.lg .dd.lgx { --lg-tint: rgba(10, 13, 26, .3); }
-html.lg .dd.lgx:is(.open, :focus-visible) { border-color: rgba(255, 255, 255, .28); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); }
+html.lg #modal { background: rgba(var(--paper, 4, 5, 12), .22); backdrop-filter: none; }
+html.lg .dialog.lgx:not(.cs-sheet) { --lg-tint: rgba(var(--paper, 12, 15, 30), .42); --lg-blur: 7px; }
+html.lg:root :is(.ddmenu, .popmenu).lgx { --lg-tint: rgba(var(--paper, 14, 17, 32), .62); --lg-blur: 16px; border-color: rgba(var(--ink, 255, 255, 255), .1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 16px 40px -12px rgba(0, 0, 0, .5); backdrop-filter: blur(16px) saturate(1.3) brightness(.85) var(--lgf, none); animation-name: lg-menu; }
+html.lg .dd.lgx { --lg-tint: rgba(var(--paper, 10, 13, 26), .3); }
+html.lg .dd.lgx:is(.open, :focus-visible) { border-color: rgba(var(--ink, 255, 255, 255), .28); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); }
 @keyframes lg-menu { from { transform: translateY(var(--ddy, -4px)) scale(.985); } }
-html.thin { --line: rgba(255, 255, 255, .06); }
-html.lg.thin .lgx, html.lg.thin .home .hero { border-color: rgba(255, 255, 255, .08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), 0 10px 28px -16px rgba(0, 0, 0, .55); }
+html.thin { --line: rgba(var(--ink, 255, 255, 255), .06); }
+html.lg.thin .lgx, html.lg.thin .home .hero { border-color: rgba(var(--ink, 255, 255, 255), .08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), 0 10px 28px -16px rgba(0, 0, 0, .55); }
 html.calm .wbg, html.calm .hbg, html.calm .bg { transition: filter .45s ease, transform .45s ease, opacity .9s var(--ease); }
 html.calm:not([data-view="home"]) :is(.wbg, .hbg, .bg) { filter: blur(14px) brightness(.6) saturate(.9); transform: scale(1.06); }

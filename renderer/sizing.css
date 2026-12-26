@@ -2,7 +2,7 @@
 #sz-card .srow { flex-wrap: wrap; gap: 10px 24px; }
 #sz-card .srow .si { flex: 1 1 250px; }
 #sz-card .srow .sc { flex: 0 1 auto; }
-#sz-hint { position: fixed; left: 50%; top: 64px; z-index: 120; padding: 9px 20px; border-radius: 99px; background: rgba(14, 16, 32, .94); border: 1px solid rgba(255, 255, 255, .14); font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity .18s ease-out; }
+#sz-hint { position: fixed; left: 50%; top: 64px; z-index: 120; padding: 9px 20px; border-radius: 99px; background: rgba(var(--paper, 14, 16, 32), .94); border: 1px solid rgba(var(--ink, 255, 255, 255), .14); font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity .18s ease-out; }
 #sz-hint.on { opacity: 1; }
 
 html[data-width="wide"] .view { max-width: 1500px; }

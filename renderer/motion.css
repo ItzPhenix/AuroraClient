@@ -38,9 +38,9 @@ input[type=checkbox] { transition: border-color var(--t-hover) ease-out, scale v
 .seg.cos-tabs, .st-cats { --pill: var(--glass-2); --pill-ring: inset 0 0 0 1px var(--line); }
 .subnav { --pill: color-mix(in srgb, var(--a2) 22%, var(--glass-2)); --pill-ring: inset 0 0 0 1px color-mix(in srgb, var(--a2) 40%, transparent); }
 .set-nav { --pill: color-mix(in srgb, var(--a1) 26%, transparent); --pill-ring: inset 0 0 0 1px color-mix(in srgb, var(--a2) 32%, transparent); }
-.cs-seg { --pill: rgba(255, 255, 255, .12); --pill-ring: inset 0 1px 0 rgba(255, 255, 255, .12); }
+.cs-seg { --pill: rgba(var(--ink, 255, 255, 255), .12); --pill-ring: inset 0 1px 0 rgba(var(--ink, 255, 255, 255), .12); }
 
-.sw, .sw.on { background: rgba(255, 255, 255, .14); transition: scale var(--t-hover) var(--ease); }
+.sw, .sw.on { background: rgba(var(--ink, 255, 255, 255), .14); transition: scale var(--t-hover) var(--ease); }
 .sw::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--grad); opacity: 0; transition: opacity .2s ease-out; }
 .sw.on::before { opacity: 1; }
 .sw::after { transition: transform .2s var(--ease); }

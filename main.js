@@ -126,12 +126,17 @@ handle('loader-versions', (loader, mc) => Loader.listVersions(String(loader), St
 const LANGS = ['auto', 'de', 'en'];
 ipcMain.on('lang:current', (e) => { e.returnValue = Tx.lang; });
 handle('lang:get', () => { const st = S.get().settings; return { choice: st.lang || 'auto', lang: Tx.lang, country: st.langCountry || '' }; });
-handle('lang:set', async (v) => {
+handle('ui:mode', (mode) => {
+  const light = mode === 'light';
+  scaler?.tint(light ? '#171b33' : '#e6e8ff');
+  if (win && !win.isDestroyed()) win.setBackgroundColor(light ? '#eceef7' : '#0a0c16');
+});
+handle('lang:set', async (v, tab, view) => {
   if (!LANGS.includes(v)) throw new Error('lang');
   S.get().settings.lang = v; S.save();
   await Lang.init(2500);
   startHub(); startDiscord();
-  if (win && !win.isDestroyed()) win.loadFile(path.join(__dirname, 'renderer', 'index.html'), { query: { nosplash: '1', view: 'settings', tab: 'lang' } });
+  if (win && !win.isDestroyed()) win.loadFile(path.join(__dirname, 'renderer', 'index.html'), { query: { nosplash: '1', view: /^[a-z]{1,12}$/.test(view) ? view : 'settings', tab: /^[a-z]{1,12}$/.test(tab) ? tab : 'lang' } });
 });
 
 handle('open-path', (p) => shell.openPath(p || P.root));
@@ -394,18 +399,18 @@ function discordActivity(playing) {
   }
   return { details: Tx('Im Launcher'), state: p ? Tx`Profil: ${p.name}` : Tx('Bereit zum Spielen'), start: startedAt0, buttons };
 }
-function encSecret(v) {
+async function encSecret(v) {
   if (!v) return '';
-  try { return safeStorage.isEncryptionAvailable() ? 'e:' + safeStorage.encryptString(v).toString('base64') : 'p:' + Buffer.from(v).toString('base64'); } catch { return ''; }
+  try { return (await safeStorage.isAsyncEncryptionAvailable()) ? 'e:' + (await safeStorage.encryptStringAsync(v)).toString('base64') : 'p:' + Buffer.from(v).toString('base64'); } catch { return ''; }
 }
-function decSecret(v) {
+async function decSecret(v) {
   if (!v) return '';
-  try { return v.startsWith('e:') ? safeStorage.decryptString(Buffer.from(v.slice(2), 'base64')) : Buffer.from(v.slice(2), 'base64').toString(); } catch { return ''; }
+  try { return v.startsWith('e:') ? (await safeStorage.decryptStringAsync(Buffer.from(v.slice(2), 'base64'))).result : Buffer.from(v.slice(2), 'base64').toString(); } catch { return ''; }
 }
 function discordRedirect() { return S.get().settings.discordRedirect || 'http://127.0.0.1'; }
 async function discordTokenRequest(params) {
   const st = S.get().settings;
-  const secret = decSecret(st.discordSecret);
+  const secret = await decSecret(st.discordSecret);
   let j;
   if (secret) {
     const body = new URLSearchParams({ client_id: st.discordClientId || DISCORD_APP_ID, client_secret: secret, redirect_uri: discordRedirect(), ...params });
@@ -419,7 +424,7 @@ async function discordTokenRequest(params) {
     j = { access_token: m.access, refresh_token: m.refresh, expires_in: m.expires_in };
   }
   const tok = { access: j.access_token, refresh: j.refresh_token, expires: Date.now() + (j.expires_in || 604800) * 1000 };
-  st.discordVoice = encSecret(JSON.stringify(tok));
+  st.discordVoice = await encSecret(JSON.stringify(tok));
   S.save();
   return tok;
 }
@@ -428,7 +433,7 @@ const discordVoiceAuth = {
     const st = S.get().settings;
     if (st.discordOverlay === false || !st.discordVoice) return null;
     let tok = null;
-    try { tok = JSON.parse(decSecret(st.discordVoice) || 'null'); } catch {  }
+    try { tok = JSON.parse((await decSecret(st.discordVoice)) || 'null'); } catch {  }
     if (!tok) return null;
     if (Date.now() > tok.expires - 120000 && tok.refresh) {
       try { tok = await discordTokenRequest({ grant_type: 'refresh_token', refresh_token: tok.refresh }); } catch { return null; }
@@ -444,7 +449,7 @@ handle('discord:overlay-status', () => {
 });
 handle('discord:overlay-connect', async (secret) => {
   const st = S.get().settings;
-  if (typeof secret === 'string' && secret.trim()) { st.discordSecret = encSecret(secret.trim()); S.save(); }
+  if (typeof secret === 'string' && secret.trim()) { st.discordSecret = await encSecret(secret.trim()); S.save(); }
   if (!Discord.ready) throw new Error(Tx('Discord läuft nicht. Starte Discord und versuche es erneut.'));
   const code = await Discord.authorize();
   await discordTokenRequest({ grant_type: 'authorization_code', code });

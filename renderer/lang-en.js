@@ -2202,6 +2202,13 @@
   "Nein": "No",
   "lief": "worked",
   "Schwierigkeit": "Difficulty",
+  "Hell": "Light",
+  "Dunkel": "Dark",
+  "Helles Design": "Light design",
+  "Dunkles Design": "Dark design",
+  "Konto hinzufügen": "Add account",
+  "Erweiterte Optionen": "Advanced options",
+  "Design": "Design",
 };
   if (typeof module !== 'undefined' && module.exports) module.exports = D; else window.AURORA_LANG_EN = D;
 })();
